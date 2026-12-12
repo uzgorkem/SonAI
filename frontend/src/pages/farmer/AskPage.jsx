@@ -35,7 +35,7 @@ function AskEngineer() {
           <Button className="w-full" size="lg" loading={saving}><Send className="size-5" />Mühendise gönder</Button>
         </form>
       </Card>
-      <h2 className="text-lg font-extrabold">Sorularım</h2>
+      <h2 className="pt-2 text-sm font-semibold text-zinc-500">Sorularım</h2>
       {list.loading ? <Spinner /> : list.data?.length ? list.data.map((x) => <QuestionCard key={x.id} q={x} />) : <Empty title="Henüz soru sormadınız" />}
     </div>
   )

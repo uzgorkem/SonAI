@@ -29,9 +29,9 @@ function useLiveCalc(fn, input, valid) {
 }
 
 const Big = ({ label, value, unit, accent }) => (
-  <div className={`rounded-2xl p-4 ${accent ? 'bg-forest-800 text-white' : 'bg-forest-50 text-forest-900'}`}>
-    <p className={`text-sm font-semibold ${accent ? 'text-forest-100' : 'text-stone-700'}`}>{label}</p>
-    <p className="text-3xl font-extrabold">{value}<span className="ml-1 text-lg font-bold">{unit}</span></p>
+  <div className={`rounded-xl border bg-white p-4 ${accent ? 'border-forest-700' : 'border-zinc-200'}`}>
+    <p className="text-sm text-zinc-500">{label}</p>
+    <p className={`mt-1 text-2xl font-semibold tabular-nums md:text-3xl ${accent ? 'text-forest-800' : ''}`}>{value}<span className="ml-1 text-base font-normal text-zinc-500">{unit}</span></p>
   </div>
 )
 
@@ -71,7 +71,7 @@ function Seedling() {
             <Big label="Net fide" value={fmtNum(data.netSeedlings)} unit="adet" />
             <Big label="Fire dahil toplam" value={fmtNum(data.totalSeedlings)} unit="adet" accent />
           </div>
-          <p className="text-stone-700">m² başına {fmtNum(data.plantsPerM2, 2)} bitki · toplam {fmtNum(data.areaM2)} m² · fire {fmtNum(data.wasteSeedlings)} adet</p>
+          <p className="text-sm text-zinc-500">m² başına {fmtNum(data.plantsPerM2, 2)} bitki · toplam {fmtNum(data.areaM2)} m² · fire {fmtNum(data.wasteSeedlings)} adet</p>
           {fields.data?.length > 0 && (
             <Card className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <Select label="Sonucu arazi notuna kaydet" value={fieldId} onChange={(e) => setFieldId(e.target.value)} className="flex-1">
@@ -123,7 +123,7 @@ function Fertilizer() {
             <div className="grid grid-cols-3 gap-2">
               {Object.entries(NUTRIENT).map(([k, label]) => (
                 <button key={k} onClick={() => pickFert(FERTILIZERS.findIndex((f) => f[k] > 0), k)}
-                  className={`min-h-12 rounded-xl border-2 font-bold ${n.nutrient === k ? 'border-forest-800 bg-forest-800 text-white' : 'border-stone-400'}`}>{label}</button>
+                  className={`h-11 rounded-lg border text-sm font-medium ${n.nutrient === k ? 'border-forest-800 bg-forest-800 text-white' : 'border-zinc-300 text-zinc-700'}`}>{label}</button>
               ))}
             </div>
             <Select label="Gübre" value={n.fert} onChange={(e) => pickFert(+e.target.value)}>
@@ -144,8 +144,8 @@ function Fertilizer() {
           )}
         </>
       )}
-      <p className="flex items-start gap-2 rounded-xl border-2 border-soil-500 bg-soil-100 p-3 font-semibold text-soil-700">
-        <Info className="mt-0.5 size-5 shrink-0" /> Toprak analizi ve uzman mühendis önerisine göre uygulayınız.
+      <p className="flex items-start gap-2 text-sm text-zinc-500">
+        <Info className="mt-0.5 size-4 shrink-0" /> Toprak analizi ve uzman mühendis önerisine göre uygulayınız.
       </p>
     </div>
   )

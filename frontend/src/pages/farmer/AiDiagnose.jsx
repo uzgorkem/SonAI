@@ -57,7 +57,7 @@ export default function AiDiagnose() {
           </div>
           <Textarea label="Belirti" value={f.symptoms} onChange={(e) => setF({ ...f, symptoms: e.target.value })}
             placeholder="Örn. Yapraklarda sarı lekeler, alt yapraklardan başladı" />
-          <Button className="w-full" size="lg" loading={busy} disabled={!f.crop}><ScanSearch className="size-6" />Analiz et</Button>
+          <Button className="w-full" size="lg" loading={busy} disabled={!f.crop}><ScanSearch className="size-5" />Analiz et</Button>
         </form>
       </Card>
 
@@ -71,7 +71,7 @@ export default function AiDiagnose() {
 
       {history.data?.filter((h) => h.id !== result?.id).length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-extrabold">Önceki analizler</h2>
+          <h2 className="pt-2 text-sm font-semibold text-zinc-500">Önceki analizler</h2>
           {history.data.filter((h) => h.id !== result?.id).map((h) => (
             <AiResultCard key={h.id} a={h}>
               <Button variant="outline" className="w-full" onClick={() => sendToEngineer(h)} loading={sending}><Send className="size-5" />Mühendise gönder</Button>

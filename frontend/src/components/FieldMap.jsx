@@ -3,7 +3,7 @@ import { MapContainer, TileLayer, LayersControl, Marker, Popup, Tooltip, CircleM
 import { DEMO } from '../api/client'
 import L from 'leaflet'
 import { LocateFixed } from 'lucide-react'
-import { ANKARA_CENTER, CROP_COLORS } from '../constants'
+import { ANKARA_CENTER } from '../constants'
 
 // Önizlemede harita karoları yüklenemediği için ilçe merkezleri yön bulmak için gösterilir.
 const PLACES = [['Ankara', 39.93, 32.86], ['Polatlı', 39.58, 32.15], ['Haymana', 39.43, 32.5], ['Beypazarı', 40.17, 31.92], ['Ayaş', 40.02, 32.35],
@@ -11,7 +11,7 @@ const PLACES = [['Ankara', 39.93, 32.86], ['Polatlı', 39.58, 32.15], ['Haymana'
 function DemoBase() {
   return PLACES.map(([n, la, lo]) => (
     <CircleMarker key={n} center={[la, lo]} radius={4} pathOptions={{ color: '#57534e', weight: 1, fillOpacity: 0.6 }} interactive={false}>
-      <Tooltip permanent direction="right" offset={[6, 0]} className="!border-0 !bg-transparent !p-0 !text-[13px] !font-semibold !text-stone-600 !shadow-none">{n}</Tooltip>
+      <Tooltip permanent direction="right" offset={[6, 0]} className="!border-0 !bg-transparent !p-0 !text-[13px] !font-semibold !text-zinc-600 !shadow-none">{n}</Tooltip>
     </CircleMarker>
   ))
 }
@@ -46,7 +46,7 @@ function LocateButton({ onLocated }) {
     { enableHighAccuracy: true, timeout: 10000 })
   return (
     <button type="button" onClick={go}
-      className="absolute right-3 top-3 z-[1000] flex min-h-12 items-center gap-2 rounded-xl border-2 border-forest-800 bg-white px-3 font-semibold text-forest-800 shadow">
+      className="absolute right-3 top-3 z-[1000] flex h-10 items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-800">
       <LocateFixed className="size-5" /> Konumum
     </button>
   )
@@ -57,8 +57,8 @@ function LocateButton({ onLocated }) {
  */
 export default function FieldMap({ fields = [], draft, onPick, renderPopup, height = '55vh', locate = true }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border-2 border-stone-300" style={{ height }}>
-      {DEMO && <style>{`.leaflet-container{background:#e9efe4 !important}.leaflet-tooltip:before{display:none}`}</style>}
+    <div className="relative overflow-hidden rounded-xl border border-zinc-200" style={{ height }}>
+      {DEMO && <style>{`.leaflet-container{background:#eef0ec !important}.leaflet-tooltip:before{display:none}`}</style>}
       <MapContainer center={ANKARA_CENTER} zoom={8} className="h-full w-full" scrollWheelZoom>
         {DEMO ? <DemoBase /> : (
           <LayersControl position="bottomleft">
@@ -73,11 +73,11 @@ export default function FieldMap({ fields = [], draft, onPick, renderPopup, heig
         <FitBounds fields={fields} />
         {onPick && <ClickCatcher onClick={onPick} />}
         {fields.map((f) => (
-          <Marker key={f.id} position={[f.latitude, f.longitude]} icon={pin(CROP_COLORS[f.crop] || '#1f4d2b')}>
+          <Marker key={f.id} position={[f.latitude, f.longitude]} icon={pin('#155a33')}>
             {renderPopup && <Popup>{renderPopup(f)}</Popup>}
           </Marker>
         ))}
-        {draft && <Marker position={[draft.lat, draft.lng]} icon={pin('#e53e3e', true)} />}
+        {draft && <Marker position={[draft.lat, draft.lng]} icon={pin('#b91c1c', true)} />}
         {locate && !DEMO && <LocateButton onLocated={onPick} />}
       </MapContainer>
     </div>

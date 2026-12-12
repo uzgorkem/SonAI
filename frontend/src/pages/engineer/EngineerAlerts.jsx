@@ -39,7 +39,7 @@ export default function EngineerAlerts() {
           <Button className="w-full" size="lg" variant="amber" loading={busy}><Send className="size-5" />Yayınla</Button>
         </form>
       </Card>
-      <h2 className="text-lg font-extrabold">Aktif uyarılar</h2>
+      <h2 className="pt-2 text-sm font-semibold text-zinc-500">Aktif uyarılar</h2>
       {list.loading ? <Spinner /> : list.data?.length ? <AlertList alerts={list.data} onDelete={remove} /> : <Empty title="Aktif uyarı yok" />}
     </div>
   )

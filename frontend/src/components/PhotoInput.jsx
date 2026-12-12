@@ -16,14 +16,14 @@ export default function PhotoInput({ value, onChange, label = 'Fotoğraf ekle' }
   }
   if (value) return (
     <div className="relative inline-block">
-      <img src={fileUrl(value)} alt="Yüklenen fotoğraf" className="h-36 rounded-xl border-2 border-stone-300 object-cover" />
+      <img src={fileUrl(value)} alt="Yüklenen fotoğraf" className="h-36 rounded-xl border border-zinc-300 object-cover" />
       <button type="button" onClick={() => onChange(null)} className="absolute -right-2 -top-2 rounded-full bg-red-700 p-1 text-white" aria-label="Fotoğrafı kaldır"><X className="size-5" /></button>
     </div>
   )
   return (
     <div>
-      <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-forest-700 bg-forest-50 px-4 font-semibold text-forest-800">
-        {busy ? <Loader2 className="size-6 animate-spin" /> : <Camera className="size-6" />}
+      <label className="flex h-14 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-100">
+        {busy ? <Loader2 className="size-5 animate-spin" /> : <Camera className="size-5" />}
         {busy ? 'Yükleniyor…' : label}
         <input type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} />
       </label>

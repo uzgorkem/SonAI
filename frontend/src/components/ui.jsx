@@ -5,31 +5,31 @@ export const cx = (...c) => c.filter(Boolean).join(' ')
 
 export function Button({ variant = 'primary', size = 'md', className, loading, children, ...p }) {
   const v = {
-    primary: 'bg-forest-800 text-white hover:bg-forest-900 active:bg-forest-900',
-    amber: 'bg-soil-500 text-white hover:bg-soil-600',
-    outline: 'bg-white text-forest-800 border-2 border-forest-800 hover:bg-forest-50',
-    ghost: 'bg-transparent text-forest-800 hover:bg-forest-50',
+    primary: 'bg-forest-800 text-white hover:bg-forest-900',
+    amber: 'bg-forest-800 text-white hover:bg-forest-900',
+    outline: 'bg-white text-zinc-900 border border-zinc-300 hover:bg-zinc-50',
+    ghost: 'bg-transparent text-zinc-700 hover:bg-zinc-100',
     danger: 'bg-red-700 text-white hover:bg-red-800',
   }[variant]
-  const s = { sm: 'min-h-10 px-3 text-sm', md: 'min-h-12 px-4', lg: 'min-h-14 px-5 text-lg' }[size]
+  const s = { sm: 'h-10 px-3 text-sm', md: 'h-12 px-4', lg: 'h-12 px-5' }[size]
   return (
-    <button className={cx('inline-flex shrink-0 items-center justify-center gap-2 rounded-xl font-semibold transition disabled:opacity-50', v, s, className)}
+    <button className={cx('inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 disabled:opacity-40', v, s, className)}
       disabled={loading || p.disabled} {...p}>
-      {loading && <Loader2 className="size-5 animate-spin" />}
+      {loading && <Loader2 className="size-4 animate-spin" />}
       {children}
     </button>
   )
 }
 
 export const Card = ({ className, children, ...p }) => (
-  <div className={cx('rounded-2xl border border-stone-300 bg-white p-4 shadow-sm', className)} {...p}>{children}</div>
+  <div className={cx('rounded-xl border border-zinc-200 bg-white p-4', className)} {...p}>{children}</div>
 )
 
 export const Label = ({ children, hint }) => (
-  <span className="mb-1 block text-[15px] font-semibold text-ink">{children}{hint && <span className="ml-1 font-normal text-stone-600">{hint}</span>}</span>
+  <span className="mb-1.5 block text-sm font-medium text-zinc-700">{children}{hint && <span className="ml-1 font-normal text-zinc-500">{hint}</span>}</span>
 )
 
-const inputCls = 'w-full min-h-12 rounded-xl border-2 border-stone-400 bg-white px-3 text-[17px] text-ink focus:border-forest-800 focus:outline-none focus:ring-2 focus:ring-forest-100'
+const inputCls = 'w-full h-12 rounded-lg border border-zinc-300 bg-white px-3 text-base text-ink placeholder:text-zinc-400 focus:border-forest-700 focus:outline-none focus:ring-2 focus:ring-forest-100'
 export const Input = ({ label, hint, className, ...p }) => (
   <label className={cx('block', className)}>{label && <Label hint={hint}>{label}</Label>}<input className={inputCls} {...p} /></label>
 )
@@ -37,41 +37,48 @@ export const Select = ({ label, hint, className, children, ...p }) => (
   <label className={cx('block', className)}>{label && <Label hint={hint}>{label}</Label>}<select className={inputCls} {...p}>{children}</select></label>
 )
 export const Textarea = ({ label, hint, className, ...p }) => (
-  <label className={cx('block', className)}>{label && <Label hint={hint}>{label}</Label>}<textarea className={cx(inputCls, 'py-2')} rows={3} {...p} /></label>
+  <label className={cx('block', className)}>{label && <Label hint={hint}>{label}</Label>}<textarea className={cx(inputCls, 'h-auto py-2.5')} rows={3} {...p} /></label>
 )
 
 export const Badge = ({ className, children }) => (
-  <span className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-semibold', className)}>{children}</span>
+  <span className={cx('inline-flex items-center gap-1 rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700', className)}>{children}</span>
 )
 
 export const Spinner = ({ label = 'Yükleniyor…' }) => (
-  <div className="flex items-center justify-center gap-2 py-10 text-stone-700"><Loader2 className="size-6 animate-spin" />{label}</div>
+  <div className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-500"><Loader2 className="size-5 animate-spin" />{label}</div>
 )
 
 export const Empty = ({ icon: Icon, title, children }) => (
-  <div className="rounded-2xl border-2 border-dashed border-stone-300 bg-white/60 p-6 text-center">
-    {Icon && <Icon className="mx-auto mb-2 size-9 text-stone-500" />}
-    <p className="font-semibold">{title}</p>
-    {children && <div className="mt-1 text-stone-700">{children}</div>}
+  <div className="rounded-xl border border-dashed border-zinc-300 p-6 text-center">
+    {Icon && <Icon className="mx-auto mb-2 size-6 text-zinc-400" />}
+    <p className="font-medium text-zinc-800">{title}</p>
+    {children && <div className="mt-1 text-sm text-zinc-500">{children}</div>}
   </div>
 )
 
-export const PageTitle = ({ icon: Icon, title, sub, action }) => (
-  <div className="mb-4 flex items-start justify-between gap-3">
-    <div>
-      <h1 className="flex items-center gap-2 text-2xl font-extrabold text-forest-900">{Icon && <Icon className="size-7" />}{title}</h1>
-      {sub && <p className="mt-0.5 text-stone-700">{sub}</p>}
+export const PageTitle = ({ title, sub, action }) => (
+  <div className="mb-4 flex items-end justify-between gap-3">
+    <div className="min-w-0">
+      <h1 className="text-xl font-semibold tracking-tight text-zinc-900 md:text-2xl">{title}</h1>
+      {sub && <p className="mt-0.5 text-sm text-zinc-500">{sub}</p>}
     </div>
     {action}
   </div>
 )
 
+export const SectionTitle = ({ children, action }) => (
+  <div className="mb-2 mt-6 flex items-center justify-between first:mt-0">
+    <h2 className="text-sm font-semibold text-zinc-500">{children}</h2>{action}
+  </div>
+)
+
 export function Tabs({ tabs, value, onChange }) {
   return (
-    <div className="mb-4 grid gap-1 rounded-2xl bg-stone-200 p-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+    <div className="mb-4 flex border-b border-zinc-200">
       {tabs.map((t) => (
         <button key={t.value} onClick={() => onChange(t.value)}
-          className={cx('min-h-12 rounded-xl px-2 font-semibold transition', value === t.value ? 'bg-white text-forest-900 shadow' : 'text-stone-700')}>
+          className={cx('-mb-px h-11 flex-1 border-b-2 px-3 text-sm font-medium transition-colors md:flex-none',
+            value === t.value ? 'border-forest-800 text-zinc-900' : 'border-transparent text-zinc-500 hover:text-zinc-800')}>
           {t.label}
         </button>
       ))}
@@ -89,11 +96,11 @@ export function Sheet({ open, onClose, title, children }) {
   }, [open, onClose])
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-[2000] flex items-end justify-center bg-black/50 sm:items-center" onClick={onClose}>
-      <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-cream p-5 sm:max-w-lg sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[2000] flex items-end justify-center bg-zinc-900/40 sm:items-center" onClick={onClose}>
+      <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:max-w-lg sm:rounded-xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-extrabold text-forest-900">{title}</h2>
-          <button onClick={onClose} className="rounded-full p-2 hover:bg-stone-200" aria-label="Kapat"><X className="size-6" /></button>
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <button onClick={onClose} className="-mr-2 rounded-lg p-2 text-zinc-500 hover:bg-zinc-100" aria-label="Kapat"><X className="size-5" /></button>
         </div>
         {children}
       </div>
@@ -106,14 +113,14 @@ export function ToastProvider({ children }) {
   const [toast, setToast] = useState(null)
   const show = useCallback((msg, type = 'ok') => {
     setToast({ msg, type, id: Date.now() })
-    setTimeout(() => setToast(null), 3500)
+    setTimeout(() => setToast(null), 3000)
   }, [])
   return (
     <ToastCtx.Provider value={show}>
       {children}
       {toast && (
-        <div className={cx('fixed inset-x-4 bottom-24 z-[3000] mx-auto max-w-md rounded-xl px-4 py-3 text-center font-semibold text-white shadow-lg',
-          toast.type === 'error' ? 'bg-red-700' : 'bg-forest-900')}>{toast.msg}</div>
+        <div className={cx('fixed inset-x-4 bottom-20 z-[3000] mx-auto max-w-sm rounded-lg px-4 py-3 text-center text-sm font-medium text-white md:bottom-6',
+          toast.type === 'error' ? 'bg-red-700' : 'bg-zinc-900')}>{toast.msg}</div>
       )}
     </ToastCtx.Provider>
   )
@@ -135,4 +142,4 @@ export function useLoad(fn, deps = []) {
   return { ...state, reload: load }
 }
 
-export const ErrorBox = ({ error }) => error ? <div className="rounded-xl border-2 border-red-700 bg-red-50 p-3 font-semibold text-red-900">{error.message}</div> : null
+export const ErrorBox = ({ error }) => error ? <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error.message}</div> : null

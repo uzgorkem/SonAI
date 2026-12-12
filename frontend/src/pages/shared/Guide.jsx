@@ -14,7 +14,7 @@ export default function Guide() {
       <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {['', ...CROPS].map((c) => (
           <button key={c} onClick={() => setCrop(c)}
-            className={cx('min-h-11 shrink-0 rounded-full border-2 px-4 font-semibold', crop === c ? 'border-forest-800 bg-forest-800 text-white' : 'border-stone-400 bg-white')}>
+            className={cx('h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium', crop === c ? 'border-forest-800 bg-forest-800 text-white' : 'border-zinc-300 bg-white text-zinc-700')}>
             {c || 'Tümü'}
           </button>
         ))}
@@ -24,13 +24,13 @@ export default function Guide() {
           {list.data.map((g) => (
             <Card key={g.id} className="space-y-2">
               <div className="flex items-center gap-2">
-                {g.kind === 'Zararli' ? <Bug className="size-6 text-soil-700" /> : <Leaf className="size-6 text-red-800" />}
-                <p className="flex-1 text-lg font-extrabold">{g.name}</p>
-                <Badge className="bg-stone-200">{g.crop}</Badge>
-                <Badge className={g.kind === 'Zararli' ? 'bg-soil-100 text-soil-700' : 'bg-red-50 text-red-900'}>{g.kind === 'Zararli' ? 'Zararlı' : 'Hastalık'}</Badge>
+                {g.kind === 'Zararli' ? <Bug className="size-5 text-zinc-500" /> : <Leaf className="size-5 text-zinc-500" />}
+                <p className="flex-1 font-semibold">{g.name}</p>
+                <Badge>{g.crop}</Badge>
+                <Badge className={g.kind === 'Zararli' ? '' : ''}>{g.kind === 'Zararli' ? 'Zararlı' : 'Hastalık'}</Badge>
               </div>
               <p><b>Belirtiler:</b> {g.symptoms}</p>
-              <p className="flex gap-1.5"><CalendarClock className="mt-0.5 size-5 shrink-0 text-stone-600" /><span><b>Risk dönemi:</b> {g.riskPeriod}</span></p>
+              <p className="flex gap-1.5"><CalendarClock className="mt-0.5 size-5 shrink-0 text-zinc-600" /><span><b>Risk dönemi:</b> {g.riskPeriod}</span></p>
               <p className="flex gap-1.5 rounded-xl bg-forest-50 p-2"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-forest-800" /><span><b>Mücadele:</b> {g.control}</span></p>
             </Card>
           ))}

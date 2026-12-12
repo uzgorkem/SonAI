@@ -15,7 +15,7 @@ export default function FieldForm({ point, initial, onSubmit, saving }) {
   }
   return (
     <form onSubmit={submit} className="space-y-3">
-      <p className="flex items-center gap-1 text-sm font-semibold text-stone-700"><MapPin className="size-4" />{point.lat.toFixed(5)}, {point.lng.toFixed(5)}</p>
+      <p className="flex items-center gap-1 text-sm font-semibold text-zinc-700"><MapPin className="size-4" />{point.lat.toFixed(5)}, {point.lng.toFixed(5)}</p>
       <Input label="Arazi adı" required value={f.name} onChange={set('name')} placeholder="Örn. Dere kenarı tarla" />
       <Input label="Köy / Mevkii" value={f.village ?? ''} onChange={set('village')} placeholder="Örn. Yassıhüyük" />
       <div className="grid grid-cols-2 gap-3">

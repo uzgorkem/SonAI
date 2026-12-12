@@ -1,30 +1,33 @@
-import { AlertTriangle, Info, Siren, Trash2 } from 'lucide-react'
-import { SEVERITY, fmtDate } from '../constants'
+import { AlertTriangle, Info, OctagonAlert, X } from 'lucide-react'
+import { fmtDate } from '../constants'
 import { cx } from './ui'
 
-const ICON = { Bilgi: Info, Uyari: AlertTriangle, Kritik: Siren }
+const STYLE = {
+  Bilgi: { icon: Info, cls: 'text-zinc-500', label: 'Bilgi' },
+  Uyari: { icon: AlertTriangle, cls: 'text-amber-600', label: 'Uyarı' },
+  Kritik: { icon: OctagonAlert, cls: 'text-red-600', label: 'Kritik' },
+}
 
+/** Mühendis uyarıları: sade liste, önem yalnızca simge rengiyle belirtilir. */
 export default function AlertList({ alerts, onDelete }) {
   return (
-    <div className="space-y-3">
+    <ul className="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white">
       {alerts.map((a) => {
-        const Icon = ICON[a.severity]
+        const s = STYLE[a.severity]
         return (
-          <div key={a.id} className={cx('rounded-2xl border-l-8 border p-4', SEVERITY[a.severity].cls)}>
-            <div className="flex items-start gap-3">
-              <Icon className="mt-0.5 size-6 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="text-lg font-bold leading-tight">{a.title}</p>
-                <p className="mt-1">{a.message}</p>
-                <p className="mt-2 text-sm font-medium opacity-80">
-                  {a.crop ? `${a.crop}` : 'Tüm ürünler'} · {a.district || 'Tüm bölgeler'} · {fmtDate(a.validUntil)} tarihine kadar · {a.createdByName}
-                </p>
-              </div>
-              {onDelete && <button onClick={() => onDelete(a)} className="rounded-lg p-2 hover:bg-black/5" aria-label="Uyarıyı kaldır"><Trash2 className="size-5" /></button>}
+          <li key={a.id} className="flex gap-3 p-4">
+            <s.icon className={cx('mt-0.5 size-5 shrink-0', s.cls)} />
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-zinc-900">{a.title}</p>
+              <p className="mt-0.5 text-sm text-zinc-600">{a.message}</p>
+              <p className="mt-1.5 text-xs text-zinc-500">
+                {s.label} · {a.crop || 'Tüm ürünler'} · {a.district || 'Tüm bölgeler'} · {fmtDate(a.validUntil)} tarihine kadar
+              </p>
             </div>
-          </div>
+            {onDelete && <button onClick={() => onDelete(a)} className="-mr-1 grid size-9 place-items-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700" aria-label="Uyarıyı kaldır"><X className="size-4" /></button>}
+          </li>
         )
       })}
-    </div>
+    </ul>
   )
 }

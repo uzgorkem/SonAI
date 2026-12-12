@@ -4,7 +4,7 @@ import { ArrowLeft, Phone, Plus } from 'lucide-react'
 import { fieldsApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
 import { ACTIVITY, IRRIGATION, fmtDate, fmtNum, today } from '../../constants'
-import { Button, Card, ErrorBox, Input, Select, Sheet, Spinner, Tabs, Textarea, useLoad, useToast } from '../../components/ui'
+import { Button, Card, ErrorBox, Input, PageTitle, Sheet, Spinner, Tabs, Textarea, useLoad, useToast } from '../../components/ui'
 import ActivityTimeline from '../../components/ActivityTimeline'
 import WeatherPanel from '../../components/WeatherPanel'
 import PhotoInput from '../../components/PhotoInput'
@@ -18,8 +18,7 @@ function ActivityForm({ onSubmit, saving }) {
       <div className="grid grid-cols-3 gap-2">
         {Object.entries(ACTIVITY).map(([k, v]) => (
           <button type="button" key={k} onClick={() => setA({ ...a, type: k })}
-            className="min-h-12 rounded-xl border-2 px-1 text-[15px] font-bold"
-            style={a.type === k ? { background: v.color, borderColor: v.color, color: '#fff' } : { borderColor: '#a8a29e' }}>
+            className={`h-11 rounded-lg border px-1 text-sm font-medium ${a.type === k ? 'border-forest-800 bg-forest-800 text-white' : 'border-zinc-300 text-zinc-700 hover:bg-zinc-50'}`}>
             {v.label}
           </button>
         ))}
@@ -58,37 +57,35 @@ export default function FieldDetail() {
   }
 
   return (
-    <div className="space-y-4">
-      <Link to="/" className="inline-flex items-center gap-1 font-semibold text-forest-800"><ArrowLeft className="size-5" /> Geri</Link>
-      <div className="rounded-2xl bg-forest-800 p-4 text-white shadow-sm">
-        <p className="text-sm font-semibold uppercase tracking-wide text-forest-100">{f.crop}</p>
-        <h1 className="text-2xl font-extrabold">{f.name}</h1>
-        <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[15px] sm:grid-cols-4">
-          <p><span className="text-forest-100">Alan:</span> {fmtNum(f.areaDecare, 1)} da</p>
-          <p><span className="text-forest-100">Sulama:</span> {IRRIGATION[f.irrigationType]}</p>
-          <p><span className="text-forest-100">Ekim:</span> {fmtDate(f.plantingDate)}</p>
-          <p><span className="text-forest-100">Mevkii:</span> {f.village || '—'}</p>
-        </div>
-        <div className="mt-3"><MapLinks lat={f.latitude} lng={f.longitude} dark /></div>
+    <div>
+      <Link to="/" className="mb-3 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900"><ArrowLeft className="size-4" /> Araziler</Link>
+      <PageTitle title={f.name} sub={`${f.crop} · ${f.village || '—'}`}
+        action={mine && <Button size="sm" onClick={() => setAdding(true)}><Plus className="size-4" />Uygulama</Button>} />
+      <Card className="mb-5 p-0">
+        <dl className="grid grid-cols-2 divide-zinc-200 sm:grid-cols-4 sm:divide-x">
+          {[['Alan', `${fmtNum(f.areaDecare, 1)} da`], ['Sulama', IRRIGATION[f.irrigationType]], ['Ekim', fmtDate(f.plantingDate)], ['Uygulama', f.activityCount]].map(([k, v]) => (
+            <div key={k} className="px-4 py-3"><dt className="text-xs text-zinc-500">{k}</dt><dd className="font-medium">{v}</dd></div>
+          ))}
+        </dl>
         {isEngineer && (
-          <p className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-forest-900 p-2 font-semibold">
-            Çiftçi: {f.farmerName}
-            {f.farmerPhone && <a href={`tel:${f.farmerPhone}`} className="inline-flex items-center gap-1 underline"><Phone className="size-4" />{f.farmerPhone}</a>}
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-zinc-200 px-4 py-3 text-sm">
+            <span className="text-zinc-500">Çiftçi</span><span className="font-medium">{f.farmerName}</span>
+            {f.farmerPhone && <a href={`tel:${f.farmerPhone}`} className="inline-flex items-center gap-1 text-forest-800"><Phone className="size-4" />{f.farmerPhone}</a>}
           </p>
         )}
-      </div>
+        <div className="border-t border-zinc-200 p-3"><MapLinks lat={f.latitude} lng={f.longitude} /></div>
+      </Card>
 
       <Tabs value={tab} onChange={setTab} tabs={[{ value: 'activities', label: 'Uygulamalar' }, { value: 'weather', label: 'Hava' }, { value: 'notes', label: 'Notlar' }]} />
 
       {tab === 'activities' && (
         <div>
-          {mine && <Button className="mb-4 w-full" size="lg" variant="amber" onClick={() => setAdding(true)}><Plus className="size-6" />Uygulama ekle</Button>}
           {acts.loading ? <Spinner /> : <ActivityTimeline items={acts.data} />}
         </div>
       )}
       {tab === 'weather' && <WeatherPanel fieldId={f.id} />}
       {tab === 'notes' && (
-        <Card><pre className="whitespace-pre-wrap font-sans text-[17px]">{f.note || 'Not yok. Fide hesaplama sonuçlarını buraya kaydedebilirsiniz.'}</pre></Card>
+        <Card><pre className="whitespace-pre-wrap font-sans text-sm text-zinc-700">{f.note || 'Not yok. Fide hesaplama sonuçlarını buraya kaydedebilirsiniz.'}</pre></Card>
       )}
 
       <Sheet open={adding} onClose={() => setAdding(false)} title="Uygulama kaydı">

@@ -13,25 +13,25 @@ function Post({ p, onReply }) {
   const reply = async () => { setBusy(true); await onReply(p.id, text).finally(() => setBusy(false)); setText(''); setOpen(false) }
 
   return (
-    <Card className={cx(p.hasEngineerAnswer && 'border-2 border-forest-700')}>
+    <Card>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        {p.hasEngineerAnswer && <Badge className="bg-forest-800 text-white"><Pin className="size-4" />Sabitlendi</Badge>}
-        <b>{p.authorName}</b><span className="text-stone-600">{fmtDateTime(p.createdAt)}</span>
-        {p.crop && <Badge className="bg-soil-100 text-soil-700">{p.crop}</Badge>}
-        {p.district && <Badge className="bg-stone-200 text-stone-800">{p.district}</Badge>}
+        {p.hasEngineerAnswer && <Badge className="bg-forest-50 text-forest-800"><Pin className="size-3.5" />Sabitlendi</Badge>}
+        <b>{p.authorName}</b><span className="text-zinc-600">{fmtDateTime(p.createdAt)}</span>
+        {p.crop && <Badge>{p.crop}</Badge>}
+        {p.district && <Badge>{p.district}</Badge>}
       </div>
-      <p className="mt-2 text-[17px]">{p.content}</p>
+      <p className="mt-2">{p.content}</p>
 
       {p.replies.length > 0 && (
         <div className="mt-3 space-y-2">
           {p.replies.map((r) => (
-            <div key={r.id} className={cx('rounded-xl p-3', r.isEngineerApproved ? 'border-2 border-forest-700 bg-forest-50' : 'bg-stone-100')}>
+            <div key={r.id} className={cx('rounded-xl p-3', r.isEngineerApproved ? 'bg-forest-50' : 'bg-zinc-50')}>
               <p className="flex flex-wrap items-center gap-2 text-sm">
                 <b>{r.authorName}</b>
-                {r.isEngineerApproved && <Badge className="bg-forest-800 text-white"><BadgeCheck className="size-4" />Mühendis Onaylı</Badge>}
-                <span className="text-stone-600">{fmtDateTime(r.createdAt)}</span>
+                {r.isEngineerApproved && <Badge className="bg-forest-800 text-white"><BadgeCheck className="size-3.5" />Mühendis Onaylı</Badge>}
+                <span className="text-zinc-600">{fmtDateTime(r.createdAt)}</span>
               </p>
-              <p className="mt-0.5">{r.content}</p>
+              <p className="mt-0.5 text-sm">{r.content}</p>
             </div>
           ))}
         </div>
