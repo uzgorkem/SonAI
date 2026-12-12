@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --color-forest-50: #eef5ef;
+  --color-forest-100: #d6e8da;
+  --color-forest-600: #2d6a3e;
+  --color-forest-700: #245a33;
+  --color-forest-800: #1f4d2b;
+  --color-forest-900: #163a20;
+  --color-soil-100: #f6ead3;
+  --color-soil-500: #b7791f;
+  --color-soil-600: #9a6212;
+  --color-soil-700: #7c4d0e;
+  --color-cream: #faf7f0;
+  --color-ink: #14170f;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body { background: var(--color-cream); color: var(--color-ink); font-size: 17px; -webkit-tap-highlight-color: transparent; }
+input, select, textarea, button { font: inherit; }
+.leaflet-container { font: inherit; }
+.leaflet-popup-content { margin: 12px 14px; font-size: 15px; }
+.leaflet-popup-content p { margin: 0; }

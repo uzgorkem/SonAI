@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sonai
+      POSTGRES_USER: sonai
+      POSTGRES_PASSWORD: sonai
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonai"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      ConnectionStrings__Postgres: Host=db;Port=5432;Database=sonai;Username=sonai;Password=sonai
+      TokenOptions__SecurityKey: ${JWT_KEY:-degistirin-bu-anahtar-en-az-32-karakter-olmali-123}
+    ports: ["5080:8080"]
+    volumes: [uploads:/app/wwwroot/uploads]
+
+  web:
+    build: ./frontend
+    depends_on: [api]
+    ports: ["8080:80"]
+
+volumes:
+  pgdata:
+  uploads:

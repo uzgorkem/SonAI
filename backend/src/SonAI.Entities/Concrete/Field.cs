@@ -1,0 +1,21 @@
+using SonAI.Core.Entities;
+using SonAI.Entities.Enums;
+
+namespace SonAI.Entities.Concrete;
+
+/// <summary>Modül 1: Haritada işaretlenen arazi.</summary>
+public class Field : BaseEntity
+{
+    public int UserId { get; set; }
+    public User? User { get; set; }
+    public string Name { get; set; } = "";
+    public string? Village { get; set; }
+    public string Crop { get; set; } = "";
+    public DateOnly? PlantingDate { get; set; }
+    public decimal AreaDecare { get; set; }
+    public IrrigationType IrrigationType { get; set; }
+    public string? Note { get; set; }
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public List<FieldActivity> Activities { get; set; } = new();
+}
