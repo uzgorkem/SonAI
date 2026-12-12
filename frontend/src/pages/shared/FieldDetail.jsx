@@ -58,7 +58,7 @@ export default function FieldDetail() {
 
   return (
     <div>
-      <Link to="/" className="mb-3 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900"><ArrowLeft className="size-4" /> Araziler</Link>
+      <Link to={isEngineer ? '/harita' : '/araziler'} className="mb-3 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900"><ArrowLeft className="size-4" /> {isEngineer ? 'Harita' : 'Araziler'}</Link>
       <PageTitle title={f.name} sub={`${f.crop} · ${f.village || '—'}`}
         action={mine && <Button size="sm" onClick={() => setAdding(true)}><Plus className="size-4" />Uygulama</Button>} />
       <Card className="mb-5 p-0">

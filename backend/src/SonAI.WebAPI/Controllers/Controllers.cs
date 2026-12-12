@@ -109,10 +109,11 @@ public class CommunityController(ICommunityService community) : ApiControllerBas
     [HttpPost("posts/{id:int}/replies")] public async Task<IActionResult> Reply(int id, ReplyCreateDto dto) => FromResult(await community.ReplyAsync(id, dto));
 }
 
-[Authorize(Roles = "Engineer")]
+/// <summary>Özet ekranı: rol bazlı istatistikler.</summary>
+[Authorize]
 public class DashboardController(IDashboardService dashboard) : ApiControllerBase
 {
-    [HttpGet] public async Task<IActionResult> Get() => FromResult(await dashboard.GetEngineerDashboardAsync());
+    [HttpGet] public async Task<IActionResult> Get() => FromResult(await dashboard.GetDashboardAsync());
 }
 
 /// <summary>Fotoğraf yükleme. Prototipte diske (wwwroot/uploads) kaydeder; ileride S3/Supabase Storage ile değiştirilebilir.</summary>

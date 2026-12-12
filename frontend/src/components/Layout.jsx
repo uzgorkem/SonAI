@@ -1,22 +1,25 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { BookOpen, Bot, Calculator, CloudSun, LogOut, Map, Megaphone, MessagesSquare, Repeat, Sprout, Users } from 'lucide-react'
+import { BookOpen, Bot, LayoutGrid, Calculator, CloudSun, LogOut, Map, Megaphone, MessagesSquare, Repeat, Sprout, Users } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { cx } from './ui'
 import { DEMO } from '../api/client'
 import { resetDemo } from '../api/mock'
 
+// mobile: false olanlar telefonda alt menüde değil, özet ekranındaki modüllerde ve yan menüde yer alır.
 const FARMER_NAV = [
-  { to: '/', label: 'Araziler', icon: Map, end: true },
-  { to: '/hava', label: 'Hava', icon: CloudSun },
+  { to: '/', label: 'Özet', icon: LayoutGrid, end: true },
+  { to: '/araziler', label: 'Araziler', icon: Map },
+  { to: '/hava', label: 'Hava', icon: CloudSun, mobile: false },
   { to: '/hesapla', label: 'Hesapla', icon: Calculator },
   { to: '/ai', label: 'Teşhis', icon: Bot },
   { to: '/danis', label: 'Danış', icon: MessagesSquare },
 ]
 const ENGINEER_NAV = [
-  { to: '/', label: 'Harita', icon: Map, end: true },
+  { to: '/', label: 'Özet', icon: LayoutGrid, end: true },
+  { to: '/harita', label: 'Harita', icon: Map },
   { to: '/sorular', label: 'Sorular', icon: MessagesSquare },
   { to: '/uyarilar', label: 'Uyarılar', icon: Megaphone },
-  { to: '/ai', label: 'Teşhisler', icon: Bot },
+  { to: '/ai', label: 'Teşhisler', icon: Bot, mobile: false },
   { to: '/topluluk', label: 'Topluluk', icon: Users },
 ]
 
@@ -82,7 +85,7 @@ export default function Layout() {
 
       {/* Mobil: alt menü */}
       <nav className="fixed inset-x-0 bottom-0 z-[1500] grid grid-cols-5 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-        {nav.map((n) => (
+        {nav.filter((n) => n.mobile !== false).map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end}
             className={({ isActive }) => cx('flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium', isActive ? 'text-forest-800' : 'text-zinc-500')}>
             <n.icon className="size-[22px]" />{n.label}

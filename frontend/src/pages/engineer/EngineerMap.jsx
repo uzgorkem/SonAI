@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bot, Map, Megaphone, MessagesSquare, Phone, Tractor, Wheat } from 'lucide-react'
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { dashboardApi, fieldsApi, usersApi, weatherApi } from '../../api/services'
+import { Map, Phone } from 'lucide-react'
+import { fieldsApi, usersApi, weatherApi } from '../../api/services'
 import { ACTIVITY, CROPS, fmtDate, fmtNum } from '../../constants'
 import { Card, PageTitle, Select, Spinner, useLoad } from '../../components/ui'
 import FieldMap from '../../components/FieldMap'
@@ -37,66 +36,32 @@ function FieldPopup({ f }) {
   )
 }
 
-const Stat = ({ icon: Icon, label, value, to }) => {
-  const body = (
-    <div className="bg-white px-4 py-3 hover:bg-zinc-50">
-      <p className="flex items-center gap-1.5 text-xs text-zinc-500"><Icon className="size-3.5" />{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-    </div>
-  )
-  return to ? <Link to={to}>{body}</Link> : body
-}
 
 export default function EngineerMap() {
   const fields = useLoad(fieldsApi.list)
-  const dash = useLoad(dashboardApi.get)
   const farmers = useLoad(usersApi.farmers)
   const [crop, setCrop] = useState('')
   const shown = (fields.data ?? []).filter((f) => !crop || f.crop === crop)
-  const d = dash.data
-  const chart = d ? Object.entries(d.decareByCrop).map(([name, v]) => ({ name, v })).sort((a, b) => b.v - a.v) : []
 
   return (
     <div className="space-y-4">
       <PageTitle icon={Map} title="Bölge haritası" sub="Tüm çiftçilerin arazileri" />
-      {d && (
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200 md:grid-cols-4">
-          <Stat icon={Tractor} label="Çiftçi" value={d.farmerCount} />
-          <Stat icon={Wheat} label={`Arazi · ${fmtNum(d.totalDecare)} da`} value={d.fieldCount} />
-          <Stat icon={MessagesSquare} label="Bekleyen soru" value={d.pendingQuestions} to="/sorular" />
-          <Stat icon={Megaphone} label="Aktif uyarı" value={d.activeAlerts} to="/uyarilar" />
-        </div>
-      )}
       <Select label="Ürüne göre filtrele" value={crop} onChange={(e) => setCrop(e.target.value)}>
         <option value="">Tüm ürünler</option>{CROPS.map((c) => <option key={c}>{c}</option>)}
       </Select>
       {fields.loading ? <Spinner /> : <FieldMap fields={shown} height="55vh" locate={false} renderPopup={(f) => <FieldPopup f={f} />} />}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <p className="mb-2 text-sm font-medium text-zinc-700">Ürün bazında ekili alan (dekar)</p>
-          <div className="h-56">
-            <ResponsiveContainer>
-              <BarChart data={chart} layout="vertical" margin={{ left: 10, right: 16 }}>
-                <XAxis type="number" tick={{ fontSize: 12 }} />
-                <YAxis type="category" dataKey="name" width={70} tick={{ fontSize: 13 }} />
-                <Tooltip formatter={(v) => [`${fmtNum(v)} da`, 'Alan']} />
-                <Bar dataKey="v" radius={[0, 3, 3, 0]} fill="#186a3b" barSize={14} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
+      <div className="mt-4">
         <Card>
           <p className="mb-1 text-sm font-medium text-zinc-700">Çiftçiler</p>
-          <ul className="divide-y">
+          <ul className="divide-y divide-zinc-100">
             {farmers.data?.map((u) => (
               <li key={u.id} className="flex items-center justify-between gap-2 py-2">
-                <div><p className="font-semibold">{u.fullName}</p><p className="text-sm text-zinc-600">{u.district} / {u.village} · {u.crops.join(', ')}</p></div>
+                <div><p className="font-medium">{u.fullName}</p><p className="text-sm text-zinc-500">{u.district} / {u.village} · {u.crops.join(', ')}</p></div>
                 <p className="text-right text-sm text-zinc-500">{u.fieldCount} arazi<br />{fmtNum(u.totalDecare)} da</p>
               </li>
             ))}
           </ul>
-          {d && <p className="mt-2 flex items-center gap-1 text-sm text-zinc-700"><Bot className="size-4" />Son 7 günde {d.aiAnalysesLast7Days} AI analizi</p>}
         </Card>
       </div>
     </div>

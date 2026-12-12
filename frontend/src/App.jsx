@@ -15,6 +15,7 @@ import EngineerMap from './pages/engineer/EngineerMap'
 import EngineerQuestions from './pages/engineer/EngineerQuestions'
 import EngineerAlerts from './pages/engineer/EngineerAlerts'
 import AiResults from './pages/engineer/AiResults'
+import Dashboard from './pages/shared/Dashboard'
 
 export default function App() {
   const { user, isEngineer } = useAuth()
@@ -26,7 +27,8 @@ export default function App() {
         <Route element={<Layout />}>
           {isEngineer ? (
             <>
-              <Route index element={<EngineerMap />} />
+              <Route index element={<Dashboard />} />
+              <Route path="harita" element={<EngineerMap />} />
               <Route path="sorular" element={<EngineerQuestions />} />
               <Route path="uyarilar" element={<EngineerAlerts />} />
               <Route path="ai" element={<AiResults />} />
@@ -34,7 +36,8 @@ export default function App() {
             </>
           ) : (
             <>
-              <Route index element={<FarmerHome />} />
+              <Route index element={<Dashboard />} />
+              <Route path="araziler" element={<FarmerHome />} />
               <Route path="hava" element={<WeatherPage />} />
               <Route path="hesapla" element={<Calculators />} />
               <Route path="ai" element={<AiDiagnose />} />

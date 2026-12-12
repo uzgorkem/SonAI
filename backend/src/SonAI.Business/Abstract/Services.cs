@@ -76,5 +76,5 @@ public interface ICalculatorService
 
 public interface IDashboardService
 {
-    Task<IDataResult<DashboardDto>> GetEngineerDashboardAsync();
+    Task<IDataResult<DashboardDto>> GetDashboardAsync();
 }

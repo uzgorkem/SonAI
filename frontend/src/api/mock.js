@@ -176,10 +176,24 @@ const routes = [
     return { ...u, fieldCount: fs.length, totalDecare: fs.reduce((a, f) => a + f.areaDecare, 0), crops: [...new Set(fs.map((f) => f.crop))] }
   }))],
   ['GET', /^\/dashboard$/, () => {
-    const by = {}; db.fields.forEach((f) => (by[f.crop] = (by[f.crop] || 0) + f.areaDecare))
-    return ok({ farmerCount: db.users.filter((u) => u.role === 'Farmer').length, fieldCount: db.fields.length, totalDecare: db.fields.reduce((a, f) => a + f.areaDecare, 0),
-      pendingQuestions: db.questions.filter((q) => q.status === 'Bekliyor').length, activeAlerts: db.alerts.filter((a) => a.validUntil >= d(0)).length,
-      aiAnalysesLast7Days: db.analyses.filter((a) => a.createdAt >= h(-168)).length, decareByCrop: by })
+    const eng = isEng(), fs = visibleFields(), ids = fs.map((f) => f.id)
+    const acts = db.activities.filter((a) => ids.includes(a.fieldId)), qs = db.questions.filter((q) => eng || q.userId === db.me)
+    const sum = (arr, k) => arr.reduce((a, x) => a + x[k], 0), group = (arr, key, val) => {
+      const o = {}; arr.forEach((x) => (o[key(x)] = (o[key(x)] || 0) + val(x))); return Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]))
+    }
+    const alerts = routes.find((r) => r[1].test('/alerts'))[2]().data
+    return ok({
+      role: eng ? 'Engineer' : 'Farmer', farmerCount: eng ? db.users.filter((u) => u.role === 'Farmer').length : 1,
+      fieldCount: fs.length, totalDecare: sum(fs, 'areaDecare'),
+      pendingQuestions: qs.filter((q) => q.status === 'Bekliyor').length, answeredQuestions: qs.filter((q) => q.status === 'Yanitlandi').length,
+      activeAlerts: alerts.length, aiAnalysesLast7Days: db.analyses.filter((a) => (eng || a.userId === db.me) && a.createdAt >= h(-168)).length,
+      activitiesLast30Days: acts.filter((a) => a.date >= d(-30)).length,
+      decareByCrop: group(fs, (f) => f.crop, (f) => f.areaDecare), activitiesByType: group(acts.filter((a) => a.date >= d(-90)), (a) => a.type, () => 1),
+      recentActivities: [...acts].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 6).map((a) => {
+        const f = db.fields.find((x) => x.id === a.fieldId)
+        return { id: a.id, fieldId: f.id, fieldName: f.name, crop: f.crop, farmerName: user(f.userId).fullName, type: a.type, date: a.date, product: a.product }
+      }),
+    })
   }],
   ['GET', /^\/fields$/, () => ok(visibleFields().map(fieldDto).sort((a, b) => a.name.localeCompare(b.name, 'tr')))],
   ['GET', /^\/fields\/(\d+)$/, ([id]) => ok(fieldDto(getField(id)))],
