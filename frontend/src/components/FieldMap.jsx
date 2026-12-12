@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { MapContainer, TileLayer, Marker, Popup, Tooltip, CircleMarker, useMap, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, LayersControl, Marker, Popup, Tooltip, CircleMarker, useMap, useMapEvents } from 'react-leaflet'
 import { DEMO } from '../api/client'
 import L from 'leaflet'
 import { LocateFixed } from 'lucide-react'
@@ -60,7 +60,16 @@ export default function FieldMap({ fields = [], draft, onPick, renderPopup, heig
     <div className="relative overflow-hidden rounded-2xl border-2 border-stone-300" style={{ height }}>
       {DEMO && <style>{`.leaflet-container{background:#e9efe4 !important}.leaflet-tooltip:before{display:none}`}</style>}
       <MapContainer center={ANKARA_CENTER} zoom={8} className="h-full w-full" scrollWheelZoom>
-        {DEMO ? <DemoBase /> : <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />}
+        {DEMO ? <DemoBase /> : (
+          <LayersControl position="bottomleft">
+            <LayersControl.BaseLayer checked name="Harita">
+              <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+            </LayersControl.BaseLayer>
+            <LayersControl.BaseLayer name="Uydu">
+              <TileLayer attribution="Tiles &copy; Esri" maxZoom={19} url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" />
+            </LayersControl.BaseLayer>
+          </LayersControl>
+        )}
         <FitBounds fields={fields} />
         {onPick && <ClickCatcher onClick={onPick} />}
         {fields.map((f) => (

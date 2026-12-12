@@ -8,6 +8,7 @@ import { Button, Card, ErrorBox, Input, Select, Sheet, Spinner, Tabs, Textarea, 
 import ActivityTimeline from '../../components/ActivityTimeline'
 import WeatherPanel from '../../components/WeatherPanel'
 import PhotoInput from '../../components/PhotoInput'
+import MapLinks from '../../components/MapLinks'
 
 function ActivityForm({ onSubmit, saving }) {
   const [a, setA] = useState({ type: 'Gubreleme', date: today(), product: '', dose: '', note: '', photoUrl: null })
@@ -68,6 +69,7 @@ export default function FieldDetail() {
           <p><span className="text-forest-100">Ekim:</span> {fmtDate(f.plantingDate)}</p>
           <p><span className="text-forest-100">Mevkii:</span> {f.village || '—'}</p>
         </div>
+        <div className="mt-3"><MapLinks lat={f.latitude} lng={f.longitude} dark /></div>
         {isEngineer && (
           <p className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-forest-900 p-2 font-semibold">
             Çiftçi: {f.farmerName}

@@ -6,6 +6,7 @@ import { dashboardApi, fieldsApi, usersApi, weatherApi } from '../../api/service
 import { ACTIVITY, CROPS, CROP_COLORS, fmtDate, fmtNum } from '../../constants'
 import { Card, PageTitle, Select, Spinner, useLoad } from '../../components/ui'
 import FieldMap from '../../components/FieldMap'
+import MapLinks from '../../components/MapLinks'
 
 /** Harita noktasına tıklanınca: çiftçi, ürün, son uygulamalar ve hava özeti. */
 function FieldPopup({ f }) {
@@ -30,6 +31,7 @@ function FieldPopup({ f }) {
           </>
         )}
       </div>
+      <div className="border-t pt-1"><MapLinks lat={f.latitude} lng={f.longitude} compact /></div>
       <Link to={`/arazi/${f.id}`} className="block pt-1 font-bold text-forest-800 underline">Arazi detayı →</Link>
     </div>
   )

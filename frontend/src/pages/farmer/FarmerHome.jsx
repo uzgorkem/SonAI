@@ -6,6 +6,7 @@ import { Button, Card, Empty, ErrorBox, PageTitle, Sheet, Spinner, useLoad, useT
 import FieldMap from '../../components/FieldMap'
 import FieldForm from '../../components/FieldForm'
 import AlertList from '../../components/AlertList'
+import MapLinks from '../../components/MapLinks'
 import { CROP_COLORS, IRRIGATION, fmtDate, fmtNum } from '../../constants'
 
 export default function FarmerHome() {
@@ -46,7 +47,12 @@ export default function FarmerHome() {
         {fields.loading ? <Spinner /> : (
           <FieldMap fields={fields.data ?? []} draft={draft} height={picking ? '60vh' : '42vh'}
             onPick={picking ? setDraft : undefined} locate={picking}
-            renderPopup={(f) => <Link to={`/arazi/${f.id}`} className="font-bold text-forest-800 underline">{f.name} · {f.crop}</Link>} />
+            renderPopup={(f) => (
+              <div className="space-y-1.5">
+                <Link to={`/arazi/${f.id}`} className="block font-bold text-forest-800 underline">{f.name} · {f.crop}</Link>
+                <MapLinks lat={f.latitude} lng={f.longitude} compact />
+              </div>
+            )} />
         )}
       </section>
 
