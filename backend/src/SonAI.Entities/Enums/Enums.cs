@@ -6,3 +6,6 @@ public enum ActivityType { Gubreleme, Ilaclama, Sulama, Capalama, Budama, Hasat,
 public enum AlertSeverity { Bilgi, Uyari, Kritik }
 public enum ThreatKind { Hastalik, Zararli }
 public enum QuestionStatus { Bekliyor, Yanitlandi }
+public enum ProductType { Ilac, Gubre, Tohum }
+public enum PrescriptionStatus { Taslak, Onaylandi, KismenUygulandi, Tamamlandi, SuresiDoldu, IptalEdildi }
+public enum IssueLevel { Hata, Uyari, Bilgi }

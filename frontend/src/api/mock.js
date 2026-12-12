@@ -1,6 +1,8 @@
 // Sunucusuz demo modu: .NET API ile aynı uç noktaları ve yanıt biçimini tarayıcıda taklit eder.
 // Sadece önizleme içindir (VITE_DEMO=1). Gerçek kurulumda istekler backend'e gider.
 
+import { prescriptionRoutes, seedPrescriptions } from './mockPrescriptions'
+
 const KEY = 'sonai.demo.v1'
 const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
 const h = (n) => new Date(Date.now() + n * 3600e3).toISOString()
@@ -86,6 +88,7 @@ function seed() {
 let db
 try { db = JSON.parse(localStorage.getItem(KEY)) } catch { db = null }
 if (!db) db = seed()
+if (!db.products) { seedPrescriptions(db, d, h); try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* yok */ } }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* kota dolarsa bellekte devam */ } }
 const nextId = () => ++db.seq
 
@@ -204,6 +207,10 @@ const routes = [
   ['GET', /^\/fields\/(\d+)\/activities$/, ([id]) => { getField(id); return ok(db.activities.filter((a) => a.fieldId === +id).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)) }],
   ['POST', /^\/fields\/(\d+)\/activities$/, ([id], b) => {
     const f = getField(id); if (f.userId !== db.me) fail('Bu kayıt üzerinde yetkiniz yok.', 403)
+    if (b.type === 'Hasat') {
+      const p = rx.phi(id)
+      if (p.safeHarvestDate && b.date < p.safeHarvestDate) fail(`Hasat engellendi: ilaç bekleme süresi (PHI) ${new Date(p.safeHarvestDate).toLocaleDateString('tr-TR')} tarihinde doluyor. ${p.reason ?? ''}`)
+    }
     const a = { ...b, id: nextId(), fieldId: +id }; db.activities.push(a); persist(); return ok(a, 'Uygulama kaydedildi.')
   }],
   ['GET', /^\/weather\/field\/(\d+)$/, ([id]) => { const f = getField(id); return ok(weather(f.latitude, f.longitude)) }],
@@ -268,6 +275,10 @@ const routes = [
     p.replies.push({ id: nextId(), userId: db.me, content: b.content, isEngineerApproved: isEng(), createdAt: new Date().toISOString() }); persist(); return ok(postDto(p))
   }],
 ]
+
+const rxRoutes = prescriptionRoutes({ db: () => db, ok, fail, me, isEng, user, nextId, persist, d, weather, getField, fieldDto })
+const rx = rxRoutes.pop()
+routes.push(...rxRoutes)
 
 export async function mockRequest(method, path, body) {
   await new Promise((r) => setTimeout(r, 120))

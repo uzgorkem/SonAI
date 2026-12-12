@@ -1,5 +1,6 @@
 using SonAI.Core.Utilities.Results;
 using SonAI.Entities.DTOs;
+using SonAI.Entities.Enums;
 
 namespace SonAI.Business.Abstract;
 
@@ -77,4 +78,48 @@ public interface ICalculatorService
 public interface IDashboardService
 {
     Task<IDataResult<DashboardDto>> GetDashboardAsync();
+}
+
+public interface IProductService
+{
+    Task<IDataResult<List<ProductDto>>> GetListAsync(ProductType? type, bool includeInactive);
+    Task<IDataResult<ProductDto>> GetByIdAsync(int id);
+    Task<IDataResult<ProductDto>> AddAsync(ProductUpsertDto dto);
+    Task<IDataResult<ProductDto>> UpdateAsync(int id, ProductUpsertDto dto);
+    Task<IResult> DeleteAsync(int id);
+}
+
+public interface IStockService
+{
+    Task<IDataResult<List<StockDto>>> GetListAsync(int? userId);
+    Task<IDataResult<StockDto>> AddAsync(StockCreateDto dto);
+    Task<IDataResult<StockDto>> UpdateQuantityAsync(int id, decimal quantity);
+    Task<IResult> DeleteAsync(int id);
+}
+
+public interface IPrescriptionService
+{
+    Task<IDataResult<List<PrescriptionDto>>> GetListAsync(PrescriptionStatus? status, int? fieldId);
+    Task<IDataResult<PrescriptionDto>> GetByIdAsync(int id);
+    Task<IDataResult<PrescriptionCheckResult>> CheckAsync(PrescriptionCreateDto dto);
+    Task<IDataResult<PrescriptionDto>> CreateAsync(PrescriptionCreateDto dto);
+    Task<IDataResult<PrescriptionDto>> ApproveAsync(int id);
+    Task<IDataResult<PrescriptionDto>> CancelAsync(int id);
+    Task<IResult> DeleteAsync(int id);
+    Task<IDataResult<ApplicationResultDto>> AddApplicationAsync(int id, ApplicationCreateDto dto);
+    Task<IDataResult<PhiStatusDto>> GetPhiStatusAsync(int fieldId);
+    Task<IDataResult<ScorecardDto>> GetScorecardAsync(int fieldId);
+}
+
+public interface ITemplateService
+{
+    Task<IDataResult<List<TemplateDto>>> GetListAsync(string? crop);
+    Task<IDataResult<TemplateDto>> CreateAsync(TemplateCreateDto dto);
+    Task<IDataResult<TemplateDto>> CreateFromPrescriptionAsync(int prescriptionId, string name);
+    Task<IResult> DeleteAsync(int id);
+}
+
+public interface IAuditService
+{
+    Task<IDataResult<List<AuditLogDto>>> GetListAsync(string? entity, int? entityId, int take);
 }

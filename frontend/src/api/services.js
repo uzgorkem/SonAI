@@ -62,3 +62,40 @@ export const communityApi = {
 export const usersApi = { farmers: () => http.get('/users/farmers') }
 export const dashboardApi = { get: () => http.get('/dashboard') }
 export const uploadApi = { photo: (file) => http.upload(file) }
+
+// --- Reçete ve uygulama takibi ---
+const qs = (o) => { const q = new URLSearchParams(); Object.entries(o).forEach(([k, v]) => v !== undefined && v !== null && v !== '' && q.set(k, v)); const s = q.toString(); return s ? `?${s}` : '' }
+export const productsApi = {
+  list: (type, includeInactive = false) => http.get(`/products${qs({ type, includeInactive: includeInactive || undefined })}`),
+  get: (id) => http.get(`/products/${id}`),
+  create: (dto) => http.post('/products', dto),
+  update: (id, dto) => http.put(`/products/${id}`, dto),
+  remove: (id) => http.del(`/products/${id}`),
+}
+export const stocksApi = {
+  list: (userId) => http.get(`/stocks${qs({ userId })}`),
+  create: (dto) => http.post('/stocks', dto),
+  update: (id, quantity) => http.put(`/stocks/${id}`, { quantity }),
+  remove: (id) => http.del(`/stocks/${id}`),
+}
+export const prescriptionsApi = {
+  list: (p = {}) => http.get(`/prescriptions${qs(p)}`),
+  get: (id) => http.get(`/prescriptions/${id}`),
+  check: (dto) => http.post('/prescriptions/check', dto).then((r) => r.data),
+  create: (dto) => http.post('/prescriptions', dto),
+  approve: (id) => http.post(`/prescriptions/${id}/approve`),
+  cancel: (id) => http.post(`/prescriptions/${id}/cancel`),
+  remove: (id) => http.del(`/prescriptions/${id}`),
+  addApplication: (id, dto) => http.post(`/prescriptions/${id}/applications`, dto),
+  saveAsTemplate: (id, name) => http.post(`/prescriptions/${id}/template`, { name }),
+}
+export const templatesApi = {
+  list: (crop) => http.get(`/templates${qs({ crop })}`),
+  create: (dto) => http.post('/templates', dto),
+  remove: (id) => http.del(`/templates/${id}`),
+}
+export const auditApi = { list: (p = {}) => http.get(`/audit${qs(p)}`) }
+export const complianceApi = {
+  phi: (fieldId) => http.get(`/fields/${fieldId}/phi`),
+  scorecard: (fieldId) => http.get(`/fields/${fieldId}/scorecard`),
+}

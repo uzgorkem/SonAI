@@ -13,3 +13,10 @@ public interface IAiAnalysisDal : IEntityRepository<AiAnalysis> { }
 public interface IQuestionDal : IEntityRepository<Question> { }
 public interface ICommunityPostDal : IEntityRepository<CommunityPost> { }
 public interface ICommunityReplyDal : IEntityRepository<CommunityReply> { }
+public interface IProductDal : IEntityRepository<Product> { }
+public interface IProductRegistrationDal : IEntityRepository<ProductRegistration> { }
+public interface IStockItemDal : IEntityRepository<StockItem> { }
+public interface IPrescriptionDal : IEntityRepository<Prescription> { }
+public interface IPrescriptionTemplateDal : IEntityRepository<PrescriptionTemplate> { }
+public interface IPrescriptionApplicationDal : IEntityRepository<PrescriptionApplication> { }
+public interface IAuditLogDal : IEntityRepository<AuditLog> { }

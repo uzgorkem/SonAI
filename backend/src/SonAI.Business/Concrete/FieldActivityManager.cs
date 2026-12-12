@@ -10,7 +10,7 @@ using SonAI.Entities.DTOs;
 
 namespace SonAI.Business.Concrete;
 
-public class FieldActivityManager(IFieldActivityDal activityDal, IFieldDal fieldDal, ICurrentUser current, ActivityCreateValidator validator) : IFieldActivityService
+public class FieldActivityManager(IFieldActivityDal activityDal, IFieldDal fieldDal, ICurrentUser current, ActivityCreateValidator validator, IPrescriptionService prescriptions) : IFieldActivityService
 {
     private async Task<Field?> AccessibleField(int fieldId)
     {
@@ -31,6 +31,13 @@ public class FieldActivityManager(IFieldActivityDal activityDal, IFieldDal field
         if (!v.Success) return new ErrorDataResult<ActivityDto>(v.Message);
         var f = await AccessibleField(fieldId);
         if (f == null || f.UserId != current.Id) return new ErrorDataResult<ActivityDto>(Messages.Forbidden);
+        if (dto.Type == Entities.Enums.ActivityType.Hasat)
+        {
+            // PHI: son ilaç uygulamasının hasat öncesi bekleme süresi dolmadan hasat kaydı engellenir.
+            var phi = (await prescriptions.GetPhiStatusAsync(fieldId)).Data;
+            if (phi?.SafeHarvestDate is DateOnly safe && dto.Date < safe)
+                return new ErrorDataResult<ActivityDto>($"Hasat engellendi: ilaç bekleme süresi (PHI) {safe:dd.MM.yyyy} tarihinde doluyor. {phi.Reason}");
+        }
         var a = await activityDal.AddAsync(new FieldActivity
         { FieldId = fieldId, Type = dto.Type, Date = dto.Date, Product = dto.Product, Dose = dto.Dose, Note = dto.Note, PhotoUrl = dto.PhotoUrl });
         return new SuccessDataResult<ActivityDto>(a.ToDto(), Messages.ActivityAdded);

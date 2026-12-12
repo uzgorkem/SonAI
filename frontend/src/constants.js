@@ -27,3 +27,21 @@ export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('tr-TR', { day
 export const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')
 export const fmtNum = (n, d = 0) => Number(n ?? 0).toLocaleString('tr-TR', { maximumFractionDigits: d })
 export const today = () => new Date().toISOString().slice(0, 10)
+
+// --- Reçete modülü ---
+export const RX_STATUS = {
+  Taslak: { label: 'Taslak', cls: 'bg-zinc-100 text-zinc-700' },
+  Onaylandi: { label: 'Onaylandı', cls: 'bg-forest-50 text-forest-800' },
+  KismenUygulandi: { label: 'Kısmen uygulandı', cls: 'bg-sky-50 text-sky-800' },
+  Tamamlandi: { label: 'Tamamlandı', cls: 'bg-zinc-900 text-white' },
+  SuresiDoldu: { label: 'Süresi doldu', cls: 'bg-amber-50 text-amber-900' },
+  IptalEdildi: { label: 'İptal edildi', cls: 'bg-red-50 text-red-800 line-through' },
+}
+export const PRODUCT_TYPE = { Ilac: 'İlaç', Gubre: 'Gübre', Tohum: 'Tohum' }
+export const PRODUCT_UNITS = ['ml', 'g', 'kg', 'L', 'adet']
+export const ISSUE = {
+  Hata: { label: 'Engel', cls: 'border-red-200 bg-red-50 text-red-900', dot: 'bg-red-600' },
+  Uyari: { label: 'Uyarı', cls: 'border-amber-200 bg-amber-50 text-amber-950', dot: 'bg-amber-500' },
+  Bilgi: { label: 'Bilgi', cls: 'border-zinc-200 bg-zinc-50 text-zinc-700', dot: 'bg-zinc-400' },
+}
+export const addDays = (n, from = new Date()) => { const x = new Date(from); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Phone, Plus } from 'lucide-react'
-import { fieldsApi } from '../../api/services'
+import { ArrowLeft, FileText, Phone, Plus, ShieldAlert } from 'lucide-react'
+import { complianceApi, fieldsApi, prescriptionsApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
 import { ACTIVITY, IRRIGATION, fmtDate, fmtNum, today } from '../../constants'
 import { Button, Card, ErrorBox, Input, PageTitle, Sheet, Spinner, Tabs, Textarea, useLoad, useToast } from '../../components/ui'
@@ -9,6 +9,7 @@ import ActivityTimeline from '../../components/ActivityTimeline'
 import WeatherPanel from '../../components/WeatherPanel'
 import PhotoInput from '../../components/PhotoInput'
 import MapLinks from '../../components/MapLinks'
+import { StatusBadge } from '../../components/RxBits'
 
 function ActivityForm({ onSubmit, saving }) {
   const [a, setA] = useState({ type: 'Gubreleme', date: today(), product: '', dose: '', note: '', photoUrl: null })
@@ -41,6 +42,8 @@ export default function FieldDetail() {
   const toast = useToast()
   const field = useLoad(() => fieldsApi.get(id), [id])
   const acts = useLoad(() => fieldsApi.activities(id), [id])
+  const phi = useLoad(() => complianceApi.phi(id), [id])
+  const rxs = useLoad(() => prescriptionsApi.list({ fieldId: id }), [id])
   const [tab, setTab] = useState('activities')
   const [adding, setAdding] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -52,7 +55,7 @@ export default function FieldDetail() {
 
   const addActivity = async (dto) => {
     setSaving(true)
-    try { const r = await fieldsApi.addActivity(id, dto); toast(r.message); setAdding(false); acts.reload(); field.reload() }
+    try { const r = await fieldsApi.addActivity(id, dto); toast(r.message); setAdding(false); acts.reload(); field.reload(); phi.reload() }
     catch (e) { toast(e.message, 'error') } finally { setSaving(false) }
   }
 
@@ -60,7 +63,17 @@ export default function FieldDetail() {
     <div>
       <Link to={isEngineer ? '/harita' : '/araziler'} className="mb-3 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900"><ArrowLeft className="size-4" /> {isEngineer ? 'Harita' : 'Araziler'}</Link>
       <PageTitle title={f.name} sub={`${f.crop} · ${f.village || '—'}`}
-        action={mine && <Button size="sm" onClick={() => setAdding(true)}><Plus className="size-4" />Uygulama</Button>} />
+        action={<div className="flex gap-2">
+          <Link to={`/arazi/${f.id}/karne`}><Button size="sm" variant="outline"><FileText className="size-4" />Karne</Button></Link>
+          {isEngineer && <Link to={`/receteler/yeni?arazi=${f.id}`}><Button size="sm"><Plus className="size-4" />Reçete</Button></Link>}
+          {mine && <Button size="sm" onClick={() => setAdding(true)}><Plus className="size-4" />Uygulama</Button>}
+        </div>} />
+      {phi.data?.daysLeft > 0 && (
+        <div className="mb-4 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          <ShieldAlert className="mt-0.5 size-4 shrink-0" />
+          <span><b>Hasat bekleme süresi:</b> {fmtDate(phi.data.safeHarvestDate)} tarihine kadar ({phi.data.daysLeft} gün) hasat yapılamaz. {phi.data.reason}</span>
+        </div>
+      )}
       <Card className="mb-5 p-0">
         <dl className="grid grid-cols-2 divide-zinc-200 sm:grid-cols-4 sm:divide-x">
           {[['Alan', `${fmtNum(f.areaDecare, 1)} da`], ['Sulama', IRRIGATION[f.irrigationType]], ['Ekim', fmtDate(f.plantingDate)], ['Uygulama', f.activityCount]].map(([k, v]) => (
@@ -76,7 +89,17 @@ export default function FieldDetail() {
         <div className="border-t border-zinc-200 p-3"><MapLinks lat={f.latitude} lng={f.longitude} /></div>
       </Card>
 
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'activities', label: 'Uygulamalar' }, { value: 'weather', label: 'Hava' }, { value: 'notes', label: 'Notlar' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'activities', label: 'Uygulamalar' }, { value: 'rx', label: 'Reçeteler' }, { value: 'weather', label: 'Hava' }, { value: 'notes', label: 'Notlar' }]} />
+      {tab === 'rx' && (rxs.loading ? <Spinner /> : !rxs.data?.length ? <p className="text-sm text-zinc-500">Bu parsele yazılmış reçete yok.</p> : (
+        <Card className="divide-y divide-zinc-200 p-0">
+          {rxs.data.map((p) => (
+            <Link key={p.id} to={`/receteler/${p.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-zinc-50">
+              <div className="min-w-0 flex-1"><p className="font-medium">#{p.id} · {p.target || 'Gübreleme / ekim'}</p><p className="truncate text-sm text-zinc-500">{p.items.map((i) => i.productName).join(', ')} · {fmtDate(p.validFrom)}</p></div>
+              <StatusBadge status={p.status} />
+            </Link>
+          ))}
+        </Card>
+      ))}
 
       {tab === 'activities' && (
         <div>

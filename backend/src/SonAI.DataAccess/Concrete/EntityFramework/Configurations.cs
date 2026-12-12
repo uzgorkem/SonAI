@@ -53,3 +53,50 @@ public class CommunityPostConfiguration : IEntityTypeConfiguration<CommunityPost
         b.HasMany(x => x.Replies).WithOne(r => r.Post).HasForeignKey(r => r.PostId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+public class PrescriptionConfiguration : IEntityTypeConfiguration<Prescription>
+{
+    public void Configure(EntityTypeBuilder<Prescription> b)
+    {
+        b.HasOne(x => x.Field).WithMany().HasForeignKey(x => x.FieldId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById);
+        b.HasOne(x => x.ApprovedBy).WithMany().HasForeignKey(x => x.ApprovedById);
+        b.HasMany(x => x.Items).WithOne(i => i.Prescription).HasForeignKey(i => i.PrescriptionId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(x => x.Applications).WithOne(a => a.Prescription).HasForeignKey(a => a.PrescriptionId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => x.Status);
+    }
+}
+
+public class PrescriptionApplicationConfiguration : IEntityTypeConfiguration<PrescriptionApplication>
+{
+    public void Configure(EntityTypeBuilder<PrescriptionApplication> b)
+    {
+        b.HasOne(x => x.AppliedBy).WithMany().HasForeignKey(x => x.AppliedById);
+        b.HasMany(x => x.Items).WithOne(i => i.Application).HasForeignKey(i => i.ApplicationId).OnDelete(DeleteBehavior.Cascade);
+        b.Property(x => x.FlagsJson).HasColumnType("jsonb");
+    }
+}
+
+public class PrescriptionTemplateConfiguration : IEntityTypeConfiguration<PrescriptionTemplate>
+{
+    public void Configure(EntityTypeBuilder<PrescriptionTemplate> b) =>
+        b.HasMany(x => x.Items).WithOne(i => i.Template).HasForeignKey(i => i.TemplateId).OnDelete(DeleteBehavior.Cascade);
+}
+
+public class ProductConfiguration : IEntityTypeConfiguration<Product>
+{
+    public void Configure(EntityTypeBuilder<Product> b)
+    {
+        b.Property(x => x.Name).HasMaxLength(150).IsRequired();
+        b.HasMany(x => x.Registrations).WithOne(r => r.Product).HasForeignKey(r => r.ProductId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
+{
+    public void Configure(EntityTypeBuilder<AuditLog> b)
+    {
+        b.Property(x => x.Changes).HasColumnType("jsonb");
+        b.HasIndex(x => new { x.EntityName, x.EntityId });
+    }
+}
