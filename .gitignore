@@ -1,0 +1,10 @@
+bin/
+obj/
+node_modules/
+dist/
+*.user
+.vs/
+.idea/
+backend/src/SonAI.WebAPI/wwwroot/uploads/*
+!backend/src/SonAI.WebAPI/wwwroot/uploads/.gitkeep
+.env
