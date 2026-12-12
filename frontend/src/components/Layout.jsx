@@ -2,6 +2,8 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Bot, Calculator, CloudSun, LogOut, Map, MessagesSquare, Megaphone, Repeat, Users, Sprout, BookOpen } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { cx } from './ui'
+import { DEMO } from '../api/client'
+import { resetDemo } from '../api/mock'
 
 const FARMER_NAV = [
   { to: '/', label: 'Arazilerim', icon: Map, end: true },
@@ -51,6 +53,12 @@ export default function Layout() {
         </nav>
       </header>
 
+      {DEMO && (
+        <div className="bg-soil-100 px-4 py-1.5 text-center text-sm font-semibold text-soil-700">
+          Önizleme: veriler sadece bu tarayıcıda tutulur, hava ve AI sonuçları örnektir.{' '}
+          <button onClick={resetDemo} className="underline">Demo verisini sıfırla</button>
+        </div>
+      )}
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-4 md:pb-10">
         <Outlet />
       </main>

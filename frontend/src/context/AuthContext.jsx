@@ -7,18 +7,20 @@ const USER_KEY = 'sonai.user'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
-    const raw = localStorage.getItem(USER_KEY)
-    return raw && tokenStore.get() ? JSON.parse(raw) : null
+    try {
+      const raw = localStorage.getItem(USER_KEY)
+      return raw && tokenStore.get() ? JSON.parse(raw) : null
+    } catch { return null }
   })
 
   const apply = (res) => {
     tokenStore.set(res.token)
-    localStorage.setItem(USER_KEY, JSON.stringify(res.user))
+    try { localStorage.setItem(USER_KEY, JSON.stringify(res.user)) } catch { /* yok */ }
     setUser(res.user)
     return res.user
   }
 
-  const logout = useCallback(() => { tokenStore.set(null); localStorage.removeItem(USER_KEY); setUser(null) }, [])
+  const logout = useCallback(() => { tokenStore.set(null); try { localStorage.removeItem(USER_KEY) } catch { /* yok */ } setUser(null) }, [])
   const demoLogin = async (role, userId) => apply(await authApi.demoLogin(role, userId))
   const login = async (email, password) => apply(await authApi.login(email, password))
   const switchRole = () => demoLogin(user?.role === 'Engineer' ? 'Farmer' : 'Engineer')

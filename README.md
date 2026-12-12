@@ -74,3 +74,6 @@ Hesaplamalar (fide, gübre) ve hava uyarı kuralları iş katmanındadır; web, 
 - Poligon çizimi, sesli soru, çevrimdışı (PWA) kuyruk, bildirimler, kayıt ekranı arayüzü yok.
 - Fotoğraflar sunucu diskine (`wwwroot/uploads`) kaydedilir; üretimde nesne depolamaya taşınmalı.
 - Üretim öncesi: JWT anahtarını ortam değişkeninden verin, `Demo:Enabled=false` yapın.
+
+## Backend'siz önizleme
+`cd frontend && npm run build:demo` tek bir `dist-demo/index.html` üretir. Bu sürüm API yerine tarayıcıda çalışan sahte bir katman (`src/api/mock.js`) kullanır, verileri tarayıcıda tutar. Sadece tanıtım içindir.

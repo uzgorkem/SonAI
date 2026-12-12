@@ -3,6 +3,7 @@ import { CloudRain, Droplets, Snowflake, SprayCan, Thermometer, Wind, CircleChec
 import { weatherApi } from '../api/services'
 import { Card, ErrorBox, Spinner, cx, useLoad } from './ui'
 import { fmtNum } from '../constants'
+import { DEMO } from '../api/client'
 
 const WARN_ICON = { frost: Snowflake, wind: Wind, spray: SprayCan, rain: CloudRain }
 const LEVEL = {
@@ -26,7 +27,7 @@ export default function WeatherPanel({ fieldId, compact = false }) {
     <div className="space-y-4">
       {w.isDemoData && (
         <p className="rounded-xl border-2 border-dashed border-stone-500 bg-stone-100 p-2 text-sm font-semibold text-stone-800">
-          Örnek veri gösteriliyor: sunucu Open-Meteo'ya ulaşamadı.
+          {DEMO ? 'Önizlemede örnek hava verisi gösteriliyor. Gerçek kurulumda veriler Open-Meteo\'dan gelir.' : 'Örnek veri gösteriliyor: sunucu Open-Meteo\'ya ulaşamadı.'}
         </p>
       )}
 
