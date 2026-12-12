@@ -6,4 +6,5 @@ public interface ICurrentUser
     int Id { get; }
     bool IsAuthenticated { get; }
     bool IsEngineer { get; }
+    string? Name { get; }
 }

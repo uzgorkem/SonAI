@@ -16,6 +16,13 @@ import EngineerQuestions from './pages/engineer/EngineerQuestions'
 import EngineerAlerts from './pages/engineer/EngineerAlerts'
 import AiResults from './pages/engineer/AiResults'
 import Dashboard from './pages/shared/Dashboard'
+import Prescriptions from './pages/rx/Prescriptions'
+import PrescriptionNew from './pages/rx/PrescriptionNew'
+import PrescriptionDetail from './pages/rx/PrescriptionDetail'
+import Catalog from './pages/rx/Catalog'
+import Stock from './pages/rx/Stock'
+import Scorecard from './pages/rx/Scorecard'
+import AuditLog from './pages/rx/AuditLog'
 
 export default function App() {
   const { user, isEngineer } = useAuth()
@@ -33,6 +40,8 @@ export default function App() {
               <Route path="uyarilar" element={<EngineerAlerts />} />
               <Route path="ai" element={<AiResults />} />
               <Route path="topluluk" element={<Community />} />
+              <Route path="receteler/yeni" element={<PrescriptionNew />} />
+              <Route path="denetim" element={<AuditLog />} />
             </>
           ) : (
             <>
@@ -45,6 +54,11 @@ export default function App() {
             </>
           )}
           <Route path="arazi/:id" element={<FieldDetail />} />
+          <Route path="arazi/:id/karne" element={<Scorecard />} />
+          <Route path="receteler" element={<Prescriptions />} />
+          <Route path="receteler/:id" element={<PrescriptionDetail />} />
+          <Route path="katalog" element={<Catalog />} />
+          <Route path="depo" element={<Stock />} />
           <Route path="rehber" element={<Guide />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

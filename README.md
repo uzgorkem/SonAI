@@ -68,6 +68,23 @@ Hesaplamalar (fide, gübre) ve hava uyarı kuralları iş katmanındadır; web, 
 | 8 Soru & topluluk | `GET/POST /questions`, `POST /questions/{id}/answer`, `GET/POST /community/posts`, `POST /community/posts/{id}/replies` |
 | Diğer | `POST /auth/login`, `POST /auth/demo-login`, `GET /dashboard`, `GET /users/farmers`, `POST /uploads` |
 
+## Reçete ve uygulama takibi
+
+Mühendis (kontrol eden) reçete yazar, çiftçi sahadan uygulamayı bildirir; sistem her adımı otomatik kontrol eder.
+
+| Bölüm | Ne yapar | API |
+|---|---|---|
+| Ürün kataloğu | İlaç, gübre, tohum ekle / düzenle / çıkar. Kullanılmış ürün silinmez, pasife alınır. İlaçta etken madde, IRAC/FRAC/HRAC grubu, bitki + hedef bazlı ruhsat (doz aralığı, PHI). | `/api/v1/products` |
+| Reçete | Parsel, hedef, ürün ve doz. Ruhsat, doz aralığı, alan, stok ve direnç rotasyonu anında kontrol edilir (`/prescriptions/check`). Engel varsa onaylanamaz. Şablondan başlatılabilir. Durumlar: Taslak, Onaylandı, Kısmen Uygulandı, Tamamlandı, Süresi Doldu, İptal Edildi. | `/api/v1/prescriptions`, `/templates` |
+| Uygulama bildirimi | Alan, miktar, zaman, GPS, fotoğraf, hava. Doz sapması (%10 uyarı, %25 engel), parsel dışı konum, riskli hava (rüzgar ≥15 km/sa, yağış, 5–28 °C dışı) işaretlenir. Stoktan SKT sırasına göre düşülür, tarla günlüğüne otomatik kayıt düşer. | `POST /prescriptions/{id}/applications` |
+| PHI | Son ilaç uygulamasının bekleme süresi dolmadan hasat kaydı engellenir. | `/fields/{id}/phi` |
+| Depo | Parti ve son kullanma tarihi; süresi geçen ürün reçetede ve uygulamada işaretlenir. | `/api/v1/stocks` |
+| Denetim izi | `IAuditable` işaretli her entity için kim, ne zaman, neyi değiştirdi otomatik kaydedilir (DbContext). | `/api/v1/audit` |
+| Parsel karnesi | Sezonluk reçete, uygulama, sapma ve etken madde toplamları; yazdırılabilir. | `/fields/{id}/scorecard` |
+
+> Demo ruhsat, doz ve PHI değerleri örnektir; Tarım ve Orman Bakanlığı BKÜ veri tabanından alınmamıştır. Gerçek kullanımda katalog bu kaynaktan beslenmelidir.
+> GPS kontrolü, parsel poligonu olmadığı için merkez noktası + alan yarıçapı + 75 m toleransla yaklaşık yapılır.
+
 ## Prototipteki bilinçli sınırlar (Faz 2)
 - **AI analizi demo:** `DemoDiseaseAnalyzer` fotoğrafı işlemez; ürün + belirti metnini hastalık rehberiyle eşleştirir ve sonuçta "Demo analiz" etiketi görünür. Gerçek görsel modele geçmek için `IDiseaseAnalyzer` uygulayan yeni bir sınıf yazıp `BusinessServiceRegistration` içinde kaydı değiştirmek yeterli.
 - **Hava durumu:** Open-Meteo'ya ulaşılamazsa servis açıkça "Örnek veri" etiketli veri döner (uygulama çökmez).

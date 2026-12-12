@@ -57,7 +57,11 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<SonAIContext>();
     await db.Database.MigrateAsync();
-    if (app.Configuration.GetValue<bool>("Demo:Seed")) await DataSeeder.SeedAsync(db);
+    if (app.Configuration.GetValue<bool>("Demo:Seed"))
+    {
+        await DataSeeder.SeedAsync(db);
+        await PrescriptionSeeder.SeedAsync(db);
+    }
 }
 
 app.UseSwagger();
