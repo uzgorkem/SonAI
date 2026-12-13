@@ -90,6 +90,9 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<SonAIContext>();
+    var dbSchema = Environment.GetEnvironmentVariable("DB_SCHEMA");
+    if (!string.IsNullOrWhiteSpace(dbSchema))
+        await db.Database.ExecuteSqlRawAsync($"CREATE SCHEMA IF NOT EXISTS \"{dbSchema.Replace("\"", "")}\"");
     await db.Database.MigrateAsync();
     if (app.Configuration.GetValue<bool>("Demo:Seed"))
     {

@@ -59,6 +59,8 @@ API veritabanı adresini bilmiyor demektir. Şunları yap:
 
 ## Teknik notlar
 
+- `DB_SCHEMA` (varsayılan `sonai`): SonAI tabloları bu şemada oluşturulur. Böylece veritabanı başka bir uygulamayla paylaşılsa bile tablolar karışmaz.
+
 - API, Render'ın verdiği `PORT` ve `DATABASE_URL` (postgresql://…) değişkenlerini okur (`Program.cs`).
 - `CORS_ORIGINS` virgülle ayrılmış adres listesidir. `https://` yazılmazsa eklenir.
 - `VITE_API_URL` derleme anında web sitesine gömülür. Değiştirdikten sonra yeniden derlemek gerekir.

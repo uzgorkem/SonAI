@@ -1,11 +1,7 @@
 # Render Blueprint: SonAI (API + web + PostgreSQL)
 # Render panelinde: New > Blueprint > bu depoyu seçin. Ayrıntılar: docs/RENDER.md
-databases:
-  - name: sonai-db
-    databaseName: sonai
-    user: sonai
-    plan: free            # Ücretsiz veritabanı 30 gün sonra sona erer; kalıcı kullanım için "basic-256mb" seçin.
-    region: frankfurt
+# Veritabanı bu dosyada kurulmaz (Render hesap başına tek ücretsiz PostgreSQL). DATABASE_URL'i panelden girin.
+# Veritabanı başka bir uygulamayla paylaşılıyorsa DB_SCHEMA=sonai ile SonAI tabloları ayrı şemada tutulur.
 
 services:
   # .NET 8 API (Docker)
@@ -19,10 +15,10 @@ services:
     dockerContext: .
     healthCheckPath: /health
     envVars:
-      - key: DATABASE_URL
-        fromDatabase:
-          name: sonai-db
-          property: connectionString
+      - key: DATABASE_URL           # Kurulumda Render sorar: postgresql://kullanici:sifre@host/veritabani
+        sync: false
+      - key: DB_SCHEMA
+        value: sonai
       - key: TokenOptions__SecurityKey
         generateValue: true
       - key: Demo__Enabled          # Tek tıkla demo girişleri açık (tanıtım). Gerçek kullanıma geçerken "false" yapın.
