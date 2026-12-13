@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, FileCheck2, GraduationCap, Tractor, Upload } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { DISTRICTS, isValidTc, normalizePhone } from '../constants'
@@ -11,6 +12,7 @@ const DIPLOMA_EXT = ['pdf', 'jpg', 'jpeg', 'png']
 /** Rol bazlı kayıt: çiftçi (ad, soyad, telefon) / ziraat mühendisi (+ firma, T.C. kimlik, diploma). */
 export default function Register({ onBack }) {
   const { register } = useAuth()
+  const navigate = useNavigate()
   const toast = useToast()
   const [role, setRole] = useState('Farmer')
   const [f, setF] = useState({ firstName: '', lastName: '', phone: '', email: '', password: '', password2: '', companyName: '', nationalId: '', district: '' })
@@ -55,7 +57,12 @@ export default function Register({ onBack }) {
     fd.append('phone', normalizePhone(f.phone))
     if (eng) { fd.append('companyName', f.companyName.trim()); fd.append('nationalId', f.nationalId); fd.append('diploma', diploma) }
     setBusy(true)
-    try { await register(fd); toast('Hesabınız oluşturuldu.') } catch (x) { toast(x.message, 'error') } finally { setBusy(false) }
+    try {
+      await register(fd)
+      toast('Hesabınız oluşturuldu.')
+      // Çiftçi ilk iş olarak arazisini çizer; isterse atlayabilir.
+      navigate(eng ? '/' : '/araziler/yeni?ilk=1', { replace: true })
+    } catch (x) { toast(x.message, 'error') } finally { setBusy(false) }
   }
 
   const Err = ({ k }) => (errors[k] ? <p className="mt-1 text-xs text-red-700">{errors[k]}</p> : null)

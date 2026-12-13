@@ -9,25 +9,25 @@ import { resetDemo } from '../api/mock'
 const FARMER_NAV = [
   { to: '/', label: 'Özet', icon: LayoutGrid, end: true },
   { to: '/araziler', label: 'Araziler', icon: Map },
-  { to: '/mahsuller', label: 'Mahsuller', icon: Wheat, mobile: false },
-  { to: '/receteler', label: 'Reçeteler', icon: ClipboardList },
-  { to: '/depo', label: 'Depo', icon: Warehouse, mobile: false },
   { to: '/hava', label: 'Hava', icon: CloudSun, mobile: false },
-  { to: '/hesapla', label: 'Hesapla', icon: Calculator, mobile: false },
+  { to: '/receteler', label: 'Reçeteler', icon: ClipboardList },
   { to: '/ai', label: 'Teşhis', icon: Bot },
   { to: '/danis', label: 'Danış', icon: MessagesSquare },
+  { to: '/mahsuller', label: 'Mahsuller', icon: Wheat, mobile: false },
+  { to: '/hesapla', label: 'Hesapla', icon: Calculator, mobile: false },
+  { to: '/depo', label: 'Depo', icon: Warehouse, mobile: false },
 ]
 const ENGINEER_NAV = [
   { to: '/', label: 'Özet', icon: LayoutGrid, end: true },
-  { to: '/harita', label: 'Harita', icon: Map },
   { to: '/receteler', label: 'Reçeteler', icon: ClipboardList },
+  { to: '/sorular', label: 'Sorular', icon: MessagesSquare },
+  { to: '/harita', label: 'Harita', icon: Map },
+  { to: '/ai', label: 'Teşhisler', icon: Bot },
+  { to: '/uyarilar', label: 'Uyarılar', icon: Megaphone, mobile: false },
   { to: '/katalog', label: 'Kütüphane', icon: Package, mobile: false },
   { to: '/depo', label: 'Depolar', icon: Warehouse, mobile: false },
+  { to: '/topluluk', label: 'Topluluk', icon: Users, mobile: false },
   { to: '/denetim', label: 'Değişiklik geçmişi', icon: History, mobile: false },
-  { to: '/sorular', label: 'Sorular', icon: MessagesSquare },
-  { to: '/uyarilar', label: 'Uyarılar', icon: Megaphone, mobile: false },
-  { to: '/ai', label: 'Teşhisler', icon: Bot, mobile: false },
-  { to: '/topluluk', label: 'Topluluk', icon: Users },
 ]
 
 const Logo = () => (

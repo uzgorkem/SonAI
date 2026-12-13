@@ -132,13 +132,13 @@ function FarmerDashboard({ d }) {
       <SectionTitle>Modüller</SectionTitle>
       <Modules items={[
         { to: '/araziler', icon: Map, label: 'Arazilerim', sub: 'Sınır çizimi ve alan' },
-        { to: '/mahsuller', icon: Wheat, label: 'Mahsuller', sub: 'Ekim ve hasat' },
-        { to: '/receteler', icon: ClipboardList, label: 'Reçetelerim', sub: 'Uygulama bildir' },
-        { to: '/depo', icon: Warehouse, label: 'Depo', sub: 'Stok ve son kullanma' },
         { to: '/hava', icon: CloudSun, label: 'Hava durumu', sub: '14 gün + 7 gün tahmin' },
-        { to: '/hesapla', icon: Calculator, label: 'Fide ve gübre', sub: 'Hesaplayıcılar' },
+        { to: '/receteler', icon: ClipboardList, label: 'Reçetelerim', sub: 'Uygulama bildir' },
         { to: '/ai', icon: Bot, label: 'Hastalık teşhisi', sub: 'Fotoğrafla sorgula' },
         { to: '/danis', icon: MessagesSquare, label: 'Mühendise sor', sub: 'Soru ve topluluk' },
+        { to: '/mahsuller', icon: Wheat, label: 'Mahsuller', sub: 'Ekim ve hasat' },
+        { to: '/hesapla', icon: Calculator, label: 'Fide ve gübre', sub: 'Hesaplayıcılar' },
+        { to: '/depo', icon: Warehouse, label: 'Depo', sub: 'Stok ve son kullanma' },
         { to: '/rehber', icon: BookOpen, label: 'Hastalık rehberi', sub: 'Belirti ve mücadele' },
       ]} />
     </>
@@ -198,17 +198,17 @@ function EngineerDashboard({ d }) {
 
       <SectionTitle>Modüller</SectionTitle>
       <Modules items={[
-        { to: '/harita', icon: Map, label: 'Bölge haritası', sub: 'Tüm araziler' },
         { to: '/receteler', icon: ClipboardList, label: 'Reçeteler', sub: 'Yaz, onayla, takip et' },
+        { to: '/sorular', icon: MessagesSquare, label: 'Sorular', sub: 'Çiftçi soruları' },
+        { to: '/harita', icon: Map, label: 'Bölge haritası', sub: 'Tüm araziler' },
+        { to: '/ai', icon: Bot, label: 'Teşhisler', sub: 'AI sonuçları' },
+        { to: '/uyarilar', icon: Megaphone, label: 'Uyarı yayınla', sub: 'Erken uyarı' },
         { to: '/katalog', icon: Package, label: 'Kütüphane', sub: 'İlaç, etken madde, gübre, tohum' },
         { to: '/mahsuller', icon: Wheat, label: 'Mahsuller', sub: 'Ekili ürünler' },
         { to: '/depo', icon: Warehouse, label: 'Depolar', sub: 'Stok ve SKT' },
-        { to: '/denetim', icon: History, label: 'Değişiklik geçmişi', sub: 'Denetim izi' },
-        { to: '/sorular', icon: MessagesSquare, label: 'Sorular', sub: 'Çiftçi soruları' },
-        { to: '/uyarilar', icon: Megaphone, label: 'Uyarı yayınla', sub: 'Erken uyarı' },
-        { to: '/ai', icon: Bot, label: 'Teşhisler', sub: 'AI sonuçları' },
         { to: '/topluluk', icon: Users, label: 'Topluluk', sub: 'Çiftçi paylaşımları' },
         { to: '/rehber', icon: BookOpen, label: 'Hastalık rehberi', sub: 'Belirti ve mücadele' },
+        { to: '/denetim', icon: History, label: 'Değişiklik geçmişi', sub: 'Denetim izi' },
       ]} />
     </>
   )
