@@ -24,6 +24,13 @@ function Fit({ ring, center }) {
   return null
 }
 
+/** İl/ilçe/mahalle seçilince harita oraya uçar. */
+function Focus({ focus }) {
+  const map = useMap()
+  useEffect(() => { if (focus) map.flyTo([focus.lat, focus.lng], focus.zoom, { duration: 1.2 }) }, [focus, map])
+  return null
+}
+
 function Locate() {
   const map = useMap()
   const go = () => navigator.geolocation?.getCurrentPosition((p) => map.setView([p.coords.latitude, p.coords.longitude], 17), () => {}, { enableHighAccuracy: true, timeout: 10000 })
@@ -38,7 +45,7 @@ function Locate() {
  * Arazi sınırı çizimi. Haritaya dokunarak köşe ekleyin, köşeleri sürükleyerek düzenleyin,
  * kenar ortasındaki noktaya dokunarak araya köşe ekleyin, köşeye çift dokunarak silin.
  */
-export default function PolygonEditor({ value, onChange, height = '60vh', center }) {
+export default function PolygonEditor({ value, onChange, height = '60vh', center, focus }) {
   const ring = value ?? []
   const m2 = areaM2(ring)
   const crossing = useMemo(() => selfIntersects(ring), [ring])
@@ -61,6 +68,7 @@ export default function PolygonEditor({ value, onChange, height = '60vh', center
             </LayersControl>
           )}
           <Fit ring={ring} center={center} />
+          <Focus focus={focus} />
           <Clicks onAdd={(p) => onChange([...ring, p])} />
           {ring.length >= 3 ? <Polygon positions={ring} pathOptions={{ color: crossing ? '#b91c1c' : '#facc15', weight: 3, fillOpacity: 0.25 }} />
             : ring.length === 2 && <Polyline positions={ring} pathOptions={{ color: '#facc15', weight: 3 }} />}

@@ -24,7 +24,7 @@ export function AuthProvider({ children }) {
   const demoLogin = async (role, userId) => apply(await authApi.demoLogin(role, userId))
   const login = async (identifier, password) => apply(await authApi.login(identifier, password))
   const register = async (formData) => apply(await authApi.register(formData))
-  const switchRole = () => demoLogin(user?.role === 'Engineer' ? 'Farmer' : 'Engineer')
+  const switchRole = () => demoLogin(user?.role === 'Farmer' ? 'Engineer' : 'Farmer')
 
   useEffect(() => {
     window.addEventListener('sonai:logout', logout)
@@ -32,7 +32,7 @@ export function AuthProvider({ children }) {
   }, [logout])
 
   return (
-    <AuthContext.Provider value={{ user, isEngineer: user?.role === 'Engineer', demoLogin, login, register, logout, switchRole }}>
+    <AuthContext.Provider value={{ user, isEngineer: user?.role === 'Engineer', isAdmin: user?.role === 'Admin', demoLogin, login, register, logout, switchRole }}>
       {children}
     </AuthContext.Provider>
   )

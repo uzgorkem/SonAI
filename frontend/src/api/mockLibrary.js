@@ -57,7 +57,7 @@ export function upgradeDb(db) {
 }
 
 export function libraryRoutes(c) {
-  const { ok, fail, me, isEng, user, nextId, persist, getField, fieldDto } = c
+  const { ok, fail, me, isEng, canSee, user, nextId, persist, getField, fieldDto } = c
   const db = () => c.db()
   const mask = (id) => (id?.length === 11 ? `${id.slice(0, 3)}******${id.slice(-2)}` : null)
   const userDto = (u, priv = false) => {
@@ -82,7 +82,7 @@ export function libraryRoutes(c) {
     if (b.expectedHarvestDate && b.expectedHarvestDate <= b.plantingDate) fail('Tahmini hasat tarihi ekim tarihinden sonra olmalıdır.')
   }
   const applyField = (f, b) => {
-    Object.assign(f, { name: b.name.trim(), village: b.village || null, irrigationType: b.irrigationType, note: b.note || null })
+    Object.assign(f, { name: b.name.trim(), village: b.village || null, city: b.city || null, district: b.district || null, irrigationType: b.irrigationType, note: b.note || null })
     if (b.boundary?.length >= 3) {
       if (selfIntersects(b.boundary)) fail('Arazi sınırının kenarları kesişiyor.')
       const [lat, lng] = centroid(b.boundary)
@@ -148,7 +148,7 @@ export function libraryRoutes(c) {
       persist(); return ok(fieldDto(f), 'Arazi kaydedildi.')
     }],
     ['GET', /^\/crops$/, (_, __, q) => {
-      const ids = db().fields.filter((f) => isEng() || f.userId === me().id).map((f) => f.id)
+      const ids = db().fields.filter((f) => canSee(f.userId)).map((f) => f.id)
       return ok(db().crops.filter((x) => ids.includes(x.fieldId) && (!q.get('fieldId') || x.fieldId === +q.get('fieldId')))
         .sort((a, b) => b.plantingDate.localeCompare(a.plantingDate) || b.id - a.id).map(cropDto))
     }],

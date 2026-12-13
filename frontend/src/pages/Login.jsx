@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronRight, GraduationCap, Sprout, Tractor } from 'lucide-react'
+import { ChevronRight, GraduationCap, ShieldCheck, Sprout, Tractor } from 'lucide-react'
 import { authApi } from '../api/services'
 import { useAuth } from '../context/AuthContext'
 import Register from './Register'
@@ -45,7 +45,8 @@ export default function Login() {
         <p className="mb-2 text-sm font-medium text-zinc-500">Demo girişi</p>
         <div className="space-y-2">
           <RoleButton icon={Tractor} title="Çiftçi" sub="Arazi, hava, hesaplama, teşhis" onClick={() => go('farmer', () => demoLogin('Farmer'))} />
-          <RoleButton icon={GraduationCap} title="Ziraat mühendisi" sub="Tüm çiftçiler, sorular, uyarılar" onClick={() => go('eng', () => demoLogin('Engineer'))} />
+          <RoleButton icon={GraduationCap} title="Ziraat mühendisi" sub="Bağlı çiftçiler, reçeteler, uyarılar" onClick={() => go('eng', () => demoLogin('Engineer'))} />
+          <RoleButton icon={ShieldCheck} title="Sistem yöneticisi" sub="Forum kategorileri, denetim, kullanıcılar" onClick={() => go('admin', () => demoLogin('Admin'))} />
         </div>
 
         {farmers.length > 0 && (

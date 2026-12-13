@@ -84,7 +84,7 @@ export function seedPrescriptions(db, d, h) {
 import { contains, distanceToRingM } from '../lib/geo'
 
 export function prescriptionRoutes(c) {
-  const { ok, fail, me, isEng, user, nextId, persist, d, weather } = c
+  const { ok, fail, me, isEng, canSee, user, nextId, persist, d, weather } = c
   const db = () => c.db()
   const today = () => d(0)
   const same = (a, b) => (a ?? '').trim().toLocaleLowerCase('tr-TR') === (b ?? '').trim().toLocaleLowerCase('tr-TR')
@@ -136,7 +136,7 @@ export function prescriptionRoutes(c) {
     }
   }
   const expire = () => db().prescriptions.forEach((p) => { if (['Onaylandi', 'KismenUygulandi'].includes(p.status) && p.validUntil < today()) p.status = 'SuresiDoldu' })
-  const visible = () => { expire(); return db().prescriptions.filter((p) => isEng() || (field(p.fieldId).userId === me().id && p.status !== 'Taslak')) }
+  const visible = () => { expire(); return db().prescriptions.filter((p) => isEng() ? canSee(field(p.fieldId).userId) : (field(p.fieldId).userId === me().id && p.status !== 'Taslak')) }
   const get = (id) => visible().find((p) => p.id === +id) || fail('Kayıt bulunamadı.', 404)
   const engOnly = () => { if (!isEng()) fail('Bu işlem için yetkiniz yok.', 403) }
 
@@ -193,7 +193,7 @@ export function prescriptionRoutes(c) {
   }
   const check = (b) => {
     engOnly()
-    const f = field(b.fieldId) || fail('Parsel bulunamadı.')
+    const f = field(b.fieldId); if (!f || !canSee(f.userId)) fail('Parsel bulunamadı veya çiftçiyle onaylı bağlantınız yok.')
     const issues = validate(f, b.target, +b.areaDecare, b.items || [])
     if (b.validUntil < b.validFrom) issues.push({ level: 'Hata', code: 'TARIH', message: 'Geçerlilik bitişi başlangıçtan önce olamaz.' })
     return { issues, canApprove: issues.every((i) => i.level !== 'Hata') }
@@ -324,15 +324,15 @@ export function prescriptionRoutes(c) {
       if (used) { p.isActive = false; audit('Product', p.id, 'Güncellendi', { IsActive: { eski: 'True', yeni: 'False' } }); persist(); return ok(null, 'Ürün reçete/stok kayıtlarında kullanıldığı için silinmedi, pasife alındı.') }
       db().products = db().products.filter((x) => x.id !== p.id); audit('Product', p.id, 'Silindi'); persist(); return ok(null, 'Ürün katalogdan çıkarıldı.')
     }],
-    ['GET', /^\/stocks$/, (_, __, q) => ok(db().stocks.filter((s) => (isEng() || s.userId === me().id) && (!q.get('userId') || s.userId === +q.get('userId'))).map(stockDto)
+    ['GET', /^\/stocks$/, (_, __, q) => ok(db().stocks.filter((s) => canSee(s.userId) && (!q.get('userId') || s.userId === +q.get('userId'))).map(stockDto)
       .sort((a, b) => a.ownerName.localeCompare(b.ownerName, 'tr') || a.productName.localeCompare(b.productName, 'tr') || a.expiryDate.localeCompare(b.expiryDate)))],
     ['POST', /^\/stocks$/, (_, b) => {
       if (!(b.quantity > 0)) fail("Miktar 0'dan büyük olmalıdır."); if (!product(b.productId)) fail('Ürün katalogda bulunamadı.')
       const s = { id: nextId(), userId: isEng() && b.userId ? +b.userId : me().id, productId: +b.productId, batchNo: b.batchNo || null, quantity: +b.quantity, expiryDate: b.expiryDate }
       db().stocks.push(s); audit('StockItem', s.id, 'Oluşturuldu', { ProductId: String(s.productId), Quantity: String(s.quantity) }); persist(); return ok(stockDto(s), 'Stok eklendi.')
     }],
-    ['PUT', /^\/stocks\/(\d+)$/, ([id], b) => { const s = db().stocks.find((x) => x.id === +id && (isEng() || x.userId === me().id)) || fail('Kayıt bulunamadı.', 404); audit('StockItem', s.id, 'Güncellendi', { Quantity: { eski: String(s.quantity), yeni: String(b.quantity) } }); s.quantity = +b.quantity; persist(); return ok(stockDto(s), 'Stok güncellendi.') }],
-    ['DELETE', /^\/stocks\/(\d+)$/, ([id]) => { const s = db().stocks.find((x) => x.id === +id && (isEng() || x.userId === me().id)) || fail('Kayıt bulunamadı.', 404); db().stocks = db().stocks.filter((x) => x !== s); audit('StockItem', s.id, 'Silindi'); persist(); return ok(null, 'Stok kaydı silindi.') }],
+    ['PUT', /^\/stocks\/(\d+)$/, ([id], b) => { const s = db().stocks.find((x) => x.id === +id && canSee(x.userId)) || fail('Kayıt bulunamadı.', 404); audit('StockItem', s.id, 'Güncellendi', { Quantity: { eski: String(s.quantity), yeni: String(b.quantity) } }); s.quantity = +b.quantity; persist(); return ok(stockDto(s), 'Stok güncellendi.') }],
+    ['DELETE', /^\/stocks\/(\d+)$/, ([id]) => { const s = db().stocks.find((x) => x.id === +id && canSee(x.userId)) || fail('Kayıt bulunamadı.', 404); db().stocks = db().stocks.filter((x) => x !== s); audit('StockItem', s.id, 'Silindi'); persist(); return ok(null, 'Stok kaydı silindi.') }],
     ['GET', /^\/templates$/, (_, __, q) => ok(db().templates.filter((t) => !q.get('crop') || t.crop === q.get('crop')).map(templateDto))],
     ['POST', /^\/templates$/, (_, b) => { engOnly(); if (!b.name?.trim() || !b.items?.length) fail('Şablon adı ve en az bir ürün gerekli.'); const t = { ...b, id: nextId() }; db().templates.push(t); audit('PrescriptionTemplate', t.id, 'Oluşturuldu', { Name: t.name }); persist(); return ok(templateDto(t), 'Şablon kaydedildi.') }],
     ['DELETE', /^\/templates\/(\d+)$/, ([id]) => { engOnly(); db().templates = db().templates.filter((t) => t.id !== +id); audit('PrescriptionTemplate', +id, 'Silindi'); persist(); return ok(null, 'Şablon silindi.') }],

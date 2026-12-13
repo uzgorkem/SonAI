@@ -8,7 +8,6 @@ import FieldDetail from './pages/shared/FieldDetail'
 import WeatherPage from './pages/farmer/WeatherPage'
 import Calculators from './pages/farmer/Calculators'
 import AiDiagnose from './pages/farmer/AiDiagnose'
-import Community from './pages/shared/Community'
 import Guide from './pages/shared/Guide'
 import EngineerMap from './pages/engineer/EngineerMap'
 import EngineerAlerts from './pages/engineer/EngineerAlerts'
@@ -25,14 +24,34 @@ import FieldEditor from './pages/farmer/FieldEditor'
 import Crops from './pages/farmer/Crops'
 import Profile from './pages/shared/Profile'
 import Messages from './pages/shared/Messages'
+import Engineers from './pages/follow/Engineers'
+import MyFarmers from './pages/follow/MyFarmers'
+import Forum from './pages/forum/Forum'
+import ForumCategory from './pages/forum/Category'
+import ForumTopic from './pages/forum/Topic'
+import AdminHome from './pages/admin/AdminHome'
+import AdminCategories from './pages/admin/Categories'
+import AdminUsers from './pages/admin/Users'
 
 export default function App() {
-  const { user, isEngineer } = useAuth()
+  const { user, isEngineer, isAdmin } = useAuth()
   if (!user) return <ToastProvider><Login /></ToastProvider>
 
   return (
     <ToastProvider>
       <Routes>
+        {isAdmin ? (
+        <Route element={<Layout />}>
+          <Route index element={<AdminHome />} />
+          <Route path="yonetim/kategoriler" element={<AdminCategories />} />
+          <Route path="yonetim/kullanicilar" element={<AdminUsers />} />
+          <Route path="topluluk" element={<Forum />} />
+          <Route path="topluluk/k/:id" element={<ForumCategory />} />
+          <Route path="topluluk/konu/:id" element={<ForumTopic />} />
+          <Route path="profil" element={<Profile />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+        ) : (
         <Route element={<Layout />}>
           {isEngineer ? (
             <>
@@ -42,6 +61,7 @@ export default function App() {
               <Route path="ai" element={<AiResults />} />
               <Route path="receteler/yeni" element={<PrescriptionNew />} />
               <Route path="denetim" element={<AuditLog />} />
+              <Route path="ciftcilerim" element={<MyFarmers />} />
             </>
           ) : (
             <>
@@ -52,11 +72,14 @@ export default function App() {
               <Route path="hava" element={<WeatherPage />} />
               <Route path="hesapla" element={<Calculators />} />
               <Route path="ai" element={<AiDiagnose />} />
+              <Route path="muhendisler" element={<Engineers />} />
               <Route path="danis" element={<Navigate to="/topluluk" replace />} />
             </>
           )}
           <Route path="mesajlar" element={<Messages />} />
-          <Route path="topluluk" element={<Community />} />
+          <Route path="topluluk" element={<Forum />} />
+          <Route path="topluluk/k/:id" element={<ForumCategory />} />
+          <Route path="topluluk/konu/:id" element={<ForumTopic />} />
           <Route path="mesajlar/:id" element={<Messages />} />
           <Route path="arazi/:id" element={<FieldDetail />} />
           <Route path="arazi/:id/karne" element={<Scorecard />} />
@@ -69,6 +92,7 @@ export default function App() {
           <Route path="rehber" element={<Guide />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
+        )}
       </Routes>
     </ToastProvider>
   )

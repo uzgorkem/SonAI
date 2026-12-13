@@ -29,7 +29,7 @@ export function seedChat(db) {
 }
 
 export function chatRoutes(c) {
-  const { ok, fail, me, user, nextId, persist } = c
+  const { ok, fail, me, user, nextId, persist, canSee } = c
   const db = () => c.db()
   const mine = () => db().conversations.filter((x) => x.farmerId === me().id || x.engineerId === me().id)
   const getConv = (id) => mine().find((x) => x.id === +id) || fail('Kayıt bulunamadı.', 404)
@@ -77,7 +77,7 @@ export function chatRoutes(c) {
   return [
     ['GET', /^\/chat\/contacts$/, () => {
       const role = me().role === 'Engineer' ? 'Farmer' : 'Engineer'
-      return ok(db().users.filter((u) => u.role === role).sort((a, b) => a.fullName.localeCompare(b.fullName, 'tr')).map((u) => ({
+      return ok(db().users.filter((u) => u.role === role && (role === 'Engineer' || canSee(u.id))).sort((a, b) => a.fullName.localeCompare(b.fullName, 'tr')).map((u) => ({
         userId: u.id, name: u.fullName, role: u.role, companyName: u.companyName ?? null, district: u.district ?? null,
         conversationId: mine().find((cv) => other(cv).id === u.id)?.id ?? null,
       })))
@@ -90,6 +90,8 @@ export function chatRoutes(c) {
       if (o.role !== (eng ? 'Farmer' : 'Engineer')) fail(eng ? 'Mühendis yalnızca çiftçilerle mesajlaşabilir.' : 'Çiftçi yalnızca mühendislerle mesajlaşabilir.')
       const farmerId = eng ? o.id : me().id, engineerId = eng ? me().id : o.id
       let cv = db().conversations.find((x) => x.farmerId === farmerId && x.engineerId === engineerId)
+      if (!cv && eng && !canSee(farmerId)) fail('Bu çiftçiyle onaylı bağlantınız yok. Çiftçi sizi takip edip onayladığınızda mesaj başlatabilirsiniz.')
+      if (me().role === 'Admin') fail('Mesajlaşma çiftçi ve mühendisler içindir.')
       if (!cv) { cv = { id: nextId(), farmerId, engineerId, lastMessageAt: new Date().toISOString(), lastMessagePreview: null }; db().conversations.push(cv); persist() }
       return ok(convDto(cv))
     }],
@@ -119,6 +121,7 @@ export function chatRoutes(c) {
     ['POST', /^\/chat\/conversations\/(\d+)\/read$/, ([id]) => ok(markRead(getConv(id), me().id))],
     ['GET', /^\/chat\/conversations\/(\d+)\/shareables$/, ([id]) => {
       const cv = getConv(id), eng = me().role === 'Engineer'
+      if (!canSee(cv.farmerId)) return ok({ fields: [], prescriptions: [], analyses: [] })
       return ok({
         fields: db().fields.filter((f) => f.userId === cv.farmerId).sort((a, b) => a.name.localeCompare(b.name, 'tr')).map(fieldRef),
         prescriptions: rxVisible(cv, eng).sort((a, b) => b.id - a.id).slice(0, 30).map(rxRef),

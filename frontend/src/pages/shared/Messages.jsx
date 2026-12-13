@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, CheckCheck, ClipboardList, MapPin, MessageSquarePlus, Paperclip, ScanSearch, Search, SendHorizontal, WifiOff, X } from 'lucide-react'
+import { ArrowLeft, Bell, Check, CheckCheck, ClipboardList, MapPin, MessageSquarePlus, Paperclip, ScanSearch, Search, SendHorizontal, WifiOff, X } from 'lucide-react'
 import { chatApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
 import { useChat } from '../../context/ChatContext'
@@ -140,7 +140,7 @@ function ContactPicker({ open, onClose }) {
 
 function Thread({ id }) {
   const { user } = useAuth()
-  const { socket, setActive, refreshUnread } = useChat()
+  const { socket, setActive, refreshUnread, permission, requestPermission } = useChat()
   const toast = useToast()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -159,6 +159,10 @@ function Thread({ id }) {
   const keepOffset = useRef(null)
   const typingTimer = useRef(null)
   const lastTypingSent = useRef(0)
+  const [unreadMark, setUnreadMark] = useState(null) // { id, count }: açılışta okunmamış ilk mesaj
+  const divider = useRef(null)
+  const markRef = useRef(null)
+  useEffect(() => { markRef.current = null; setUnreadMark(null) }, [id])
 
   const markRead = useCallback(() => {
     if (document.visibilityState !== 'visible') return
@@ -168,10 +172,14 @@ function Thread({ id }) {
   const load = useCallback(async () => {
     try {
       const list = await chatApi.messages(id)
-      setMsgs(list); setHasMore(list.length >= 40); stick.current = true
+      // Ayırıcı yalnızca açılıştaki okunmamışlara göre konur; yeniden yüklemeler (bağlantı tazelenmesi) onu silmez.
+      const unread = list.filter((m) => m.senderId !== user.id && !m.readAt)
+      if (unread.length && !markRef.current) markRef.current = { id: unread[0].id, count: unread.length }
+      setUnreadMark(markRef.current)
+      setMsgs(list); setHasMore(list.length >= 40); stick.current = !markRef.current || divider.current?.dataset.seen === '1'
       markRead()
     } catch (e) { setError(e) }
-  }, [id, markRead])
+  }, [id, markRead, user.id])
 
   useEffect(() => { setActive(id); load(); return () => setActive(null) }, [id, load, setActive])
 
@@ -219,6 +227,7 @@ function Thread({ id }) {
     if (!el) return
     if (keepOffset.current != null) { el.scrollTop = el.scrollHeight - keepOffset.current; keepOffset.current = null }
     else if (stick.current) el.scrollTop = el.scrollHeight
+    else if (divider.current && !divider.current.dataset.seen) { divider.current.dataset.seen = '1'; el.scrollTop += divider.current.getBoundingClientRect().top - el.getBoundingClientRect().top - 12 }
   }, [msgs, typing])
 
   const onScroll = () => { const el = scroller.current; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }
@@ -241,7 +250,7 @@ function Thread({ id }) {
     setSending(true)
     try {
       const m = await chatApi.send(id, { text: body || null, refType: attach?.type ?? null, refId: attach?.id ?? null })
-      stick.current = true
+      stick.current = true; markRef.current = null; setUnreadMark(null)
       setMsgs((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]))
       setText(''); setAttach(null)
     } catch (x) { toast(x.message, 'error') } finally { setSending(false) }
@@ -262,6 +271,11 @@ function Thread({ id }) {
           <p className="truncate text-sm font-semibold">{c?.otherName ?? '…'}</p>
           <p className="truncate text-xs text-zinc-500">{typing ? <span className="text-forest-700">yazıyor…</span> : [c?.otherRole === 'Engineer' ? 'Ziraat mühendisi' : 'Çiftçi', c?.otherCompany, c?.otherDistrict].filter(Boolean).join(' · ')}</p>
         </div>
+        {permission === 'default' && (
+          <button onClick={requestPermission} className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-zinc-300 px-2.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50" title="Uygulama arka plandayken yeni mesajlar için tarayıcı bildirimi">
+            <Bell className="size-4" /><span className="hidden sm:inline">Bildirimleri aç</span>
+          </button>
+        )}
       </header>
 
       <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto bg-zinc-50 px-3 py-3 md:px-5" aria-live="polite">
@@ -275,6 +289,11 @@ function Thread({ id }) {
               const grouped = !newDay && msgs[i - 1].senderId === m.senderId
               return (
                 <div key={m.id}>
+                  {unreadMark?.id === m.id && (
+                    <div ref={divider} className="my-3 flex items-center gap-2 text-xs font-medium text-red-700" role="separator">
+                      <span className="h-px flex-1 bg-red-200" />{unreadMark.count} okunmamış mesaj<span className="h-px flex-1 bg-red-200" />
+                    </div>
+                  )}
                   {newDay && <p className="my-3 text-center"><span className="rounded-full bg-white px-3 py-1 text-xs text-zinc-500 shadow-sm ring-1 ring-zinc-200">{dayLabel(m.createdAt)}</span></p>}
                   <div className={cx('flex', mine ? 'justify-end' : 'justify-start', grouped ? 'mt-0.5' : 'mt-2')}>
                     <div className={cx('max-w-[85%] rounded-2xl px-3 py-2 text-[15px] shadow-sm md:max-w-[70%]', mine ? 'rounded-br-md bg-forest-800 text-white' : 'rounded-bl-md bg-white text-zinc-900 ring-1 ring-zinc-200')}>

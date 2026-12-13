@@ -22,7 +22,7 @@ export default function PrescriptionNew() {
   const [busy, setBusy] = useState(null)
   const field = fields.data?.find((f) => f.id === +rx.fieldId)
   // Önce çiftçi seçilir, parsel listesi o çiftçinin arazileriyle sınırlanır.
-  const [farmerId, setFarmerId] = useState('')
+  const [farmerId, setFarmerId] = useState(params.get('ciftci') || '')
   const farmers = useMemo(() => {
     const m = new Map()
     fields.data?.forEach((f) => m.set(f.userId, { id: f.userId, name: f.farmerName, count: (m.get(f.userId)?.count ?? 0) + 1 }))

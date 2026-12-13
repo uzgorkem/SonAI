@@ -26,6 +26,7 @@ cd frontend && npm install && npm run dev    # http://localhost:5173 (/api istek
 ### Demo girişleri
 Giriş ekranında **Çiftçi olarak gir / Ziraat Mühendisi olarak gir** ile tek tıkla girilir; üst bardaki **Rol** düğmesi rolü anında değiştirir.
 Telefon veya e-posta ile giriş için tüm demo kullanıcıların şifresi `Demo123!` (ör. `0532 111 11 11` / `mehmet@sonai.app`, `muhendis@sonai.app`).
+Sistem yöneticisi: `yonetici@sonai.app` / `Demo123!` (giriş ekranında "Sistem yöneticisi" düğmesi). Yönetici hesabı kayıt formuyla açılamaz, yalnızca tohum verisiyle gelir.
 Demo girişi `appsettings.json` → `Demo:Enabled` ile kapatılır.
 
 ## Mimari
@@ -110,10 +111,43 @@ Eski veritabanları için migration telefonları `05XXXXXXXXX` biçimine çeviri
 
 Önizlemede (backend'siz) karşı taraf kısa bir otomatik yanıt verir; gerçek sürümde bu yoktur.
 
+### Bildirimler
+- Başka bir ekrandayken gelen mesaj sağ üstte kart olarak çıkar (7 sn, "Aç" ile sohbete gider); sekme başlığı `(n) SonAI` olur.
+- Uygulama arka plandayken tarayıcı bildirimi gösterilir (sohbet başlığındaki "Bildirimleri aç" ile izin istenir).
+- Menüde ve özetteki modül kartında okunmamış sayısı; sohbet açılınca okunmamış ilk mesajın üstünde "N okunmamış mesaj" çizgisi.
+- Takip isteği, onay ve red olayları da (`follow` olayı) aynı kartla bildirilir.
+
+## Takip sistemi (çiftçi ↔ mühendis bağlantısı)
+
+| Adım | Kim | API |
+|---|---|---|
+| Mühendisleri listele, takip isteği gönder (isteğe bağlı not) | Çiftçi (`/muhendisler`) | `GET /follows/engineers`, `POST /follows` |
+| İsteği onayla / reddet, bağlantıyı kaldır | Mühendis (`/ciftcilerim`) | `POST /follows/{id}/approve`, `POST /follows/{id}/reject`, `DELETE /follows/{id}` |
+| Bekleyen istek sayısı (menü rozeti) | Mühendis | `GET /follows/pending-count` |
+
+Mühendis yalnızca **onaylı bağlantısı olan** çiftçilerin arazi, mahsul, uygulama, teşhis, depo ve reçetelerini görür; reçete yazma, stok ekleme ve sohbet başlatma da buna bağlıdır. Kural tek yerde (`IFarmerAccessService`) tutulur ve tüm manager'lar onu kullanır. Onaydan önce çiftçinin telefonu da gösterilmez.
+
+## Topluluk forumu ve Sistem Yöneticisi
+
+- **Kategoriler:** yalnızca Sistem Yöneticisi ekler, düzenler, sıralar (`/yonetim/kategoriler`). Konusu olan kategori silinmez, pasife alınır.
+- **Konular ve yanıtlar:** çiftçi ve mühendisler açar. Sahibi düzenler; yanıt almamış konusunu silebilir. Konu sahibi veya bir mühendis bir yanıtı "çözüm" olarak işaretler; mühendis yanıtları rozetle görünür.
+- **Moderasyon:** yönetici konuyu sabitler, kilitler (yeni yanıt alınmaz), gizler; yanıtı gizler veya siler.
+- **Yönetici paneli:** özet sayılar ve kullanıcı listesi (T.C. ve diploma gösterilmez).
+- API: `GET/POST/PUT/DELETE /forum/categories`, `GET/POST /forum/topics`, `GET/PUT/DELETE /forum/topics/{id}`, `POST /forum/topics/{id}/moderate`, `POST /forum/topics/{id}/replies`, `PUT/DELETE /forum/replies/{id}`, `POST /forum/replies/{id}/accept|hide`, `GET /admin/stats`, `GET /admin/users`.
+
+## Arazi eklerken il / ilçe / mahalle seçimi
+
+Yeni arazi formunda il → ilçe → mahalle/köy seçilir; her seçimde harita o bölgeye uçar, çiftçi tarlasının köşelerine dokunur. İl ve ilçe arazi kaydına yazılır.
+- Liste verisi: [turkey-neighbourhoods](https://github.com/melihkorkmaz/turkey-neighbourhoods) 4.0.3 (MIT), sunucuya gömülü (`turkey-admin.json.gz`, 81 il, 973 ilçe, ~73 bin mahalle/köy).
+- Konum: OpenStreetMap Nominatim (saniyede en çok 1 istek, sonuçlar `GeoPlace` tablosunda önbelleklenir). Ulaşılamazsa ilçe, o da yoksa il merkezine düşer ve arayüz bunu söyler. Ayarlar `appsettings.json` → `Geo` (`Enabled`, `NominatimUrl`, `UserAgent`).
+- API: `GET /geo/cities`, `GET /geo/cities/{code}/districts`, `GET /geo/cities/{code}/districts/{ilçe}/neighbourhoods`, `GET /geo/locate?city=&district=&neighbourhood=`.
+
+Çiftçi özetinde her arazi, bulunduğu yerin anlık sıcaklığı, günlük en yüksek/en düşük, yağış, rüzgâr ve don/ilaçlama uyarılarıyla listelenir.
+
 ## Prototipteki bilinçli sınırlar (Faz 2)
 - **AI analizi demo:** `DemoDiseaseAnalyzer` fotoğrafı işlemez; ürün + belirti metnini hastalık rehberiyle eşleştirir ve sonuçta "Demo analiz" etiketi görünür. Gerçek görsel modele geçmek için `IDiseaseAnalyzer` uygulayan yeni bir sınıf yazıp `BusinessServiceRegistration` içinde kaydı değiştirmek yeterli.
 - **Hava durumu:** Open-Meteo'ya ulaşılamazsa servis açıkça "Örnek veri" etiketli veri döner (uygulama çökmez).
-- Sesli soru, çevrimdışı (PWA) kuyruk, bildirimler ve SMS ile telefon doğrulama yok. Mühendis diploması yüklenir ama elle onay akışı yok.
+- Sesli soru, çevrimdışı (PWA) kuyruk, kapalı uygulamaya push bildirimi (service worker) ve SMS ile telefon doğrulama yok. Mühendis diploması yüklenir ama elle onay akışı yok.
 - Fotoğraflar sunucu diskine (`wwwroot/uploads`) kaydedilir; üretimde nesne depolamaya taşınmalı.
 - Üretim öncesi: JWT anahtarını ortam değişkeninden verin, `Demo:Enabled=false` yapın.
 

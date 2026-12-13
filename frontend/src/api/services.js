@@ -127,3 +127,46 @@ export const chatApi = {
   shareables: (id) => http.get(`/chat/conversations/${id}/shareables`),
   unread: () => http.get('/chat/unread'),
 }
+
+/** Takip sistemi: çiftçi mühendisi takip eder, mühendis onaylar. */
+export const followsApi = {
+  engineers: () => http.get('/follows/engineers'),
+  mine: (status) => http.get(`/follows${status ? `?status=${status}` : ''}`),
+  pendingCount: () => http.get('/follows/pending-count'),
+  request: (engineerId, note) => http.post('/follows', { engineerId, note: note || null }),
+  approve: (id) => http.post(`/follows/${id}/approve`),
+  reject: (id) => http.post(`/follows/${id}/reject`),
+  remove: (id) => http.del(`/follows/${id}`),
+}
+
+/** İl / ilçe / mahalle-köy ve harita noktası. */
+export const geoApi = {
+  cities: () => http.get('/geo/cities'),
+  districts: (city) => http.get(`/geo/cities/${city}/districts`),
+  neighbourhoods: (city, district) => http.get(`/geo/cities/${city}/districts/${encodeURIComponent(district)}/neighbourhoods`),
+  locate: (city, district, neighbourhood) => http.get(`/geo/locate?city=${city}${district ? `&district=${encodeURIComponent(district)}` : ''}${neighbourhood ? `&neighbourhood=${encodeURIComponent(neighbourhood)}` : ''}`),
+}
+
+/** Kategorili forum (Topluluk). */
+export const forumApi = {
+  categories: () => http.get('/forum/categories'),
+  addCategory: (dto) => http.post('/forum/categories', dto),
+  updateCategory: (id, dto) => http.put(`/forum/categories/${id}`, dto),
+  deleteCategory: (id) => http.del(`/forum/categories/${id}`),
+  topics: ({ categoryId, q, mine, page = 1 } = {}) => http.get(`/forum/topics?page=${page}${categoryId ? `&categoryId=${categoryId}` : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}${mine ? '&mine=true' : ''}`),
+  topic: (id) => http.get(`/forum/topics/${id}`),
+  create: (dto) => http.post('/forum/topics', dto),
+  update: (id, dto) => http.put(`/forum/topics/${id}`, dto),
+  remove: (id) => http.del(`/forum/topics/${id}`),
+  moderate: (id, dto) => http.post(`/forum/topics/${id}/moderate`, dto),
+  reply: (id, body) => http.post(`/forum/topics/${id}/replies`, { body }),
+  updateReply: (id, body) => http.put(`/forum/replies/${id}`, { body }),
+  deleteReply: (id) => http.del(`/forum/replies/${id}`),
+  hideReply: (id, hidden) => http.post(`/forum/replies/${id}/hide?hidden=${hidden}`),
+  accept: (id) => http.post(`/forum/replies/${id}/accept`),
+}
+
+export const adminApi = {
+  stats: () => http.get('/admin/stats'),
+  users: (q) => http.get(`/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+}

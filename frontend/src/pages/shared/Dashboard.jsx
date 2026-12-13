@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Bot, Calculator, ChevronRight, ClipboardList, CloudSun, Droplets, History, Map, Megaphone, MessagesSquare, Package, Users, Warehouse, Wheat, Wind, MessageCircle } from 'lucide-react'
+import { BookOpen, Bot, Calculator, ChevronRight, ClipboardList, CloudSun, Droplets, History, Map, Megaphone, MessagesSquare, Package, Users, Warehouse, Wheat, Wind, MessageCircle, UserCheck, Thermometer, AlertTriangle, Plus } from 'lucide-react'
 import { aiApi, alertsApi, chatApi, dashboardApi, fieldsApi, weatherApi } from '../../api/services'
 import { useChat } from '../../context/ChatContext'
 import { useAuth } from '../../context/AuthContext'
@@ -71,42 +71,58 @@ function RecentActivities({ items, showFarmer }) {
 }
 
 function Modules({ items }) {
-  const { unread } = useChat()
+  const { unread, followPending } = useChat()
+  const badge = { '/mesajlar': unread, '/ciftcilerim': followPending }
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
       {items.map((m) => (
         <Link key={m.to} to={m.to} className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 hover:border-zinc-300 hover:bg-zinc-50">
           <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-forest-50 text-forest-800"><m.icon className="size-[18px]" /></span>
           <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{m.label}</span><span className="block truncate text-xs text-zinc-500">{m.sub}</span></span>
-          {m.to === '/mesajlar' && unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-red-600 px-1.5 text-[11px] font-semibold text-white" aria-label={`${unread} okunmamış`}>{unread}</span>}
+          {badge[m.to] > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-red-600 px-1.5 text-[11px] font-semibold text-white" aria-label={`${badge[m.to]} yeni`}>{badge[m.to]}</span>}
         </Link>
       ))}
     </div>
   )
 }
 
-function WeatherToday({ field }) {
+/** Özet: bir arazi ve konumunun anlık / bugünkü hava durumu. */
+function FieldWeatherCard({ field }) {
   const w = useLoad(() => weatherApi.byField(field.id), [field.id])
-  if (w.loading) return <Spinner label="Hava alınıyor…" />
-  if (!w.data) return null
-  const t = w.data.forecast[0]
-  const warn = w.data.warnings.filter((x) => x.level === 'danger' || x.level === 'warning')
-  const spray = w.data.warnings.find((x) => x.type === 'spray')
+  const now = w.data?.nextHours?.[0]
+  const t = w.data?.forecast?.[0]
+  const warn = (w.data?.warnings ?? []).filter((x) => x.level === 'danger' || x.level === 'warning')
+  const spray = w.data?.warnings?.find((x) => x.type === 'spray')
+  const place = [field.village, field.district].filter(Boolean).join(', ')
   return (
-    <div>
-      <div className="flex items-end gap-4">
-        <p className="text-3xl font-semibold tabular-nums">{fmtNum(t.tempMax)}°<span className="text-lg font-normal text-zinc-500"> / {fmtNum(t.tempMin)}°</span></p>
-        <div className="pb-1 text-sm text-zinc-500">
-          <span className="mr-3 inline-flex items-center gap-1"><Droplets className="size-4" />{fmtNum(t.precipitation, 1)} mm</span>
-          <span className="inline-flex items-center gap-1"><Wind className="size-4" />{fmtNum(t.windMax)} km/s</span>
+    <Link to={`/arazi/${field.id}`} className="flex flex-col rounded-xl border border-zinc-200 bg-white p-4 hover:border-zinc-300 hover:bg-zinc-50">
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium">{field.name}</p>
+          <p className="truncate text-xs text-zinc-500">{[field.crop, `${fmtNum(field.areaDecare)} da`, place].filter(Boolean).join(' · ')}</p>
         </div>
+        <ChevronRight className="size-4 shrink-0 text-zinc-400" />
       </div>
-      <p className="mt-1 text-xs text-zinc-500">{field.name}</p>
-      <ul className="mt-3 space-y-1 text-sm">
-        {warn.map((x) => <li key={x.type} className={x.level === 'danger' ? 'text-red-700' : 'text-amber-700'}>• {x.title}</li>)}
-        {spray && <li className={spray.level === 'ok' ? 'text-forest-800' : 'text-zinc-600'}>• {spray.title}</li>}
-      </ul>
-    </div>
+      {w.loading ? <p className="mt-3 text-xs text-zinc-500">Hava alınıyor…</p> : !t ? <p className="mt-3 text-xs text-zinc-500">Hava bilgisi alınamadı</p> : (
+        <>
+          <div className="mt-3 flex items-end gap-3">
+            <p className="text-2xl font-semibold tabular-nums">{fmtNum(now?.temp ?? t.tempMax)}°</p>
+            <p className="pb-0.5 text-xs text-zinc-500"><Thermometer className="mr-0.5 inline size-3.5" />{fmtNum(t.tempMax)}° / {fmtNum(t.tempMin)}°</p>
+          </div>
+          <div className="mt-1 flex gap-3 text-xs text-zinc-500">
+            <span className="inline-flex items-center gap-1"><Droplets className="size-3.5" />{fmtNum(t.precipitation, 1)} mm</span>
+            <span className="inline-flex items-center gap-1"><Wind className="size-3.5" />{fmtNum(now?.wind ?? t.windMax)} km/s</span>
+            {now && <span>Nem %{fmtNum(now.humidity)}</span>}
+          </div>
+          {(warn.length > 0 || spray) && (
+            <ul className="mt-2 space-y-0.5 text-xs">
+              {warn.slice(0, 2).map((x) => <li key={x.type} className={cx('flex items-center gap-1', x.level === 'danger' ? 'text-red-700' : 'text-amber-700')}><AlertTriangle className="size-3.5 shrink-0" /><span className="truncate">{x.title}</span></li>)}
+              {spray && <li className={cx('truncate', spray.level === 'ok' ? 'text-forest-800' : 'text-zinc-600')}>{spray.title}</li>}
+            </ul>
+          )}
+        </>
+      )}
+    </Link>
   )
 }
 
@@ -126,7 +142,8 @@ function FarmerDashboard({ d }) {
         { to: '/mahsuller', icon: Wheat, label: 'Mahsuller', sub: 'Ekim ve hasat' },
         { to: '/hesapla', icon: Calculator, label: 'Fide ve gübre', sub: 'Hesaplayıcılar' },
         { to: '/depo', icon: Warehouse, label: 'Depo', sub: 'Stok ve son kullanma' },
-        { to: '/topluluk', icon: Users, label: 'Topluluk', sub: 'Çiftçi paylaşımları' },
+        { to: '/topluluk', icon: Users, label: 'Topluluk', sub: 'Forum: soru sor, paylaş' },
+        { to: '/muhendisler', icon: UserCheck, label: 'Mühendisler', sub: 'Takip et, bağlantı kur' },
         { to: '/rehber', icon: BookOpen, label: 'Hastalık rehberi', sub: 'Belirti ve mücadele' },
       ]} />
       <SectionTitle>Özet</SectionTitle>
@@ -137,12 +154,20 @@ function FarmerDashboard({ d }) {
         <Stat label="Aktif uyarı" value={d.activeAlerts} />
       </StatGrid>
 
+      <SectionTitle action={<Link to="/hava" className="flex items-center text-sm text-forest-800 hover:underline">7 gün<ChevronRight className="size-4" /></Link>}>Arazilerim ve hava durumu</SectionTitle>
+      {fields.loading ? <Spinner /> : fields.data?.length ? (
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {fields.data.map((f) => <FieldWeatherCard key={f.id} field={f} />)}
+        </div>
+      ) : (
+        <Link to="/araziler/yeni" className="flex items-center gap-3 rounded-xl border border-dashed border-zinc-300 bg-white p-4 text-sm hover:bg-zinc-50">
+          <Plus className="size-5 text-forest-700" /><span><span className="font-medium">İlk arazinizi ekleyin</span><span className="block text-xs text-zinc-500">Arazinin bulunduğu yerin hava durumu burada görünür.</span></span>
+        </Link>
+      )}
+
       {alerts.data?.length > 0 && (<><SectionTitle>Mühendis uyarıları</SectionTitle><AlertList alerts={alerts.data.slice(0, 3)} /></>)}
 
       <div className="mt-6 grid gap-3 md:grid-cols-2">
-        <Panel title="Bugün hava" to="/hava" linkLabel="7 gün">
-          {fields.data?.[0] ? <WeatherToday field={fields.data[0]} /> : <p className="text-sm text-zinc-500">Hava için önce arazi ekleyin</p>}
-        </Panel>
         <Panel title="Son uygulamalar" to="/araziler"><RecentActivities items={d.recentActivities} /></Panel>
         <Panel title="Ürün dağılımı (dekar)"><Bars data={d.decareByCrop} unit="da" /></Panel>
         <Panel title="Uygulama türleri (90 gün)"><Bars data={d.activitiesByType} unit="" label={(k) => ACTIVITY[k]?.label ?? k} /></Panel>
@@ -169,13 +194,15 @@ function EngineerDashboard({ d }) {
       <Modules items={[
         { to: '/receteler', icon: ClipboardList, label: 'Reçeteler', sub: 'Yaz, onayla, takip et' },
         { to: '/mesajlar', icon: MessageCircle, label: 'Mesajlar', sub: 'Çiftçilerle canlı yazışma' },
-        { to: '/harita', icon: Map, label: 'Bölge haritası', sub: 'Tüm araziler' },
+        { to: '/ciftcilerim', icon: UserCheck, label: 'Çiftçilerim', sub: 'Takip istekleri ve bağlantılar' },
+        { to: '/harita', icon: Map, label: 'Bölge haritası', sub: 'Bağlı çiftçilerin arazileri' },
         { to: '/ai', icon: Bot, label: 'Teşhisler', sub: 'AI sonuçları' },
         { to: '/uyarilar', icon: Megaphone, label: 'Uyarı yayınla', sub: 'Erken uyarı' },
         { to: '/katalog', icon: Package, label: 'Kütüphane', sub: 'İlaç, etken madde, gübre, tohum' },
         { to: '/mahsuller', icon: Wheat, label: 'Mahsuller', sub: 'Ekili ürünler' },
         { to: '/depo', icon: Warehouse, label: 'Depolar', sub: 'Stok ve SKT' },
-        { to: '/topluluk', icon: Users, label: 'Topluluk', sub: 'Çiftçi paylaşımları' },
+        { to: '/topluluk', icon: Users, label: 'Topluluk', sub: 'Forum: soru sor, paylaş' },
+        { to: '/muhendisler', icon: UserCheck, label: 'Mühendisler', sub: 'Takip et, bağlantı kur' },
         { to: '/rehber', icon: BookOpen, label: 'Hastalık rehberi', sub: 'Belirti ve mücadele' },
         { to: '/denetim', icon: History, label: 'Değişiklik geçmişi', sub: 'Denetim izi' },
       ]} />

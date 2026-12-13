@@ -4,6 +4,7 @@
 import { prescriptionRoutes, seedPrescriptions } from './mockPrescriptions'
 import { libraryRoutes, upgradeDb } from './mockLibrary'
 import { chatRoutes, seedChat } from './mockChat'
+import { socialRoutes, seedSocial } from './mockSocial'
 import { areaM2 } from '../lib/geo'
 
 const KEY = 'sonai.demo.v1'
@@ -94,6 +95,7 @@ if (!db) db = seed()
 if (!db.products) seedPrescriptions(db, d, h)
 upgradeDb(db)
 seedChat(db)
+seedSocial(db)
 try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* yok */ }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* kota dolarsa bellekte devam */ } }
 const nextId = () => ++db.seq
@@ -103,6 +105,8 @@ const ok = (data, message = null) => ({ data, success: true, message })
 const fail = (message, status = 400) => { throw new HttpErr(message, status) }
 const me = () => db.users.find((u) => u.id === db.me) || fail('Oturum yok', 401)
 const isEng = () => me().role === 'Engineer'
+// Mühendis yalnızca onaylı takipçisi olan çiftçilerin verisini görür (backend: IFarmerAccessService).
+const canSee = (ownerId) => ownerId === db.me || (isEng() && (db.follows ?? []).some((l) => l.engineerId === db.me && l.farmerId === ownerId && l.status === 'Onaylandi'))
 const user = (id) => db.users.find((u) => u.id === id)
 const r2 = (n) => Math.round(n * 100) / 100
 
@@ -111,7 +115,7 @@ const fieldDto = (f) => {
   const u = user(f.userId)
   return { ...f, farmerName: u.fullName, farmerPhone: u.phone, activityCount: acts.length, lastActivityDate: acts.length ? acts.map((a) => a.date).sort().at(-1) : null, areaM2: Math.round(f.boundary ? areaM2(f.boundary) : f.areaDecare * 1000) }
 }
-const visibleFields = () => db.fields.filter((f) => isEng() || f.userId === db.me)
+const visibleFields = () => db.fields.filter((f) => canSee(f.userId))
 const getField = (id) => visibleFields().find((f) => f.id === +id) || fail('Kayıt bulunamadı.', 404)
 const alertDto = (a) => ({ ...a, createdByName: user(a.createdById)?.fullName })
 const aiDto = (a) => ({ ...a, farmerName: user(a.userId)?.fullName, fieldName: db.fields.find((f) => f.id === a.fieldId)?.name ?? null })
@@ -179,7 +183,7 @@ function analyze(crop, symptoms) {
 const routes = [
   ['GET', /^\/auth\/demo-users$/, () => ok(db.users.filter((u) => u.email?.endsWith('@sonai.app')).sort((a, b) => a.role.localeCompare(b.role) * -1 || a.id - b.id).map(({ password: _p, nationalId: _n, ...u }) => u))],
   ['POST', /^\/auth\/demo-login$/, (_, b) => auth((b.userId ? db.users.find((u) => u.id === b.userId && u.role === b.role) : db.users.find((u) => u.role === b.role)) || fail('Kayıt bulunamadı.', 404))],
-  ['GET', /^\/users\/farmers$/, () => ok(db.users.filter((u) => u.role === 'Farmer').map((u) => {
+  ['GET', /^\/users\/farmers$/, () => ok(db.users.filter((u) => u.role === 'Farmer' && canSee(u.id)).map((u) => {
     const fs = db.fields.filter((f) => f.userId === u.id)
     return { ...u, fieldCount: fs.length, totalDecare: fs.reduce((a, f) => a + f.areaDecare, 0), crops: [...new Set(fs.map((f) => f.crop))] }
   }))],
@@ -191,10 +195,10 @@ const routes = [
     }
     const alerts = routes.find((r) => r[1].test('/alerts'))[2]().data
     return ok({
-      role: eng ? 'Engineer' : 'Farmer', farmerCount: eng ? db.users.filter((u) => u.role === 'Farmer').length : 1,
+      role: eng ? 'Engineer' : 'Farmer', farmerCount: eng ? db.users.filter((u) => u.role === 'Farmer' && canSee(u.id)).length : 1,
       fieldCount: fs.length, totalDecare: sum(fs, 'areaDecare'),
       pendingQuestions: qs.filter((q) => q.status === 'Bekliyor').length, answeredQuestions: qs.filter((q) => q.status === 'Yanitlandi').length,
-      activeAlerts: alerts.length, aiAnalysesLast7Days: db.analyses.filter((a) => (eng || a.userId === db.me) && a.createdAt >= h(-168)).length,
+      activeAlerts: alerts.length, aiAnalysesLast7Days: db.analyses.filter((a) => canSee(a.userId) && a.createdAt >= h(-168)).length,
       activitiesLast30Days: acts.filter((a) => a.date >= d(-30)).length,
       decareByCrop: group(fs, (f) => f.crop, (f) => f.areaDecare), activitiesByType: group(acts.filter((a) => a.date >= d(-90)), (a) => a.type, () => 1),
       recentActivities: [...acts].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 6).map((a) => {
@@ -248,14 +252,14 @@ const routes = [
     const per = (b.nutrientKgPerDecare * 100) / b.nutrientPercent, total = per * b.areaDecare
     return ok({ fertilizerKgPerDecare: r2(per), totalKg: r2(total), bags: Math.ceil(total / b.bagKg) }, 'Toprak analizi ve uzman mühendis önerisine göre uygulayınız.')
   }],
-  ['GET', /^\/aianalyses$/, () => ok(db.analyses.filter((a) => isEng() || a.userId === db.me).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(aiDto))],
+  ['GET', /^\/aianalyses$/, () => ok(db.analyses.filter((a) => canSee(a.userId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(aiDto))],
   ['POST', /^\/aianalyses$/, (_, b) => {
     if (!b.crop) fail('Ürün seçiniz.')
     const c = analyze(b.crop, b.symptoms)
     const a = { id: nextId(), userId: db.me, fieldId: b.fieldId, crop: b.crop, symptoms: b.symptoms, photoUrl: b.photoUrl, topDiagnosis: c[0].name, confidence: c[0].confidence, candidates: c, provider: 'demo', createdAt: new Date().toISOString() }
     db.analyses.push(a); persist(); return ok(aiDto(a))
   }],
-  ['GET', /^\/questions$/, () => ok(db.questions.filter((q) => isEng() || q.userId === db.me).sort((a, b) => (a.status === b.status ? b.createdAt.localeCompare(a.createdAt) : a.status === 'Bekliyor' ? -1 : 1)).map(qDto))],
+  ['GET', /^\/questions$/, () => ok(db.questions.filter((q) => canSee(q.userId)).sort((a, b) => (a.status === b.status ? b.createdAt.localeCompare(a.createdAt) : a.status === 'Bekliyor' ? -1 : 1)).map(qDto))],
   ['POST', /^\/questions$/, (_, b) => {
     if (!b.title?.trim() || !b.body?.trim()) fail('Başlık ve açıklama zorunludur.')
     const q = { ...b, id: nextId(), userId: db.me, status: 'Bekliyor', answer: null, answeredById: null, answeredAt: null, createdAt: new Date().toISOString() }
@@ -277,12 +281,13 @@ const routes = [
   }],
 ]
 
-const rxRoutes = prescriptionRoutes({ db: () => db, ok, fail, me, isEng, user, nextId, persist, d, weather, getField, fieldDto })
+const rxRoutes = prescriptionRoutes({ db: () => db, ok, fail, me, isEng, canSee, user, nextId, persist, d, weather, getField, fieldDto })
 const rx = rxRoutes.pop()
 // Kütüphane/kayıt rotaları önce eşleşsin (login gibi aynı yolu ezenler dahil)
-routes.unshift(...libraryRoutes({ db: () => db, ok, fail, me, isEng, user, nextId, persist, getField, fieldDto, refreshDerived: rx.refreshDerived }))
+routes.unshift(...libraryRoutes({ db: () => db, ok, fail, me, isEng, canSee, user, nextId, persist, getField, fieldDto, refreshDerived: rx.refreshDerived }))
 routes.push(...rxRoutes)
-routes.push(...chatRoutes({ db: () => db, ok, fail, me, user, nextId, persist }))
+routes.push(...chatRoutes({ db: () => db, ok, fail, me, user, nextId, persist, canSee }))
+routes.unshift(...socialRoutes({ db: () => db, ok, fail, me, user, nextId, persist, canSee }))
 
 export async function mockRequest(method, path, body) {
   await new Promise((r) => setTimeout(r, 120))
