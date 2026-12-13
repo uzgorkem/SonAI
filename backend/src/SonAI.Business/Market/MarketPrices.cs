@@ -68,7 +68,7 @@ public class IzmirHalProvider(IHttpClientFactory factory) : IMarketPriceProvider
             if (e.ValueKind != JsonValueKind.Object) continue;
             var name = Str(e, "MalAdi");
             if (string.IsNullOrWhiteSpace(name)) continue;
-            list.Add(new MarketPriceItemDto(Title(name), Type(Str(e, "MalTipAdi")), Unit(Str(e, "Birim")),
+            list.Add(new MarketPriceItemDto(Name(name), Type(Str(e, "MalTipAdi")), Unit(Str(e, "Birim")),
                 Num(e, "AsgariUcret"), Num(e, "AzamiUcret"), Num(e, "OrtalamaUcret")));
         }
         return list;
@@ -85,6 +85,11 @@ public class IzmirHalProvider(IHttpClientFactory factory) : IMarketPriceProvider
     };
     private static readonly CultureInfo Tr = new("tr-TR");
     private static string Title(string s) => Tr.TextInfo.ToTitleCase(s.Trim().ToLower(Tr));
+    /// <summary>
+    /// Ürün adı kaynaktaki gibi (büyük harf) bırakılır, yalnızca boşluklar sadeleşir: kaynak "I" harfini hem "ı" hem "i" için
+    /// kullandığından ("DEVECI") küçük harfe çevirmek yanlış yazım üretir.
+    /// </summary>
+    private static string Name(string s) => System.Text.RegularExpressions.Regex.Replace(s.Trim(), @"\s+", " ");
     private static string Type(string? s) => s?.Trim().ToUpper(Tr) switch { "MEYVE" => "Meyve", "SEBZE" => "Sebze", "İTHAL" or "ITHAL" => "İthal", null or "" => "Diğer", var x => Title(x) };
     private static string Unit(string? s) => s?.Trim().ToUpper(Tr) switch { "KG" => "kg", "ADET" => "adet", "BAĞ" or "BAG" => "bağ", null or "" => "kg", var x => x.ToLower(Tr) };
 }
