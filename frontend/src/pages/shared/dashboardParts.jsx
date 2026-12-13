@@ -263,8 +263,10 @@ export function MarketPrices({ defaultCity }) {
   const d = rep.data
   const ORDER = ['Sebze', 'Meyve', 'İthal']
   const types = d ? ['Tümü', ...[...new Set(d.items.map((i) => i.type))].sort((a, b) => (ORDER.indexOf(a) + 1 || 9) - (ORDER.indexOf(b) + 1 || 9))] : []
-  const term = q.trim().toLocaleLowerCase('tr')
-  const items = (d?.items ?? []).filter((i) => (type === 'Tümü' || i.type === type) && (!term || i.name.toLocaleLowerCase('tr').includes(term)))
+  // Kaynak I/İ harflerini karışık kullanır; arama ı/i farkını yok sayar.
+  const fold = (x) => x.toLocaleLowerCase('tr').replace(/ı/g, 'i')
+  const term = fold(q.trim())
+  const items = (d?.items ?? []).filter((i) => (type === 'Tümü' || i.type === type) && (!term || fold(i.name).includes(term)))
   const shown = all || term ? items : items.slice(0, 8)
   const old = d && daysTo(d.date) < 0
   return (
