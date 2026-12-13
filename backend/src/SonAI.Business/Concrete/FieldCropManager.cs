@@ -47,14 +47,17 @@ public class FieldCropManager(IFieldCropDal cropDal, IFieldDal fieldDal, ICurren
         if (c == null) return new ErrorDataResult<FieldCropDto>(Messages.NotFound);
         if (c.Field!.UserId != current.Id) return new ErrorDataResult<FieldCropDto>(Messages.Forbidden);
         var oldField = c.FieldId;
+        Field? target = null;
         if (dto.FieldId != c.FieldId)
         {
-            var (_, ferr) = await OwnField(dto.FieldId);
+            var (f, ferr) = await OwnField(dto.FieldId);
             if (ferr != null) return new ErrorDataResult<FieldCropDto>(ferr);
+            target = f;
         }
         var err = Validate(dto);
         if (err != null) return new ErrorDataResult<FieldCropDto>(err);
-        c.FieldId = dto.FieldId; c.Field = null;
+        // Not: gezinme özelliğini null yapmak EF'de "yetim kayıt" silmesine yol açıyordu (mahsul düzenlenince siliniyordu).
+        if (target != null) { c.Field = target; c.FieldId = target.Id; }
         Apply(c, dto);
         await cropDal.UpdateAsync(c);
         await SyncField(dto.FieldId);
