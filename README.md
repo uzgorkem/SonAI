@@ -152,6 +152,12 @@ Yeni arazi formunda il → ilçe → mahalle/köy seçilir; her seçimde harita 
 - Ülke genelini tek yerden veren ücretsiz resmî bir API yok: Ticaret Bakanlığı Hal Kayıt Sistemi fiyatları dışarıya API olarak açmıyor. İstanbul, Konya, Balıkesir gibi belediyelerin verileri güncel/erişilebilir olduğunda ya da ücretli bir toplayıcı (CollectAPI vb.) seçildiğinde yeni sağlayıcı olarak eklenir.
 - API: `GET /marketprices/sources`, `GET /marketprices/{ilKodu}`.
 
+## Arazi uygulama kayıtları ve mühendis takibi
+
+- **Çiftçi:** Arazilerim'den bir arazi seçilir, üstteki büyük **Yeni uygulama ekle** düğmesiyle form açılır: tür (Zirai ilaçlama, Gübreleme, Sulama, Toprak işleme, Ekim/Dikim, Hasat, Çapalama, Budama, Diğer), ürün (ilaç/gübre/tohumda katalogdan seçilir ya da elle yazılır), miktar + birim (kg, litre, ml, g, adet, kg/dekar…), tarih (varsayılan bugün), not ve fotoğraf. Geçmiş en yeniden eskiye listelenir; her kayıt **düzenlenebilir / silinebilir**. Düzenlenen kaydın mühendis işareti sıfırlanır (not kalır).
+- **Mühendis:** menüde **Uygulamalar** (`/uygulamalar`): önce aramalı listeden çiftçi, sonra arazi seçilir; kayıtlar zaman çizelgesinde görünür. Her kayıt **Görüldü** / **Onayla** ile işaretlenir, not eklenebilir; çiftçi bunu kendi kaydının altında görür. Yalnızca bağlı (onaylı) çiftçiler görünür.
+- API: `PUT /fields/activities/{id}` (çiftçi), `DELETE /fields/activities/{id}` (çiftçi), `POST /fields/activities/{id}/review` `{ status: Goruldu|Onaylandi, note }` (mühendis). Migration `ActivityReview` (Quantity, Unit, ReviewStatus, EngineerNote, ReviewedById, ReviewerName, ReviewedAt).
+
 ## Çiftçi ana sayfası (herkesin kullanabileceği sade ekran)
 
 Çiftçi girişte tek bir ekranda her şeyi görür ve buradan iş yapar (`pages/shared/FarmerHome.jsx`):

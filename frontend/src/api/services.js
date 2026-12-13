@@ -17,6 +17,9 @@ export const fieldsApi = {
   remove: (id) => http.del(`/fields/${id}`),
   activities: (id) => http.get(`/fields/${id}/activities`),
   addActivity: (id, dto) => http.post(`/fields/${id}/activities`, dto),
+  updateActivity: (activityId, dto) => http.put(`/fields/activities/${activityId}`, dto),
+  removeActivity: (activityId) => http.del(`/fields/activities/${activityId}`),
+  reviewActivity: (activityId, status, note) => http.post(`/fields/activities/${activityId}/review`, { status, note: note || null }),
 }
 
 export const weatherApi = {

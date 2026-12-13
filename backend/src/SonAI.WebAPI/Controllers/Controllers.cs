@@ -56,6 +56,8 @@ public class FieldsController(IFieldService fields, IFieldActivityService activi
     [HttpGet("{id:int}/activities")] public async Task<IActionResult> Activities(int id) => FromResult(await activities.GetByFieldAsync(id));
     [HttpPost("{id:int}/activities")] public async Task<IActionResult> AddActivity(int id, ActivityCreateDto dto) => FromResult(await activities.AddAsync(id, dto));
     [HttpDelete("activities/{activityId:int}")] public async Task<IActionResult> DeleteActivity(int activityId) => FromResult(await activities.DeleteAsync(activityId));
+    [HttpPut("activities/{activityId:int}")] public async Task<IActionResult> UpdateActivity(int activityId, ActivityCreateDto dto) => FromResult(await activities.UpdateAsync(activityId, dto));
+    [HttpPost("activities/{activityId:int}/review"), Authorize(Roles = "Engineer")] public async Task<IActionResult> ReviewActivity(int activityId, ActivityReviewDto dto) => FromResult(await activities.ReviewAsync(activityId, dto));
 }
 
 /// <summary>Modül 3: Hava durumu (koordinat ya da arazi üzerinden).</summary>

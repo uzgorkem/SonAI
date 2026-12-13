@@ -23,6 +23,11 @@ public class ActivityCreateValidator : AbstractValidator<ActivityCreateDto>
     public ActivityCreateValidator()
     {
         RuleFor(x => x.Date).LessThanOrEqualTo(DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1))).WithMessage("İleri tarihli uygulama kaydedilemez.");
+        RuleFor(x => x.Type).IsInEnum().WithMessage("Uygulama türünü seçiniz.");
+        RuleFor(x => x.Quantity).GreaterThan(0).When(x => x.Quantity != null).WithMessage("Miktar sıfırdan büyük olmalı.");
+        RuleFor(x => x.Unit).MaximumLength(20).WithMessage("Birim çok uzun.");
+        RuleFor(x => x.Product).MaximumLength(150).WithMessage("Ürün adı çok uzun.");
+        RuleFor(x => x.Note).MaximumLength(1000).WithMessage("Not en fazla 1000 karakter olabilir.");
     }
 }
 

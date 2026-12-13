@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, ClipboardList, Map, MessageCircle, Phone, UserMinus, Users, X } from 'lucide-react'
+import { Check, ClipboardList, ListChecks, Map, MessageCircle, Phone, UserMinus, Users, X } from 'lucide-react'
 import { followsApi } from '../../api/services'
 import { useChat } from '../../context/ChatContext'
 import { fmtDateTime, fmtNum, fmtPhone } from '../../constants'
@@ -58,6 +58,7 @@ export default function MyFarmers() {
                   <Button size="sm" variant="outline" loading={busy === `r${f.id}`} onClick={() => act(followsApi.reject, f.id, 'r')}><X className="size-4" />Reddet</Button>
                 </>}
                 {f.status === 'Onaylandi' && <>
+                  <Link to={`/uygulamalar?ciftci=${f.farmerId}`}><Button size="sm"><ListChecks className="size-4" />Uygulamalar</Button></Link>
                   <Link to={`/harita?ciftci=${f.farmerId}`}><Button size="sm" variant="outline"><Map className="size-4" />Arazileri</Button></Link>
                   <Link to={`/receteler/yeni?ciftci=${f.farmerId}`}><Button size="sm" variant="outline"><ClipboardList className="size-4" />Reçete yaz</Button></Link>
                   <Button size="sm" variant="outline" onClick={() => openWith(f.farmerId).catch((e) => toast(e.message, 'error'))}><MessageCircle className="size-4" />Mesaj</Button>

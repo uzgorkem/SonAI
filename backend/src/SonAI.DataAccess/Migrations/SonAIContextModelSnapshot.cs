@@ -533,6 +533,9 @@ namespace SonAI.DataAccess.Migrations
                     b.Property<string>("Dose")
                         .HasColumnType("text");
 
+                    b.Property<string>("EngineerNote")
+                        .HasColumnType("text");
+
                     b.Property<int>("FieldId")
                         .HasColumnType("integer");
 
@@ -545,8 +548,27 @@ namespace SonAI.DataAccess.Migrations
                     b.Property<string>("Product")
                         .HasColumnType("text");
 
+                    b.Property<decimal?>("Quantity")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)");
+
+                    b.Property<string>("ReviewStatus")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ReviewedById")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReviewerName")
+                        .HasColumnType("text");
+
                     b.Property<string>("Type")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Unit")
                         .HasColumnType("text");
 
                     b.HasKey("Id");

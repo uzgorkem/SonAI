@@ -18,6 +18,9 @@ public record FieldCropDto(int Id, int FieldId, string FieldName, string FarmerN
     DateOnly? ExpectedHarvestDate, string? Note, bool IsCurrent) : IDto;
 public record FieldCropUpsertDto(int FieldId, string Name, string? Variety, DateOnly PlantingDate, DateOnly? ExpectedHarvestDate, string? Note) : IDto;
 
-public record ActivityCreateDto(ActivityType Type, DateOnly Date, string? Product, string? Dose, string? Note, string? PhotoUrl) : IDto;
-public record ActivityDto(int Id, int FieldId, ActivityType Type, DateOnly Date, string? Product, string? Dose, string? Note, string? PhotoUrl) : IDto;
+public record ActivityCreateDto(ActivityType Type, DateOnly Date, string? Product, string? Dose, string? Note, string? PhotoUrl, decimal? Quantity = null, string? Unit = null) : IDto;
+public record ActivityDto(int Id, int FieldId, ActivityType Type, DateOnly Date, string? Product, string? Dose, string? Note, string? PhotoUrl,
+    decimal? Quantity, string? Unit, ActivityReview? ReviewStatus, string? EngineerNote, string? ReviewerName, DateTime? ReviewedAt, DateTime CreatedAt) : IDto;
+/// <summary>Mühendis: "Görüldü" / "Onaylandı" ve isteğe bağlı not.</summary>
+public record ActivityReviewDto(ActivityReview Status, string? Note) : IDto;
 public record FieldNoteAppendDto(string Text) : IDto;

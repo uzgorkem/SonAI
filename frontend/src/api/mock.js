@@ -33,7 +33,7 @@ function seed() {
     F(7, 6, 'Esenboğa Tarla', 'Esenboğa', 'Nohut', 60, 40, 'Kuru', 40.115, 32.995),
   ]
   let aid = 0
-  const A = (fieldId, type, ago, product, dose, note) => ({ id: ++aid, fieldId, type, date: d(-ago), product, dose, note, photoUrl: null })
+  const A = (fieldId, type, ago, product, dose, note) => ({ id: ++aid, fieldId, type, date: d(-ago), product, dose, note, photoUrl: null, createdAt: d(-ago) + 'T09:00:00Z' })
   const activities = [
     A(1, 'Ekim', 70, 'Bezostaja-1 tohum', '22 kg/da', 'Mibzerle ekildi.'), A(1, 'Gubreleme', 70, 'DAP (18-46-0)', '15 kg/da', 'Taban gübresi ekimle birlikte.'),
     A(1, 'Gubreleme', 10, 'Üre (%46)', '10 kg/da', 'Kardeşlenme öncesi üst gübre.'), A(2, 'Hasat', 25, null, null, 'Dekara 1.350 kg verim.'),
@@ -42,6 +42,9 @@ function seed() {
     A(4, 'Ilaclama', 7, 'Bakırlı preparat', 'Etiket dozunda', 'Mildiyöye karşı koruyucu.'), A(5, 'Budama', 20, null, null, 'Kuru dallar alındı.'),
     A(6, 'Budama', 12, null, null, 'Kış budaması başladı.'), A(6, 'Hasat', 50, null, null, 'Dekara 3,2 ton.'), A(7, 'Capalama', 30, null, null, null),
   ]
+  // Örnek mühendis geri bildirimi
+  Object.assign(activities[2], { quantity: 10, unit: 'kg/dekar', dose: null, reviewStatus: 'Onaylandi', engineerNote: 'Doz uygun. Yağıştan önce atmanız iyi olmuş.', reviewerName: 'Zir. Müh. Ayşe Demir', reviewedAt: d(-9) + 'T12:00:00Z' })
+  Object.assign(activities[5], { reviewStatus: 'Goruldu', reviewerName: 'Zir. Müh. Ayşe Demir', reviewedAt: d(-13) + 'T12:00:00Z' })
   const alerts = [
     { id: 1, createdById: 1, title: 'Süne erken uyarısı', message: 'Kışlaklardan ova inişine hazırlık dönemi. Buğday ekili arazilerde mart başından itibaren kontrol yapınız, yoğunluk eşiği aşılırsa mühendise bildiriniz.', crop: 'Buğday', district: null, severity: 'Uyari', validUntil: d(30), createdAt: h(-30) },
     { id: 2, createdById: 1, title: 'Don riski: gece sıcaklıkları -6°C', message: 'Önümüzdeki günlerde gece sıcaklıkları sıfırın altına inecek. Sera havalandırmalarını kapatın, damla sulama hatlarını boşaltın.', crop: null, district: null, severity: 'Kritik', validUntil: d(7), createdAt: h(-10) },
@@ -217,7 +220,24 @@ const routes = [
       const p = rx.phi(id)
       if (p.safeHarvestDate && b.date < p.safeHarvestDate) fail(`Hasat engellendi: ilaç bekleme süresi (PHI) ${new Date(p.safeHarvestDate).toLocaleDateString('tr-TR')} tarihinde doluyor. ${p.reason ?? ''}`)
     }
-    const a = { ...b, id: nextId(), fieldId: +id }; db.activities.push(a); persist(); return ok(a, 'Uygulama kaydedildi.')
+    const a = { ...b, id: nextId(), fieldId: +id, createdAt: new Date().toISOString() }; db.activities.push(a); persist(); return ok(a, 'Uygulama kaydedildi.')
+  }],
+  ['PUT', /^\/fields\/activities\/(\d+)$/, ([id], b) => {
+    const a = db.activities.find((x) => x.id === +id) || fail('Kayıt bulunamadı.', 404)
+    if (getField(a.fieldId).userId !== db.me) fail('Bu kayıt üzerinde yetkiniz yok.', 403)
+    Object.assign(a, { type: b.type, date: b.date, product: b.product || null, dose: b.dose || null, note: b.note || null, photoUrl: b.photoUrl ?? null, quantity: b.quantity ?? null, unit: b.unit || null, reviewStatus: null })
+    persist(); return ok(a, 'Uygulama güncellendi.')
+  }],
+  ['DELETE', /^\/fields\/activities\/(\d+)$/, ([id]) => {
+    const a = db.activities.find((x) => x.id === +id) || fail('Kayıt bulunamadı.', 404)
+    if (getField(a.fieldId).userId !== db.me) fail('Bu kayıt üzerinde yetkiniz yok.', 403)
+    db.activities = db.activities.filter((x) => x !== a); persist(); return ok(null, 'Uygulama silindi.')
+  }],
+  ['POST', /^\/fields\/activities\/(\d+)\/review$/, ([id], b) => {
+    if (!isEng()) fail('Bu işlem için yetkiniz yok.', 403)
+    const a = db.activities.find((x) => x.id === +id); if (!a || !canSee(getField(a.fieldId).userId)) fail('Kayıt bulunamadı.', 404)
+    Object.assign(a, { reviewStatus: b.status, engineerNote: b.note?.trim() || a.engineerNote || null, reviewerName: me().fullName, reviewedAt: new Date().toISOString() })
+    persist(); return ok(a, b.status === 'Onaylandi' ? 'Uygulama onaylandı.' : 'Görüldü olarak işaretlendi.')
   }],
   ['GET', /^\/weather\/field\/(\d+)$/, ([id]) => { const f = getField(id); return ok(weather(f.latitude, f.longitude)) }],
   ['GET', /^\/alerts$/, () => {

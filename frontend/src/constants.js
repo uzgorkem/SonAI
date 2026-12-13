@@ -3,16 +3,24 @@ export const CROPS = ['Buğday', 'Arpa', 'Mısır', 'Ayçiçeği', 'Nohut', 'Dom
 export const DISTRICTS = ['Polatlı', 'Haymana', 'Beypazarı', 'Ayaş', 'Çubuk', 'Kalecik', 'Gölbaşı', 'Nallıhan']
 
 export const IRRIGATION = { Kuru: 'Kuru (susuz)', Damla: 'Damla', Yagmurlama: 'Yağmurlama', Salma: 'Salma', Pivot: 'Pivot' }
+// Sıra: formdaki düğme sırası (en sık yapılanlar önce).
 export const ACTIVITY = {
+  Ilaclama: { label: 'Zirai ilaçlama', color: '#9b2c2c' },
   Gubreleme: { label: 'Gübreleme', color: '#b7791f' },
-  Ilaclama: { label: 'İlaçlama', color: '#9b2c2c' },
   Sulama: { label: 'Sulama', color: '#2b6cb0' },
-  Capalama: { label: 'Çapalama', color: '#6b4f2a' },
-  Budama: { label: 'Budama', color: '#2d6a3e' },
-  Hasat: { label: 'Hasat', color: '#c05621' },
+  ToprakIsleme: { label: 'Toprak işleme', color: '#6b4f2a' },
   Ekim: { label: 'Ekim / Dikim', color: '#276749' },
+  Hasat: { label: 'Hasat', color: '#c05621' },
+  Capalama: { label: 'Çapalama', color: '#8a6d3b' },
+  Budama: { label: 'Budama', color: '#2d6a3e' },
   Diger: { label: 'Diğer', color: '#4a5568' },
 }
+export const REVIEW = {
+  Goruldu: { label: 'Mühendis gördü', cls: 'bg-sky-100 text-sky-900' },
+  Onaylandi: { label: 'Mühendis onayladı', cls: 'bg-forest-800 text-white' },
+}
+/** "50 kg", "2,5 litre/dekar"; eski kayıtlarda yalnızca doz metni olabilir. */
+export const fmtAmount = (a) => [a.quantity != null ? `${fmtNum(a.quantity, 2)} ${a.unit ?? ''}`.trim() : null, a.dose].filter(Boolean).join(' · ')
 export const SEVERITY = {
   Bilgi: { label: 'Bilgi', cls: 'bg-sky-50 border-sky-700 text-sky-900' },
   Uyari: { label: 'Uyarı', cls: 'bg-amber-50 border-amber-600 text-amber-950' },

@@ -27,6 +27,7 @@ import Profile from './pages/shared/Profile'
 import Messages from './pages/shared/Messages'
 import Engineers from './pages/follow/Engineers'
 import MyFarmers from './pages/follow/MyFarmers'
+import Applications from './pages/engineer/Applications'
 import Forum from './pages/forum/Forum'
 import ForumCategory from './pages/forum/Category'
 import ForumTopic from './pages/forum/Topic'
@@ -63,6 +64,7 @@ export default function App() {
               <Route path="receteler/yeni" element={<PrescriptionNew />} />
               <Route path="denetim" element={<AuditLog />} />
               <Route path="ciftcilerim" element={<MyFarmers />} />
+              <Route path="uygulamalar" element={<Applications />} />
             </>
           ) : (
             <>

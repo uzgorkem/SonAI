@@ -37,6 +37,8 @@ public interface IFieldActivityService
     Task<IDataResult<List<ActivityDto>>> GetByFieldAsync(int fieldId);
     Task<IDataResult<ActivityDto>> AddAsync(int fieldId, ActivityCreateDto dto);
     Task<IResult> DeleteAsync(int id);
+    Task<IDataResult<ActivityDto>> UpdateAsync(int id, ActivityCreateDto dto);
+    Task<IDataResult<ActivityDto>> ReviewAsync(int id, ActivityReviewDto dto);
 }
 
 public interface IAlertService

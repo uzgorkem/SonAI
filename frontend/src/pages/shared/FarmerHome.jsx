@@ -9,12 +9,12 @@ import {
 import { alertsApi, chatApi, fieldsApi, followsApi, prescriptionsApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
 import { useChat } from '../../context/ChatContext'
-import { ACTIVITY, fmtDate, fmtNum } from '../../constants'
-import { Button, Input, Sheet, Spinner, Textarea, cx, useLoad, useToast } from '../../components/ui'
+import { fmtDate, fmtNum } from '../../constants'
+import { Button, Sheet, Spinner, Textarea, cx, useLoad, useToast } from '../../components/ui'
 import { LOC } from '../../i18n/core'
 import { MarketPrices, buildUrgent, useFieldWeather } from './dashboardParts'
+import ActivityForm from '../../components/ActivityForm'
 
-const todayIso = () => new Date().toISOString().slice(0, 10)
 const r0 = (n) => Math.round(n)
 
 /** Günün havası için tek simge ve tek cümle. */
@@ -122,65 +122,18 @@ const Tile = ({ icon: Icon, label, sub, to, onClick, tone = 'forest', badge }) =
   return to ? <Link to={to} className={cls}>{body}</Link> : <button type="button" onClick={onClick} className={cls}>{body}</button>
 }
 
-/** Yapılan işi 3 adımda kaydet: arazi → ne yaptınız → kaydet. */
+/** Yapılan işi kaydet: arazi → ne yaptınız → ürün/miktar → ne zaman (ortak form). */
 function QuickLog({ open, onClose, fields, preset }) {
   const toast = useToast()
-  const [fieldId, setFieldId] = useState(null)
-  const [type, setType] = useState(null)
-  const [product, setProduct] = useState('')
-  const [date, setDate] = useState(todayIso())
   const [saving, setSaving] = useState(false)
-  const fid = fieldId ?? preset ?? (fields.length === 1 ? fields[0].id : null)
-  const reset = () => { setFieldId(null); setType(null); setProduct(''); setDate(todayIso()) }
-  const close = () => { reset(); onClose() }
-  const save = async () => {
+  const save = async ({ fieldId, ...dto }) => {
     setSaving(true)
-    try {
-      const r = await fieldsApi.addActivity(fid, { type, date, product: product.trim() || null, dose: null, note: null, photoUrl: null })
-      toast(r.message || 'Kaydedildi.'); close()
-    } catch (e) { toast(e.message, 'error') } finally { setSaving(false) }
+    try { const r = await fieldsApi.addActivity(fieldId, dto); toast(r.message || 'Kaydedildi.'); onClose() }
+    catch (e) { toast(e.message, 'error') } finally { setSaving(false) }
   }
   return (
-    <Sheet open={open} onClose={close} title="Yaptığım işi kaydet">
-      <div className="space-y-5">
-        <div>
-          <p className="mb-2 text-base font-semibold">1. Hangi arazide?</p>
-          <div className="grid grid-cols-2 gap-2">
-            {fields.map((f) => (
-              <button key={f.id} type="button" onClick={() => setFieldId(f.id)}
-                className={cx('min-h-14 rounded-xl px-3 py-2 text-left text-base font-medium ring-1', fid === f.id ? 'bg-forest-800 text-white ring-forest-800' : 'bg-white ring-zinc-300')}>
-                {f.name}<span className={cx('block text-xs font-normal', fid === f.id ? 'text-forest-100' : 'text-zinc-500')}>{f.crop || 'Ürün yok'}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <p className="mb-2 text-base font-semibold">2. Ne yaptınız?</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {Object.entries(ACTIVITY).map(([k, v]) => (
-              <button key={k} type="button" onClick={() => setType(k)}
-                className={cx('flex h-14 items-center gap-2 rounded-xl px-3 text-base font-medium ring-1', type === k ? 'bg-forest-800 text-white ring-forest-800' : 'bg-white ring-zinc-300')}>
-                <span className="size-3 shrink-0 rounded-full" style={{ background: v.color }} />{v.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        {(type === 'Gubreleme' || type === 'Ilaclama') && (
-          <Input label="Ne kullandınız? (isterseniz)" value={product} onChange={(e) => setProduct(e.target.value)} placeholder={type === 'Gubreleme' ? 'Örn. Üre' : 'İlacın adı'} />
-        )}
-        <div>
-          <p className="mb-2 text-base font-semibold">3. Ne zaman?</p>
-          <div className="flex flex-wrap gap-2">
-            {[['Bugün', 0], ['Dün', 1]].map(([l, n]) => {
-              const v = new Date(Date.now() - n * 86400000).toISOString().slice(0, 10)
-              return <button key={l} type="button" onClick={() => setDate(v)} className={cx('h-12 rounded-xl px-5 text-base font-medium ring-1', date === v ? 'bg-forest-800 text-white ring-forest-800' : 'bg-white ring-zinc-300')}>{l}</button>
-            })}
-            <input type="date" value={date} max={todayIso()} onChange={(e) => setDate(e.target.value)} aria-label="Başka bir gün" className="h-12 rounded-xl border border-zinc-300 px-3 text-base" />
-          </div>
-        </div>
-        <Button className="h-14 w-full text-lg" loading={saving} disabled={!fid || !type} onClick={save}>Kaydet</Button>
-        {(!fid || !type) && <p className="-mt-3 text-center text-sm text-zinc-500">Araziyi ve yaptığınız işi seçin.</p>}
-      </div>
+    <Sheet open={open} onClose={onClose} title="Yaptığım işi kaydet">
+      {open && <ActivityForm key={preset ?? 'all'} fields={fields} fieldId={preset ?? undefined} onSubmit={save} saving={saving} />}
     </Sheet>
   )
 }
@@ -330,7 +283,7 @@ export default function FarmerHome() {
       <section className="mt-6" aria-label="Ne yapmak istiyorsunuz?">
         <h2 className="mb-2 text-lg font-semibold">Ne yapmak istiyorsunuz?</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-          <Tile icon={ClipboardCheck} label="Yaptığım işi kaydet" sub="Sulama, gübre, ilaç, hasat" onClick={() => setLog({ open: true, preset: null })} />
+          <Tile icon={ClipboardCheck} label="Yaptığım işi kaydet" sub="İlaç, gübre, sulama, hasat" onClick={() => setLog({ open: true, preset: null })} />
           <Tile icon={MessageCircle} label="Mühendisime yaz" sub="Soru sorun, fotoğraf atın" tone="sky" onClick={() => setMsg(true)} badge={unread} />
           <Tile icon={Camera} label="Hastalık mı var?" sub="Fotoğraf çekin, ne olduğunu söyleyelim" tone="rose" to="/ai" />
           <Tile icon={ClipboardList} label="Reçetelerim" sub="Mühendisin yazdığı ilaç ve gübreler" tone="amber" to="/receteler" badge={activeRx} />
