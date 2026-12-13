@@ -37,7 +37,7 @@ export default function Login() {
     <div className="min-h-full bg-cream px-4 py-10 md:py-16">
       <div className="mx-auto max-w-sm">
         <div className="mb-8">
-          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" className="h-16 w-auto" />
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" className="h-16 w-auto md:h-24" />
           <h1 className="mt-4 text-2xl font-semibold tracking-tight">Hero Bahçem</h1>
           <p className="text-zinc-500">Akıllı tarım ve saha danışmanlığı</p>
         </div>

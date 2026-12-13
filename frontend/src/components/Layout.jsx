@@ -46,7 +46,7 @@ const ADMIN_NAV = [
 ]
 
 const Logo = () => (
-  <img src={`${import.meta.env.BASE_URL}logo-sm.png`} alt="Hero Bahçem" className="h-10 w-auto md:h-12" />
+  <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Hero Bahçem" className="h-10 w-auto md:h-20" />
 )
 
 const Count = ({ n, className }) => (n > 0
