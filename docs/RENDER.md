@@ -1,29 +1,14 @@
 # SonAI'yi Render'da yayına alma
 
-Depodaki `render.yaml` dosyası iki servisi kurar. Veritabanını sen seçersin, çünkü Render hesap başına yalnızca bir ücretsiz PostgreSQL'e izin verir:
+Depodaki `render.yaml` dosyası üç parçayı birlikte kurar:
 
 | Parça | Render adı | Ne işe yarar |
 |---|---|---|
+| PostgreSQL | `sonai-db` | Veritabanı (Frankfurt) |
 | API (.NET 8, Docker) | `sonai-api` | Sunucu, canlı sohbet (SignalR), demo verisi |
 | Web (statik site) | `sonai-web` | Kullanıcıların açtığı uygulama |
 
-## 0. Veritabanı adresini hazırla
-
-Üç yoldan birini seç:
-
-- **A) Neon (ücretsiz, süresiz):**
-  1. https://neon.tech adresinde GitHub ile kaydol.
-  2. Yeni proje aç. Bölge olarak Frankfurt'u (AWS eu-central-1) seç.
-  3. **Connect** penceresindeki `postgresql://...` adresini kopyala.
-- **B) Render'daki eski ücretsiz veritabanını sil (kullanmıyorsan):**
-  1. Eski veritabanını sil.
-  2. **New → PostgreSQL** ile `sonai-db` aç: Free plan, bölge Frankfurt.
-  3. **Internal Database URL**'i kopyala.
-- **C) Ücretli Render PostgreSQL (Basic, aylık ~6 $):**
-  1. **New → PostgreSQL** ile aç.
-  2. **Internal Database URL**'i kopyala.
-
-Eski veritabanını başka bir uygulama kullanıyorsa onu SonAI için paylaşma. Tablo adları çakışabilir.
+> Render hesap başına yalnızca **bir ücretsiz PostgreSQL**'e izin verir. Hesabında zaten bir ücretsiz veritabanı varsa kurulum "cannot have more than one active free tier database" hatası verir. Çözüm: yeni bir Render hesabı aç ya da eski ücretsiz veritabanını sil.
 
 ## Adımlar (yaklaşık 10 dk + derleme bekleme süresi)
 
@@ -31,7 +16,7 @@ Eski veritabanını başka bir uygulama kullanıyorsa onu SonAI için paylaşma.
 2. Sağ üstte **New → Blueprint**'e tıkla.
 3. **uzgorkem/SonAI** deposunu seç. Render GitHub erişimi isterse izin ver.
    - Dal: `main`. PR birleştirilmediyse `kayit-harita` dalını seç.
-4. Render `render.yaml` dosyasını okuyup üç parçayı listeler. Blueprint'e bir ad ver (ör. `sonai`). **DATABASE_URL** sorulunca 0. adımda kopyaladığın adresi yapıştır. Sonra **Deploy Blueprint**'e tıkla.
+4. Render `render.yaml` dosyasını okuyup üç parçayı listeler. Blueprint'e bir ad ver (ör. `sonai`) ve **Deploy Blueprint**'e tıkla.
 5. Bekle. İlk API derlemesi 5–10 dk sürer. Web sitesi 2–3 dk sürer.
 6. Bittiğinde **sonai-web** servisine gir ve üstteki adresi aç (ör. `https://sonai-web.onrender.com`).
    - Demo hesaplarıyla tek tıkla giriş yapılabilir.
@@ -49,7 +34,8 @@ Belirti: giriş ekranında "sunucuya ulaşılamadı" ya da tarayıcı konsolunda
 
 - **Uyuma:** API 15 dk kimse kullanmazsa uyur. Sonraki ilk açılış yaklaşık 1 dk sürer.
   - Starter plan (aylık ~7 $) bunu kaldırır.
-- **Veritabanı süresi:** Render'ın ücretsiz PostgreSQL'i 30 gün sonra sona erer. Neon'un ücretsiz planında böyle bir süre yok.
+- **Veritabanı süresi:** Ücretsiz PostgreSQL 30 gün sonra sona erer.
+  - Kalıcı kullanım için `sonai-db` planını `basic-256mb` yap.
 - **Dosyalar kalıcı değil:** Yüklenen fotoğraflar ve diploma dosyaları sunucu yeniden başlayınca silinir.
   - Kalıcı olması için ücretli plan + Render Disk gerekir. Disk şu yollara bağlanır:
     - `/app/wwwroot/uploads`
@@ -63,7 +49,7 @@ Belirti: giriş ekranında "sunucuya ulaşılamadı" ya da tarayıcı konsolunda
 
 ## Teknik notlar
 
-- API, Render'ın verdiği `PORT` değişkenini ve senin girdiğin `DATABASE_URL` (postgresql://…, `?sslmode=...` kısmı yok sayılır, SSL otomatik) değişkenlerini okur (`Program.cs`).
+- API, Render'ın verdiği `PORT` ve `DATABASE_URL` (postgresql://…) değişkenlerini okur (`Program.cs`).
 - `CORS_ORIGINS` virgülle ayrılmış adres listesidir. `https://` yazılmazsa eklenir.
 - `VITE_API_URL` derleme anında web sitesine gömülür. Değiştirdikten sonra yeniden derlemek gerekir.
 - Uygulama HashRouter kullanır (`#/...`). Bu yüzden statik sitede ek yönlendirme kuralı gerekmez.
