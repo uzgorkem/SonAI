@@ -4,7 +4,9 @@ import { http } from './client'
 export const authApi = {
   demoUsers: () => http.get('/auth/demo-users'),
   demoLogin: (role, userId) => http.post('/auth/demo-login', { role, userId }).then((r) => r.data),
-  login: (email, password) => http.post('/auth/login', { email, password }).then((r) => r.data),
+  login: (identifier, password) => http.post('/auth/login', { identifier, password }).then((r) => r.data),
+  /** Rol bazlı kayıt (multipart). Mühendis için "diploma" dosyası eklenir. */
+  register: (formData) => http.form('/auth/register', formData).then((r) => r.data),
 }
 
 export const fieldsApi = {
@@ -15,6 +17,9 @@ export const fieldsApi = {
   remove: (id) => http.del(`/fields/${id}`),
   activities: (id) => http.get(`/fields/${id}/activities`),
   addActivity: (id, dto) => http.post(`/fields/${id}/activities`, dto),
+  updateActivity: (activityId, dto) => http.put(`/fields/activities/${activityId}`, dto),
+  removeActivity: (activityId) => http.del(`/fields/activities/${activityId}`),
+  reviewActivity: (activityId, status, note) => http.post(`/fields/activities/${activityId}/review`, { status, note: note || null }),
 }
 
 export const weatherApi = {
@@ -59,7 +64,7 @@ export const communityApi = {
   reply: (id, content) => http.post(`/community/posts/${id}/replies`, { content }),
 }
 
-export const usersApi = { farmers: () => http.get('/users/farmers') }
+export const usersApi = { setLanguage: (language) => http.put('/users/me/language', { language }), farmers: () => http.get('/users/farmers'), me: () => http.get('/users/me'), diploma: () => http.blob('/users/me/diploma') }
 export const dashboardApi = { get: () => http.get('/dashboard') }
 export const uploadApi = { photo: (file) => http.upload(file) }
 
@@ -98,4 +103,79 @@ export const auditApi = { list: (p = {}) => http.get(`/audit${qs(p)}`) }
 export const complianceApi = {
   phi: (fieldId) => http.get(`/fields/${fieldId}/phi`),
   scorecard: (fieldId) => http.get(`/fields/${fieldId}/scorecard`),
+}
+
+export const cropsApi = {
+  list: (fieldId) => http.get(`/crops${qs({ fieldId })}`),
+  create: (dto) => http.post('/crops', dto),
+  update: (id, dto) => http.put(`/crops/${id}`, dto),
+  remove: (id) => http.del(`/crops/${id}`),
+}
+export const ingredientsApi = {
+  list: () => http.get('/activeingredients'),
+  create: (dto) => http.post('/activeingredients', dto),
+  update: (id, dto) => http.put(`/activeingredients/${id}`, dto),
+  remove: (id) => http.del(`/activeingredients/${id}`),
+}
+
+/** Çiftçi ↔ mühendis mesajlaşma. Anlık olaylar lib/chatSocket.js üzerinden gelir. */
+export const chatApi = {
+  contacts: () => http.get('/chat/contacts'),
+  conversations: () => http.get('/chat/conversations'),
+  conversation: (id) => http.get(`/chat/conversations/${id}`),
+  open: (userId) => http.post(`/chat/open/${userId}`).then((r) => r.data),
+  messages: (id, before) => http.get(`/chat/conversations/${id}/messages?take=40${before ? `&before=${before}` : ''}`),
+  send: (id, dto) => http.post(`/chat/conversations/${id}/messages`, dto).then((r) => r.data),
+  read: (id) => http.post(`/chat/conversations/${id}/read`),
+  shareables: (id) => http.get(`/chat/conversations/${id}/shareables`),
+  unread: () => http.get('/chat/unread'),
+}
+
+/** Takip sistemi: çiftçi mühendisi takip eder, mühendis onaylar. */
+export const followsApi = {
+  engineers: () => http.get('/follows/engineers'),
+  mine: (status) => http.get(`/follows${status ? `?status=${status}` : ''}`),
+  pendingCount: () => http.get('/follows/pending-count'),
+  request: (engineerId, note) => http.post('/follows', { engineerId, note: note || null }),
+  approve: (id) => http.post(`/follows/${id}/approve`),
+  reject: (id) => http.post(`/follows/${id}/reject`),
+  remove: (id) => http.del(`/follows/${id}`),
+}
+
+/** İl / ilçe / mahalle-köy ve harita noktası. */
+export const geoApi = {
+  cities: () => http.get('/geo/cities'),
+  districts: (city) => http.get(`/geo/cities/${city}/districts`),
+  neighbourhoods: (city, district) => http.get(`/geo/cities/${city}/districts/${encodeURIComponent(district)}/neighbourhoods`),
+  locate: (city, district, neighbourhood) => http.get(`/geo/locate?city=${city}${district ? `&district=${encodeURIComponent(district)}` : ''}${neighbourhood ? `&neighbourhood=${encodeURIComponent(neighbourhood)}` : ''}`),
+}
+
+/** Kategorili forum (Topluluk). */
+export const forumApi = {
+  categories: () => http.get('/forum/categories'),
+  addCategory: (dto) => http.post('/forum/categories', dto),
+  updateCategory: (id, dto) => http.put(`/forum/categories/${id}`, dto),
+  deleteCategory: (id) => http.del(`/forum/categories/${id}`),
+  topics: ({ categoryId, q, mine, page = 1 } = {}) => http.get(`/forum/topics?page=${page}${categoryId ? `&categoryId=${categoryId}` : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}${mine ? '&mine=true' : ''}`),
+  topic: (id) => http.get(`/forum/topics/${id}`),
+  create: (dto) => http.post('/forum/topics', dto),
+  update: (id, dto) => http.put(`/forum/topics/${id}`, dto),
+  remove: (id) => http.del(`/forum/topics/${id}`),
+  moderate: (id, dto) => http.post(`/forum/topics/${id}/moderate`, dto),
+  reply: (id, body) => http.post(`/forum/topics/${id}/replies`, { body }),
+  updateReply: (id, body) => http.put(`/forum/replies/${id}`, { body }),
+  deleteReply: (id) => http.del(`/forum/replies/${id}`),
+  hideReply: (id, hidden) => http.post(`/forum/replies/${id}/hide?hidden=${hidden}`),
+  accept: (id) => http.post(`/forum/replies/${id}/accept`),
+}
+
+export const adminApi = {
+  stats: () => http.get('/admin/stats'),
+  users: (q) => http.get(`/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+}
+
+/** Hal (toptancı) sebze-meyve fiyatları. */
+export const marketApi = {
+  sources: () => http.get('/marketprices/sources'),
+  latest: (city) => http.get(`/marketprices/${city}`),
 }

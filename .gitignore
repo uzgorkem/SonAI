@@ -9,3 +9,4 @@ backend/src/SonAI.WebAPI/wwwroot/uploads/*
 !backend/src/SonAI.WebAPI/wwwroot/uploads/.gitkeep
 .env
 dist-demo/
+backend/src/SonAI.WebAPI/App_Data/

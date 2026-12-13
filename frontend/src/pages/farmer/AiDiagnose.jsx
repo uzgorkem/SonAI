@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bot, Send, ScanSearch } from 'lucide-react'
-import { aiApi, fieldsApi, questionsApi } from '../../api/services'
+import { aiApi, chatApi, fieldsApi } from '../../api/services'
 import { CROPS } from '../../constants'
 import { Button, Card, PageTitle, Select, Textarea, useLoad, useToast } from '../../components/ui'
 import PhotoInput from '../../components/PhotoInput'
@@ -32,11 +32,15 @@ export default function AiDiagnose() {
   const sendToEngineer = async (a) => {
     setSending(true)
     try {
-      const r = await questionsApi.create({
-        title: `AI teşhisi: ${a.topDiagnosis}`, body: a.symptoms || 'Yapay zeka sonucunu kontrol eder misiniz?',
-        fieldId: a.fieldId, aiAnalysisId: a.id, photoUrl: a.photoUrl,
-      })
-      toast(r.message); navigate('/danis')
+      // Teşhis, mühendisle olan son sohbete (yoksa ilk mühendisle yeni sohbete) ekli olarak açılır.
+      const convs = await chatApi.conversations()
+      let convId = convs[0]?.id
+      if (!convId) {
+        const eng = (await chatApi.contacts())[0]
+        if (!eng) { toast('Kayıtlı ziraat mühendisi yok.', 'error'); return }
+        convId = (await chatApi.open(eng.userId)).id
+      }
+      navigate(`/mesajlar/${convId}?ek=Teshis:${a.id}`)
     } catch (x) { toast(x.message, 'error') } finally { setSending(false) }
   }
 

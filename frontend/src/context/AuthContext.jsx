@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { authApi } from '../api/services'
+import { authApi, usersApi } from '../api/services'
+import { I18N_ENABLED, getLang, setLang } from '../i18n/core'
 import { tokenStore } from '../api/client'
 
 const AuthContext = createContext(null)
@@ -17,13 +18,21 @@ export function AuthProvider({ children }) {
     tokenStore.set(res.token)
     try { localStorage.setItem(USER_KEY, JSON.stringify(res.user)) } catch { /* yok */ }
     setUser(res.user)
+    // Dil: bu cihazda seçilmişse hesaba kaydedilir, seçilmemişse hesabın dili uygulanır.
+    if (I18N_ENABLED) {
+    let chosen = null
+    try { chosen = localStorage.getItem('sonai.lang') } catch { /* yok */ }
+    if (chosen) { if (chosen !== res.user.language) usersApi.setLanguage(chosen).catch(() => {}) }
+    else if (res.user.language && res.user.language !== getLang()) setLang(res.user.language)
+    }
     return res.user
   }
 
   const logout = useCallback(() => { tokenStore.set(null); try { localStorage.removeItem(USER_KEY) } catch { /* yok */ } setUser(null) }, [])
   const demoLogin = async (role, userId) => apply(await authApi.demoLogin(role, userId))
-  const login = async (email, password) => apply(await authApi.login(email, password))
-  const switchRole = () => demoLogin(user?.role === 'Engineer' ? 'Farmer' : 'Engineer')
+  const login = async (identifier, password) => apply(await authApi.login(identifier, password))
+  const register = async (formData) => apply(await authApi.register(formData))
+  const switchRole = () => demoLogin(user?.role === 'Farmer' ? 'Engineer' : 'Farmer')
 
   useEffect(() => {
     window.addEventListener('sonai:logout', logout)
@@ -31,7 +40,7 @@ export function AuthProvider({ children }) {
   }, [logout])
 
   return (
-    <AuthContext.Provider value={{ user, isEngineer: user?.role === 'Engineer', demoLogin, login, logout, switchRole }}>
+    <AuthContext.Provider value={{ user, isEngineer: user?.role === 'Engineer', isAdmin: user?.role === 'Admin', demoLogin, login, register, logout, switchRole }}>
       {children}
     </AuthContext.Provider>
   )

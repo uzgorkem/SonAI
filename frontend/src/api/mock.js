@@ -2,6 +2,10 @@
 // Sadece önizleme içindir (VITE_DEMO=1). Gerçek kurulumda istekler backend'e gider.
 
 import { prescriptionRoutes, seedPrescriptions } from './mockPrescriptions'
+import { libraryRoutes, upgradeDb } from './mockLibrary'
+import { chatRoutes, seedChat } from './mockChat'
+import { socialRoutes, seedSocial } from './mockSocial'
+import { areaM2 } from '../lib/geo'
 
 const KEY = 'sonai.demo.v1'
 const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
@@ -29,7 +33,7 @@ function seed() {
     F(7, 6, 'Esenboğa Tarla', 'Esenboğa', 'Nohut', 60, 40, 'Kuru', 40.115, 32.995),
   ]
   let aid = 0
-  const A = (fieldId, type, ago, product, dose, note) => ({ id: ++aid, fieldId, type, date: d(-ago), product, dose, note, photoUrl: null })
+  const A = (fieldId, type, ago, product, dose, note) => ({ id: ++aid, fieldId, type, date: d(-ago), product, dose, note, photoUrl: null, createdAt: d(-ago) + 'T09:00:00Z' })
   const activities = [
     A(1, 'Ekim', 70, 'Bezostaja-1 tohum', '22 kg/da', 'Mibzerle ekildi.'), A(1, 'Gubreleme', 70, 'DAP (18-46-0)', '15 kg/da', 'Taban gübresi ekimle birlikte.'),
     A(1, 'Gubreleme', 10, 'Üre (%46)', '10 kg/da', 'Kardeşlenme öncesi üst gübre.'), A(2, 'Hasat', 25, null, null, 'Dekara 1.350 kg verim.'),
@@ -38,6 +42,9 @@ function seed() {
     A(4, 'Ilaclama', 7, 'Bakırlı preparat', 'Etiket dozunda', 'Mildiyöye karşı koruyucu.'), A(5, 'Budama', 20, null, null, 'Kuru dallar alındı.'),
     A(6, 'Budama', 12, null, null, 'Kış budaması başladı.'), A(6, 'Hasat', 50, null, null, 'Dekara 3,2 ton.'), A(7, 'Capalama', 30, null, null, null),
   ]
+  // Örnek mühendis geri bildirimi
+  Object.assign(activities[2], { quantity: 10, unit: 'kg/dekar', dose: null, reviewStatus: 'Onaylandi', engineerNote: 'Doz uygun. Yağıştan önce atmanız iyi olmuş.', reviewerName: 'Zir. Müh. Ayşe Demir', reviewedAt: d(-9) + 'T12:00:00Z' })
+  Object.assign(activities[5], { reviewStatus: 'Goruldu', reviewerName: 'Zir. Müh. Ayşe Demir', reviewedAt: d(-13) + 'T12:00:00Z' })
   const alerts = [
     { id: 1, createdById: 1, title: 'Süne erken uyarısı', message: 'Kışlaklardan ova inişine hazırlık dönemi. Buğday ekili arazilerde mart başından itibaren kontrol yapınız, yoğunluk eşiği aşılırsa mühendise bildiriniz.', crop: 'Buğday', district: null, severity: 'Uyari', validUntil: d(30), createdAt: h(-30) },
     { id: 2, createdById: 1, title: 'Don riski: gece sıcaklıkları -6°C', message: 'Önümüzdeki günlerde gece sıcaklıkları sıfırın altına inecek. Sera havalandırmalarını kapatın, damla sulama hatlarını boşaltın.', crop: null, district: null, severity: 'Kritik', validUntil: d(7), createdAt: h(-10) },
@@ -88,7 +95,11 @@ function seed() {
 let db
 try { db = JSON.parse(localStorage.getItem(KEY)) } catch { db = null }
 if (!db) db = seed()
-if (!db.products) { seedPrescriptions(db, d, h); try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* yok */ } }
+if (!db.products) seedPrescriptions(db, d, h)
+upgradeDb(db)
+seedChat(db)
+seedSocial(db)
+try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* yok */ }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* kota dolarsa bellekte devam */ } }
 const nextId = () => ++db.seq
 
@@ -97,15 +108,17 @@ const ok = (data, message = null) => ({ data, success: true, message })
 const fail = (message, status = 400) => { throw new HttpErr(message, status) }
 const me = () => db.users.find((u) => u.id === db.me) || fail('Oturum yok', 401)
 const isEng = () => me().role === 'Engineer'
+// Mühendis yalnızca onaylı takipçisi olan çiftçilerin verisini görür (backend: IFarmerAccessService).
+const canSee = (ownerId) => ownerId === db.me || (isEng() && (db.follows ?? []).some((l) => l.engineerId === db.me && l.farmerId === ownerId && l.status === 'Onaylandi'))
 const user = (id) => db.users.find((u) => u.id === id)
 const r2 = (n) => Math.round(n * 100) / 100
 
 const fieldDto = (f) => {
   const acts = db.activities.filter((a) => a.fieldId === f.id)
   const u = user(f.userId)
-  return { ...f, farmerName: u.fullName, farmerPhone: u.phone, activityCount: acts.length, lastActivityDate: acts.length ? acts.map((a) => a.date).sort().at(-1) : null }
+  return { ...f, farmerName: u.fullName, farmerPhone: u.phone, activityCount: acts.length, lastActivityDate: acts.length ? acts.map((a) => a.date).sort().at(-1) : null, areaM2: Math.round(f.boundary ? areaM2(f.boundary) : f.areaDecare * 1000) }
 }
-const visibleFields = () => db.fields.filter((f) => isEng() || f.userId === db.me)
+const visibleFields = () => db.fields.filter((f) => canSee(f.userId))
 const getField = (id) => visibleFields().find((f) => f.id === +id) || fail('Kayıt bulunamadı.', 404)
 const alertDto = (a) => ({ ...a, createdByName: user(a.createdById)?.fullName })
 const aiDto = (a) => ({ ...a, farmerName: user(a.userId)?.fullName, fieldName: db.fields.find((f) => f.id === a.fieldId)?.name ?? null })
@@ -118,7 +131,7 @@ const postDto = (p) => ({
   replies: [...p.replies].sort((a, b) => (b.isEngineerApproved - a.isEngineerApproved) || a.createdAt.localeCompare(b.createdAt))
     .map((r) => ({ ...r, authorName: user(r.userId)?.fullName, authorRole: user(r.userId)?.role })),
 })
-const auth = (u) => { db.me = u.id; persist(); return ok({ token: `demo-${u.id}`, expiresAt: h(12), user: u }) }
+const auth = (u) => { db.me = u.id; persist(); const { password: _p, nationalId, ...rest } = u; return ok({ token: `demo-${u.id}`, expiresAt: h(12), user: { ...rest, nationalIdMasked: nationalId ? `${nationalId.slice(0, 3)}******${nationalId.slice(-2)}` : null, hasDiploma: !!u.diploma, language: u.language ?? 'tr' } }) }
 
 // --- Hava durumu (demo): koordinata göre tutarlı örnek veri + backend ile aynı uyarı kuralları ---
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) }
@@ -149,7 +162,7 @@ function weather(lat, lon) {
     ? { type: 'spray', level: 'ok', title: 'İlaçlamaya uygun saatler var', message: `Önümüzdeki 24 saatte ${good.length} saat uygun (ilk: ${new Date(good[0].time).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}). Rüzgar 15 km/s altında.` }
     : { type: 'spray', level: 'warning', title: 'İlaçlamaya uygun değil', message: 'Önümüzdeki 24 saatte rüzgar, yağış veya sıcaklık ilaçlama için uygun değil (rüzgar sınırı 15 km/s, sıcaklık 5-28°C).' })
   const rain = forecast.filter((x) => x.precipitation >= 10)
-  if (rain.length) warnings.push({ type: 'rain', level: 'warning', title: 'Yoğun yağış', message: `${rain.length} gün 10 mm üzeri yağış bekleniyor. Gübre ve ilaç uygulamasını erteleyin.` })
+  if (rain.length) warnings.push({ type: 'rain', level: 'warning', title: 'Yoğun yağış', message: `${rain.length} gün 10 mm üzeri yağış bekleniyor (en çok ${Math.max(...rain.map((x) => x.precipitation)).toFixed(1).replace('.0', '')} mm). Gübre ve ilaç uygulamasını erteleyin.` })
   return { latitude: lat, longitude: lon, source: 'Demo önizleme (örnek veri)', isDemoData: true, fetchedAt: new Date().toISOString(), past: days.filter((x) => !x.isForecast), forecast, nextHours, warnings }
 }
 
@@ -171,39 +184,34 @@ function analyze(crop, symptoms) {
 }
 
 const routes = [
-  ['GET', /^\/auth\/demo-users$/, () => ok([...db.users].sort((a, b) => a.role.localeCompare(b.role) * -1 || a.id - b.id))],
+  ['GET', /^\/auth\/demo-users$/, () => ok(db.users.filter((u) => u.email?.endsWith('@sonai.app')).sort((a, b) => a.role.localeCompare(b.role) * -1 || a.id - b.id).map(({ password: _p, nationalId: _n, ...u }) => u))],
   ['POST', /^\/auth\/demo-login$/, (_, b) => auth((b.userId ? db.users.find((u) => u.id === b.userId && u.role === b.role) : db.users.find((u) => u.role === b.role)) || fail('Kayıt bulunamadı.', 404))],
-  ['POST', /^\/auth\/login$/, (_, b) => { const u = db.users.find((x) => x.email === (b.email || '').trim().toLowerCase()); return u && b.password === 'Demo123!' ? auth(u) : fail('E-posta veya şifre hatalı.') }],
-  ['GET', /^\/users\/farmers$/, () => ok(db.users.filter((u) => u.role === 'Farmer').map((u) => {
+  ['PUT', /^\/users\/me\/language$/, (_, b) => { if (!['tr', 'en', 'de'].includes(b.language)) fail('Desteklenmeyen dil.'); user(db.me).language = b.language; persist(); return ok(null, 'Dil kaydedildi.') }],
+  ['GET', /^\/users\/farmers$/, () => ok(db.users.filter((u) => u.role === 'Farmer' && canSee(u.id)).map((u) => {
     const fs = db.fields.filter((f) => f.userId === u.id)
     return { ...u, fieldCount: fs.length, totalDecare: fs.reduce((a, f) => a + f.areaDecare, 0), crops: [...new Set(fs.map((f) => f.crop))] }
   }))],
   ['GET', /^\/dashboard$/, () => {
     const eng = isEng(), fs = visibleFields(), ids = fs.map((f) => f.id)
     const acts = db.activities.filter((a) => ids.includes(a.fieldId)), qs = db.questions.filter((q) => eng || q.userId === db.me)
+    const row = (a) => { const f = db.fields.find((x) => x.id === a.fieldId); return { id: a.id, fieldId: f.id, fieldName: f.name, crop: f.crop, farmerName: user(f.userId).fullName, type: a.type, date: a.date, product: a.product, quantity: a.quantity ?? null, unit: a.unit ?? null, reviewStatus: a.reviewStatus ?? null } }
     const sum = (arr, k) => arr.reduce((a, x) => a + x[k], 0), group = (arr, key, val) => {
       const o = {}; arr.forEach((x) => (o[key(x)] = (o[key(x)] || 0) + val(x))); return Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]))
     }
     const alerts = routes.find((r) => r[1].test('/alerts'))[2]().data
     return ok({
-      role: eng ? 'Engineer' : 'Farmer', farmerCount: eng ? db.users.filter((u) => u.role === 'Farmer').length : 1,
+      role: eng ? 'Engineer' : 'Farmer', farmerCount: eng ? db.users.filter((u) => u.role === 'Farmer' && canSee(u.id)).length : 1,
       fieldCount: fs.length, totalDecare: sum(fs, 'areaDecare'),
       pendingQuestions: qs.filter((q) => q.status === 'Bekliyor').length, answeredQuestions: qs.filter((q) => q.status === 'Yanitlandi').length,
-      activeAlerts: alerts.length, aiAnalysesLast7Days: db.analyses.filter((a) => (eng || a.userId === db.me) && a.createdAt >= h(-168)).length,
+      activeAlerts: alerts.length, aiAnalysesLast7Days: db.analyses.filter((a) => canSee(a.userId) && a.createdAt >= h(-168)).length,
       activitiesLast30Days: acts.filter((a) => a.date >= d(-30)).length,
       decareByCrop: group(fs, (f) => f.crop, (f) => f.areaDecare), activitiesByType: group(acts.filter((a) => a.date >= d(-90)), (a) => a.type, () => 1),
-      recentActivities: [...acts].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 6).map((a) => {
-        const f = db.fields.find((x) => x.id === a.fieldId)
-        return { id: a.id, fieldId: f.id, fieldName: f.name, crop: f.crop, farmerName: user(f.userId).fullName, type: a.type, date: a.date, product: a.product }
-      }),
+      recentActivities: [...acts].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 6).map(row),
+      ...(() => { const w = eng ? acts.filter((a) => !a.reviewStatus && a.date >= d(-30) && db.fields.find((x) => x.id === a.fieldId).userId !== db.me).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id) : []; return { awaitingReviewCount: w.length, awaitingReview: w.slice(0, 5).map(row) } })(),
     })
   }],
   ['GET', /^\/fields$/, () => ok(visibleFields().map(fieldDto).sort((a, b) => a.name.localeCompare(b.name, 'tr')))],
   ['GET', /^\/fields\/(\d+)$/, ([id]) => ok(fieldDto(getField(id)))],
-  ['POST', /^\/fields$/, (_, b) => {
-    if (!b.name?.trim()) fail('Arazi adı zorunludur.'); if (!(b.areaDecare > 0)) fail("Alan 0'dan büyük olmalıdır.")
-    const f = { ...b, id: nextId(), userId: db.me }; db.fields.push(f); persist(); return ok(fieldDto(f), 'Arazi kaydedildi.')
-  }],
   ['GET', /^\/fields\/(\d+)\/activities$/, ([id]) => { getField(id); return ok(db.activities.filter((a) => a.fieldId === +id).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)) }],
   ['POST', /^\/fields\/(\d+)\/activities$/, ([id], b) => {
     const f = getField(id); if (f.userId !== db.me) fail('Bu kayıt üzerinde yetkiniz yok.', 403)
@@ -211,7 +219,24 @@ const routes = [
       const p = rx.phi(id)
       if (p.safeHarvestDate && b.date < p.safeHarvestDate) fail(`Hasat engellendi: ilaç bekleme süresi (PHI) ${new Date(p.safeHarvestDate).toLocaleDateString('tr-TR')} tarihinde doluyor. ${p.reason ?? ''}`)
     }
-    const a = { ...b, id: nextId(), fieldId: +id }; db.activities.push(a); persist(); return ok(a, 'Uygulama kaydedildi.')
+    const a = { ...b, id: nextId(), fieldId: +id, createdAt: new Date().toISOString() }; db.activities.push(a); persist(); return ok(a, 'Uygulama kaydedildi.')
+  }],
+  ['PUT', /^\/fields\/activities\/(\d+)$/, ([id], b) => {
+    const a = db.activities.find((x) => x.id === +id) || fail('Kayıt bulunamadı.', 404)
+    if (getField(a.fieldId).userId !== db.me) fail('Bu kayıt üzerinde yetkiniz yok.', 403)
+    Object.assign(a, { type: b.type, date: b.date, product: b.product || null, dose: b.dose || null, note: b.note || null, photoUrl: b.photoUrl ?? null, quantity: b.quantity ?? null, unit: b.unit || null, reviewStatus: null })
+    persist(); return ok(a, 'Uygulama güncellendi.')
+  }],
+  ['DELETE', /^\/fields\/activities\/(\d+)$/, ([id]) => {
+    const a = db.activities.find((x) => x.id === +id) || fail('Kayıt bulunamadı.', 404)
+    if (getField(a.fieldId).userId !== db.me) fail('Bu kayıt üzerinde yetkiniz yok.', 403)
+    db.activities = db.activities.filter((x) => x !== a); persist(); return ok(null, 'Uygulama silindi.')
+  }],
+  ['POST', /^\/fields\/activities\/(\d+)\/review$/, ([id], b) => {
+    if (!isEng()) fail('Bu işlem için yetkiniz yok.', 403)
+    const a = db.activities.find((x) => x.id === +id); if (!a || !canSee(getField(a.fieldId).userId)) fail('Kayıt bulunamadı.', 404)
+    Object.assign(a, { reviewStatus: b.status, engineerNote: b.note?.trim() || a.engineerNote || null, reviewerName: me().fullName, reviewedAt: new Date().toISOString() })
+    persist(); return ok(a, b.status === 'Onaylandi' ? 'Uygulama onaylandı.' : 'Görüldü olarak işaretlendi.')
   }],
   ['GET', /^\/weather\/field\/(\d+)$/, ([id]) => { const f = getField(id); return ok(weather(f.latitude, f.longitude)) }],
   ['GET', /^\/alerts$/, () => {
@@ -247,14 +272,14 @@ const routes = [
     const per = (b.nutrientKgPerDecare * 100) / b.nutrientPercent, total = per * b.areaDecare
     return ok({ fertilizerKgPerDecare: r2(per), totalKg: r2(total), bags: Math.ceil(total / b.bagKg) }, 'Toprak analizi ve uzman mühendis önerisine göre uygulayınız.')
   }],
-  ['GET', /^\/aianalyses$/, () => ok(db.analyses.filter((a) => isEng() || a.userId === db.me).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(aiDto))],
+  ['GET', /^\/aianalyses$/, () => ok(db.analyses.filter((a) => canSee(a.userId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(aiDto))],
   ['POST', /^\/aianalyses$/, (_, b) => {
     if (!b.crop) fail('Ürün seçiniz.')
     const c = analyze(b.crop, b.symptoms)
     const a = { id: nextId(), userId: db.me, fieldId: b.fieldId, crop: b.crop, symptoms: b.symptoms, photoUrl: b.photoUrl, topDiagnosis: c[0].name, confidence: c[0].confidence, candidates: c, provider: 'demo', createdAt: new Date().toISOString() }
     db.analyses.push(a); persist(); return ok(aiDto(a))
   }],
-  ['GET', /^\/questions$/, () => ok(db.questions.filter((q) => isEng() || q.userId === db.me).sort((a, b) => (a.status === b.status ? b.createdAt.localeCompare(a.createdAt) : a.status === 'Bekliyor' ? -1 : 1)).map(qDto))],
+  ['GET', /^\/questions$/, () => ok(db.questions.filter((q) => canSee(q.userId)).sort((a, b) => (a.status === b.status ? b.createdAt.localeCompare(a.createdAt) : a.status === 'Bekliyor' ? -1 : 1)).map(qDto))],
   ['POST', /^\/questions$/, (_, b) => {
     if (!b.title?.trim() || !b.body?.trim()) fail('Başlık ve açıklama zorunludur.')
     const q = { ...b, id: nextId(), userId: db.me, status: 'Bekliyor', answer: null, answeredById: null, answeredAt: null, createdAt: new Date().toISOString() }
@@ -276,9 +301,13 @@ const routes = [
   }],
 ]
 
-const rxRoutes = prescriptionRoutes({ db: () => db, ok, fail, me, isEng, user, nextId, persist, d, weather, getField, fieldDto })
+const rxRoutes = prescriptionRoutes({ db: () => db, ok, fail, me, isEng, canSee, user, nextId, persist, d, weather, getField, fieldDto })
 const rx = rxRoutes.pop()
+// Kütüphane/kayıt rotaları önce eşleşsin (login gibi aynı yolu ezenler dahil)
+routes.unshift(...libraryRoutes({ db: () => db, ok, fail, me, isEng, canSee, user, nextId, persist, getField, fieldDto, refreshDerived: rx.refreshDerived }))
 routes.push(...rxRoutes)
+routes.push(...chatRoutes({ db: () => db, ok, fail, me, user, nextId, persist, canSee }))
+routes.unshift(...socialRoutes({ db: () => db, ok, fail, me, user, nextId, persist, canSee }))
 
 export async function mockRequest(method, path, body) {
   await new Promise((r) => setTimeout(r, 120))

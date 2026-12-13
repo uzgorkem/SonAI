@@ -81,8 +81,10 @@ export function seedPrescriptions(db, d, h) {
   void h
 }
 
+import { contains, distanceToRingM } from '../lib/geo'
+
 export function prescriptionRoutes(c) {
-  const { ok, fail, me, isEng, user, nextId, persist, d, weather } = c
+  const { ok, fail, me, isEng, canSee, user, nextId, persist, d, weather } = c
   const db = () => c.db()
   const today = () => d(0)
   const same = (a, b) => (a ?? '').trim().toLocaleLowerCase('tr-TR') === (b ?? '').trim().toLocaleLowerCase('tr-TR')
@@ -95,7 +97,17 @@ export function prescriptionRoutes(c) {
   const findReg = (p, crop, target) => p.registrations.find((r) => same(r.crop, crop) && (p.type !== 'Ilac' || same(r.target, target)))
     ?? (p.type === 'Ilac' ? null : p.registrations.find((r) => same(r.crop, crop)))
 
-  const productDto = (p) => ({ ...p, usageCount: db().prescriptions.filter((x) => x.items.some((i) => i.productId === p.id)).length })
+  const ingredient = (id) => db().ingredients?.find((a) => a.id === id)
+  const productDto = (p) => ({ ...p, usageCount: db().prescriptions.filter((x) => x.items.some((i) => i.productId === p.id)).length,
+    ingredients: (p.ingredients ?? []).map((i) => ({ ...i, name: ingredient(i.activeIngredientId)?.name ?? '?', modeOfActionGroup: ingredient(i.activeIngredientId)?.modeOfActionGroup ?? null })).sort((a, b) => b.amount - a.amount) })
+  const derive = (p) => {
+    if (p.type !== 'Ilac' || !p.ingredients?.length) return
+    const ord = [...p.ingredients].sort((a, b) => b.amount - a.amount).map((i) => ingredient(i.activeIngredientId)).filter(Boolean)
+    p.activeIngredient = ord.map((a) => a.name).join(' + ')
+    const g = [...new Set(ord.map((a) => a.modeOfActionGroup).filter(Boolean))]
+    p.modeOfActionGroup = g.length ? g.join(' + ') : null
+  }
+  const groupSet = (g) => new Set((g ?? '').split('+').map((x) => x.trim()).filter(Boolean))
   const stockDto = (s) => {
     const p = product(s.productId)
     return { ...s, ownerName: user(s.userId)?.fullName, productName: p.name, productType: p.type, unit: p.unit, isExpired: s.expiryDate < today(), expiresSoon: s.expiryDate >= today() && s.expiryDate <= d(30) }
@@ -124,7 +136,7 @@ export function prescriptionRoutes(c) {
     }
   }
   const expire = () => db().prescriptions.forEach((p) => { if (['Onaylandi', 'KismenUygulandi'].includes(p.status) && p.validUntil < today()) p.status = 'SuresiDoldu' })
-  const visible = () => { expire(); return db().prescriptions.filter((p) => isEng() || (field(p.fieldId).userId === me().id && p.status !== 'Taslak')) }
+  const visible = () => { expire(); return db().prescriptions.filter((p) => isEng() ? canSee(field(p.fieldId).userId) : (field(p.fieldId).userId === me().id && p.status !== 'Taslak')) }
   const get = (id) => visible().find((p) => p.id === +id) || fail('Kayıt bulunamadı.', 404)
   const engOnly = () => { if (!isEng()) fail('Bu işlem için yetkiniz yok.', 403) }
 
@@ -170,17 +182,18 @@ export function prescriptionRoutes(c) {
         .flatMap((a) => a.items.map((i) => ({ appliedAt: a.appliedAt, p: product(i.productId) }))).filter((x) => x.p?.type === 'Ilac' && x.p.modeOfActionGroup)
       if (last.length) {
         const lastDate = last.map((x) => x.appliedAt).sort().at(-1)
-        for (const g of groups) {
-          const hit = last.find((x) => x.appliedAt === lastDate && x.p.modeOfActionGroup === g.modeOfActionGroup)
-          if (hit) add('Uyari', 'ROTASYON', `${g.name} (${g.modeOfActionGroup}) ile son uygulamadaki ${hit.p.name} aynı etki grubunda (${new Date(hit.appliedAt).toLocaleDateString('tr-TR')}). Direnç riski: farklı gruba geçin.`)
-        }
+        for (const g of groups)
+          for (const hit of last.filter((x) => x.appliedAt === lastDate)) {
+            const common = [...groupSet(g.modeOfActionGroup)].filter((x) => groupSet(hit.p.modeOfActionGroup).has(x))
+            if (common.length) add('Uyari', 'ROTASYON', `${g.name} ile son uygulamadaki ${hit.p.name} aynı etki grubunda (${common.join(', ')}; ${new Date(hit.appliedAt).toLocaleDateString('tr-TR')}). Direnç riski: farklı gruba geçin.`)
+          }
       }
     }
     return out
   }
   const check = (b) => {
     engOnly()
-    const f = field(b.fieldId) || fail('Parsel bulunamadı.')
+    const f = field(b.fieldId); if (!f || !canSee(f.userId)) fail('Parsel bulunamadı veya çiftçiyle onaylı bağlantınız yok.')
     const issues = validate(f, b.target, +b.areaDecare, b.items || [])
     if (b.validUntil < b.validFrom) issues.push({ level: 'Hata', code: 'TARIH', message: 'Geçerlilik bitişi başlangıçtan önce olamaz.' })
     return { issues, canApprove: issues.every((i) => i.level !== 'Hata') }
@@ -195,7 +208,17 @@ export function prescriptionRoutes(c) {
   const productValidate = (b) => {
     if (!b.name?.trim()) fail('Ürün adı zorunludur.')
     if (!b.unit?.trim()) fail('Birim zorunludur.')
-    if (b.type === 'Ilac' && !b.activeIngredient?.trim()) fail('İlaç için etken madde zorunludur.')
+    if (db().products.some((p) => p.id !== b.id && p.type === b.type && p.name.toLocaleLowerCase('tr-TR') === b.name.trim().toLocaleLowerCase('tr-TR'))) fail('Bu adla kayıtlı bir ürün zaten var.')
+    if (b.type === 'Ilac') {
+      const ing = b.ingredients ?? []
+      if (!ing.length) fail('İlaç için en az bir etken madde ekleyin.')
+      if (new Set(ing.map((i) => i.activeIngredientId)).size !== ing.length) fail('Aynı etken madde iki kez eklenemez.')
+      if (ing.some((i) => !(i.amount > 0))) fail("Etken madde oranı 0'dan büyük olmalıdır.")
+      if (ing.some((i) => i.unit === '%' && i.amount > 100)) fail("Yüzde oranı 100'ü geçemez.")
+      if (ing.some((i) => !ingredient(i.activeIngredientId))) fail('Etken madde kütüphanede bulunamadı.')
+    }
+    if (b.type === 'Gubre' && !['Organik', 'Kimyasal', 'Organomineral'].includes(b.origin)) fail('Gübre tipi (Organik, Kimyasal, Organomineral) seçiniz.')
+    if (b.type === 'Gubre' && !['Katı', 'Sıvı'].includes(b.physicalForm)) fail('Gübre formu (Katı, Sıvı) seçiniz.')
     if (b.type === 'Gubre' && (+b.nitrogenPercent || 0) + (+b.phosphorusPercent || 0) + (+b.potassiumPercent || 0) > 100) fail('N + P + K toplamı %100\'ü geçemez.')
     if (b.type === 'Tohum' && !b.crop?.trim()) fail('Tohum için bitki zorunludur.')
     for (const r of b.registrations || []) {
@@ -204,13 +227,14 @@ export function prescriptionRoutes(c) {
       if (!(r.minDosePerDecare >= 0) || !(r.maxDosePerDecare > 0) || r.minDosePerDecare > r.maxDosePerDecare) fail('Doz aralığı geçersiz.')
     }
   }
-  const applyProduct = (p, b) => Object.assign(p, {
+  const applyProduct = (p, b) => { Object.assign(p, {
     name: b.name.trim(), type: b.type, category: b.category || null, manufacturer: b.manufacturer || null, unit: b.unit, isActive: b.isActive ?? true,
-    activeIngredient: b.type === 'Ilac' ? b.activeIngredient : null, modeOfActionGroup: b.type === 'Ilac' ? b.modeOfActionGroup || null : null,
+    activeIngredient: null, modeOfActionGroup: null, ingredients: b.type === 'Ilac' ? b.ingredients.map((i) => ({ activeIngredientId: +i.activeIngredientId, amount: +i.amount, unit: i.unit })) : [],
+    origin: b.type === 'Gubre' ? b.origin : null, physicalForm: b.type === 'Gubre' ? b.physicalForm : null, dosageNotes: b.dosageNotes?.trim() || null,
     nitrogenPercent: b.type === 'Gubre' ? +b.nitrogenPercent || 0 : null, phosphorusPercent: b.type === 'Gubre' ? +b.phosphorusPercent || 0 : null, potassiumPercent: b.type === 'Gubre' ? +b.potassiumPercent || 0 : null,
     crop: b.type === 'Tohum' ? b.crop : null, variety: b.type === 'Tohum' ? b.variety || null : null,
     registrations: (b.registrations || []).map((r) => ({ id: nextId(), crop: r.crop, target: b.type === 'Ilac' ? r.target : r.target || null, minDosePerDecare: +r.minDosePerDecare, maxDosePerDecare: +r.maxDosePerDecare, phiDays: b.type === 'Ilac' ? +r.phiDays || 0 : 0 })),
-  })
+  }); derive(p); return p }
 
   function addApplication(id, b) {
     const p = get(id), f = field(p.fieldId)
@@ -235,7 +259,12 @@ export function prescriptionRoutes(c) {
     })
     p.items.filter((x) => !items.some((i) => i.productId === x.productId)).forEach((x) => flag('Uyari', 'URUN_EKSIK', `${product(x.productId).name} bu uygulamada bildirilmedi.`))
     let distance = null, inside = null
-    if (b.latitude != null && b.longitude != null) {
+    if (b.latitude != null && b.longitude != null && f.boundary?.length >= 3) {
+      const within = contains(f.boundary, b.latitude, b.longitude)
+      distance = within ? 0 : Math.round(distanceToRingM(f.boundary, b.latitude, b.longitude))
+      inside = within || distance <= 75
+      if (!inside) flag('Uyari', 'GPS_DISI', `Konum parsel sınırının yaklaşık ${distance} m dışında.`)
+    } else if (b.latitude != null && b.longitude != null) {
       const R = 6371000, rad = Math.PI / 180, dLat = (f.latitude - b.latitude) * rad, dLon = (f.longitude - b.longitude) * rad
       const a = Math.sin(dLat / 2) ** 2 + Math.cos(b.latitude * rad) * Math.cos(f.latitude * rad) * Math.sin(dLon / 2) ** 2
       distance = Math.round(2 * R * Math.asin(Math.sqrt(a)))
@@ -288,22 +317,22 @@ export function prescriptionRoutes(c) {
     ['GET', /^\/products$/, (_, __, q) => ok(db().products.filter((p) => (!q.get('type') || p.type === q.get('type')) && (q.get('includeInactive') === 'true' || p.isActive)).map(productDto).sort((a, b) => a.name.localeCompare(b.name, 'tr')))],
     ['GET', /^\/products\/(\d+)$/, ([id]) => ok(productDto(product(id) || fail('Kayıt bulunamadı.', 404)))],
     ['POST', /^\/products$/, (_, b) => { engOnly(); productValidate(b); const p = applyProduct({ id: nextId() }, b); db().products.push(p); audit('Product', p.id, 'Oluşturuldu', { Name: p.name, Type: p.type }); persist(); return ok(productDto(p), 'Ürün kataloğa eklendi.') }],
-    ['PUT', /^\/products\/(\d+)$/, ([id], b) => { engOnly(); productValidate(b); const p = product(id) || fail('Kayıt bulunamadı.', 404); const old = p.name; applyProduct(p, b); audit('Product', p.id, 'Güncellendi', old !== p.name ? { Name: { eski: old, yeni: p.name } } : { Kayıt: 'düzenlendi' }); persist(); return ok(productDto(p), 'Ürün güncellendi.') }],
+    ['PUT', /^\/products\/(\d+)$/, ([id], b) => { engOnly(); productValidate({ ...b, id: +id }); const p = product(id) || fail('Kayıt bulunamadı.', 404); const old = p.name; applyProduct(p, b); audit('Product', p.id, 'Güncellendi', old !== p.name ? { Name: { eski: old, yeni: p.name } } : { Kayıt: 'düzenlendi' }); persist(); return ok(productDto(p), 'Ürün güncellendi.') }],
     ['DELETE', /^\/products\/(\d+)$/, ([id]) => {
       engOnly(); const p = product(id) || fail('Kayıt bulunamadı.', 404)
       const used = db().prescriptions.some((x) => x.items.some((i) => i.productId === p.id)) || db().stocks.some((s) => s.productId === p.id)
       if (used) { p.isActive = false; audit('Product', p.id, 'Güncellendi', { IsActive: { eski: 'True', yeni: 'False' } }); persist(); return ok(null, 'Ürün reçete/stok kayıtlarında kullanıldığı için silinmedi, pasife alındı.') }
       db().products = db().products.filter((x) => x.id !== p.id); audit('Product', p.id, 'Silindi'); persist(); return ok(null, 'Ürün katalogdan çıkarıldı.')
     }],
-    ['GET', /^\/stocks$/, (_, __, q) => ok(db().stocks.filter((s) => (isEng() || s.userId === me().id) && (!q.get('userId') || s.userId === +q.get('userId'))).map(stockDto)
+    ['GET', /^\/stocks$/, (_, __, q) => ok(db().stocks.filter((s) => canSee(s.userId) && (!q.get('userId') || s.userId === +q.get('userId'))).map(stockDto)
       .sort((a, b) => a.ownerName.localeCompare(b.ownerName, 'tr') || a.productName.localeCompare(b.productName, 'tr') || a.expiryDate.localeCompare(b.expiryDate)))],
     ['POST', /^\/stocks$/, (_, b) => {
       if (!(b.quantity > 0)) fail("Miktar 0'dan büyük olmalıdır."); if (!product(b.productId)) fail('Ürün katalogda bulunamadı.')
       const s = { id: nextId(), userId: isEng() && b.userId ? +b.userId : me().id, productId: +b.productId, batchNo: b.batchNo || null, quantity: +b.quantity, expiryDate: b.expiryDate }
       db().stocks.push(s); audit('StockItem', s.id, 'Oluşturuldu', { ProductId: String(s.productId), Quantity: String(s.quantity) }); persist(); return ok(stockDto(s), 'Stok eklendi.')
     }],
-    ['PUT', /^\/stocks\/(\d+)$/, ([id], b) => { const s = db().stocks.find((x) => x.id === +id && (isEng() || x.userId === me().id)) || fail('Kayıt bulunamadı.', 404); audit('StockItem', s.id, 'Güncellendi', { Quantity: { eski: String(s.quantity), yeni: String(b.quantity) } }); s.quantity = +b.quantity; persist(); return ok(stockDto(s), 'Stok güncellendi.') }],
-    ['DELETE', /^\/stocks\/(\d+)$/, ([id]) => { const s = db().stocks.find((x) => x.id === +id && (isEng() || x.userId === me().id)) || fail('Kayıt bulunamadı.', 404); db().stocks = db().stocks.filter((x) => x !== s); audit('StockItem', s.id, 'Silindi'); persist(); return ok(null, 'Stok kaydı silindi.') }],
+    ['PUT', /^\/stocks\/(\d+)$/, ([id], b) => { const s = db().stocks.find((x) => x.id === +id && canSee(x.userId)) || fail('Kayıt bulunamadı.', 404); audit('StockItem', s.id, 'Güncellendi', { Quantity: { eski: String(s.quantity), yeni: String(b.quantity) } }); s.quantity = +b.quantity; persist(); return ok(stockDto(s), 'Stok güncellendi.') }],
+    ['DELETE', /^\/stocks\/(\d+)$/, ([id]) => { const s = db().stocks.find((x) => x.id === +id && canSee(x.userId)) || fail('Kayıt bulunamadı.', 404); db().stocks = db().stocks.filter((x) => x !== s); audit('StockItem', s.id, 'Silindi'); persist(); return ok(null, 'Stok kaydı silindi.') }],
     ['GET', /^\/templates$/, (_, __, q) => ok(db().templates.filter((t) => !q.get('crop') || t.crop === q.get('crop')).map(templateDto))],
     ['POST', /^\/templates$/, (_, b) => { engOnly(); if (!b.name?.trim() || !b.items?.length) fail('Şablon adı ve en az bir ürün gerekli.'); const t = { ...b, id: nextId() }; db().templates.push(t); audit('PrescriptionTemplate', t.id, 'Oluşturuldu', { Name: t.name }); persist(); return ok(templateDto(t), 'Şablon kaydedildi.') }],
     ['DELETE', /^\/templates\/(\d+)$/, ([id]) => { engOnly(); db().templates = db().templates.filter((t) => t.id !== +id); audit('PrescriptionTemplate', +id, 'Silindi'); persist(); return ok(null, 'Şablon silindi.') }],
@@ -348,6 +377,6 @@ export function prescriptionRoutes(c) {
       return ok({ field: c.fieldDto(f), season: `${new Date(from).toLocaleDateString('tr-TR')} – ${new Date().toLocaleDateString('tr-TR')}`, phi: phi(id), prescriptions: list.map((p) => dto(p)),
         applicationCount: apps.length, flaggedApplicationCount: apps.filter((a) => a.flags.some((x) => x.level !== 'Bilgi')).length, activeIngredientTotals: totals })
     }],
-    { phi },
+    { phi, refreshDerived: () => db().products.forEach(derive) },
   ]
 }

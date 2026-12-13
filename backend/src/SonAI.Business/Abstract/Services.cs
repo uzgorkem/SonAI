@@ -8,13 +8,17 @@ public interface IAuthService
 {
     Task<IDataResult<AuthResultDto>> LoginAsync(LoginDto dto);
     Task<IDataResult<AuthResultDto>> DemoLoginAsync(DemoLoginDto dto);
-    Task<IDataResult<AuthResultDto>> RegisterAsync(RegisterDto dto);
+    Task<IDataResult<AuthResultDto>> RegisterAsync(RegisterDto dto, SonAI.Core.Utilities.Storage.UploadedFile? diploma);
+    /// <summary>Diploma dosyası: yalnızca sahibi görebilir.</summary>
+    Task<IDataResult<(Stream Content, string FileName, string ContentType)>> GetDiplomaAsync(int userId);
     Task<IDataResult<List<UserDto>>> GetDemoUsersAsync();
 }
 
 public interface IUserService
 {
     Task<IDataResult<UserDto>> GetMeAsync();
+    /// <summary>Arayüz dilini kaydeder (tr, en, de).</summary>
+    Task<IResult> SetLanguageAsync(string language);
     Task<IDataResult<List<FarmerSummaryDto>>> GetFarmersAsync();
 }
 
@@ -33,6 +37,8 @@ public interface IFieldActivityService
     Task<IDataResult<List<ActivityDto>>> GetByFieldAsync(int fieldId);
     Task<IDataResult<ActivityDto>> AddAsync(int fieldId, ActivityCreateDto dto);
     Task<IResult> DeleteAsync(int id);
+    Task<IDataResult<ActivityDto>> UpdateAsync(int id, ActivityCreateDto dto);
+    Task<IDataResult<ActivityDto>> ReviewAsync(int id, ActivityReviewDto dto);
 }
 
 public interface IAlertService
@@ -122,4 +128,93 @@ public interface ITemplateService
 public interface IAuditService
 {
     Task<IDataResult<List<AuditLogDto>>> GetListAsync(string? entity, int? entityId, int take);
+}
+
+public interface IActiveIngredientService
+{
+    Task<IDataResult<List<ActiveIngredientDto>>> GetListAsync();
+    Task<IDataResult<ActiveIngredientDto>> AddAsync(ActiveIngredientUpsertDto dto);
+    Task<IDataResult<ActiveIngredientDto>> UpdateAsync(int id, ActiveIngredientUpsertDto dto);
+    Task<IResult> DeleteAsync(int id);
+}
+
+public interface IFieldCropService
+{
+    Task<IDataResult<List<FieldCropDto>>> GetListAsync(int? fieldId);
+    Task<IDataResult<FieldCropDto>> AddAsync(FieldCropUpsertDto dto);
+    Task<IDataResult<FieldCropDto>> UpdateAsync(int id, FieldCropUpsertDto dto);
+    Task<IResult> DeleteAsync(int id);
+}
+
+/// <summary>Çiftçi ↔ mühendis canlı mesajlaşma. Mesajlar kalıcıdır; anlık iletim IChatNotifier ile yapılır.</summary>
+public interface IChatService
+{
+    Task<IDataResult<List<ChatContactDto>>> GetContactsAsync();
+    Task<IDataResult<List<ConversationDto>>> GetConversationsAsync();
+    Task<IDataResult<ConversationDto>> GetConversationAsync(int id);
+    Task<IDataResult<ConversationDto>> OpenAsync(int otherUserId);
+    Task<IDataResult<List<ChatMessageDto>>> GetMessagesAsync(int conversationId, int? beforeId, int take);
+    Task<IDataResult<ChatMessageDto>> SendAsync(int conversationId, ChatMessageSendDto dto);
+    Task<IDataResult<ChatReadDto>> MarkReadAsync(int conversationId);
+    Task<IDataResult<int>> GetUnreadCountAsync();
+    Task<IDataResult<ChatShareablesDto>> GetShareablesAsync(int conversationId);
+    /// <summary>Konuşmanın karşı tarafı; kullanıcı katılımcı değilse null.</summary>
+    Task<int?> GetOtherParticipantAsync(int conversationId, int userId);
+}
+
+/// <summary>Anlık bildirim kanalı. İş katmanı SignalR'ı bilmez; WebAPI katmanı uygular.</summary>
+public interface IChatNotifier
+{
+    Task MessageCreatedAsync(IEnumerable<int> userIds, ChatMessageDto message);
+    Task MessagesReadAsync(int userId, ChatReadDto read);
+    /// <summary>Genel olay (ör. "follow": takip isteği/onayı).</summary>
+    Task NotifyAsync(int userId, string eventName, object payload);
+}
+
+/// <summary>Mühendisin hangi çiftçilerin verisini görebileceği. Tüm yöneticiler bu kapsamı kullanır.</summary>
+public interface IFarmerAccessService
+{
+    /// <summary>Mühendis için onaylı bağlantısı olan çiftçiler; çiftçi için boş.</summary>
+    IQueryable<int> LinkedFarmerIds();
+    /// <summary>Kendisi ya da onaylı bağlantılı çiftçisi mi?</summary>
+    Task<bool> CanSeeAsync(int ownerId);
+}
+
+/// <summary>Takip sistemi: çiftçi mühendisi takip etmek ister, mühendis onaylar/reddeder.</summary>
+public interface IFollowService
+{
+    Task<IDataResult<List<EngineerCardDto>>> GetEngineersAsync();
+    Task<IDataResult<List<FollowDto>>> GetMineAsync(FollowStatus? status);
+    Task<IDataResult<FollowDto>> RequestAsync(FollowRequestDto dto);
+    Task<IDataResult<FollowDto>> ApproveAsync(int id);
+    Task<IDataResult<FollowDto>> RejectAsync(int id);
+    /// <summary>Çiftçi takibi bırakır / isteği geri çeker; mühendis bağlantıyı kaldırır.</summary>
+    Task<IResult> RemoveAsync(int id);
+    Task<IDataResult<int>> GetPendingCountAsync();
+}
+
+/// <summary>Kategorili forum. Kategoriler: yönetici. Konu ve yanıt: çiftçi ve mühendis. Moderasyon: yönetici.</summary>
+public interface IForumService
+{
+    Task<IDataResult<List<ForumCategoryDto>>> GetCategoriesAsync();
+    Task<IDataResult<ForumCategoryDto>> AddCategoryAsync(ForumCategoryUpsertDto dto);
+    Task<IDataResult<ForumCategoryDto>> UpdateCategoryAsync(int id, ForumCategoryUpsertDto dto);
+    Task<IResult> DeleteCategoryAsync(int id);
+    Task<IDataResult<ForumTopicPageDto>> GetTopicsAsync(int? categoryId, string? q, bool mine, int page);
+    Task<IDataResult<ForumTopicDto>> GetTopicAsync(int id);
+    Task<IDataResult<ForumTopicDto>> CreateTopicAsync(ForumTopicCreateDto dto);
+    Task<IDataResult<ForumTopicDto>> UpdateTopicAsync(int id, ForumTopicUpdateDto dto);
+    Task<IResult> DeleteTopicAsync(int id);
+    Task<IDataResult<ForumTopicDto>> ModerateTopicAsync(int id, ForumModerateDto dto);
+    Task<IDataResult<ForumTopicDto>> ReplyAsync(int topicId, ForumReplyUpsertDto dto);
+    Task<IDataResult<ForumTopicDto>> UpdateReplyAsync(int replyId, ForumReplyUpsertDto dto);
+    Task<IDataResult<ForumTopicDto>> DeleteReplyAsync(int replyId);
+    Task<IDataResult<ForumTopicDto>> SetReplyHiddenAsync(int replyId, bool hidden);
+    Task<IDataResult<ForumTopicDto>> ToggleAcceptAsync(int replyId);
+}
+
+public interface IAdminService
+{
+    Task<IDataResult<AdminStatsDto>> GetStatsAsync();
+    Task<IDataResult<List<AdminUserDto>>> GetUsersAsync(string? q);
 }

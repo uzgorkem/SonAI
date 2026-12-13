@@ -29,7 +29,6 @@ public class JwtTokenHelper(TokenOptions options) : ITokenHelper
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.FullName),
-            new Claim(ClaimTypes.Email, user.Email),
             new Claim(ClaimTypes.Role, user.Role.ToString())
         };
         var jwt = new JwtSecurityToken(options.Issuer, options.Audience, claims, DateTime.UtcNow, expires,

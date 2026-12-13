@@ -1,0 +1,46 @@
+# Render Blueprint: SonAI (API + web + PostgreSQL)
+# Render panelinde: New > Blueprint > bu depoyu seçin. Ayrıntılar: docs/RENDER.md
+# Veritabanı bu dosyada kurulmaz (Render hesap başına tek ücretsiz PostgreSQL). DATABASE_URL'i panelden girin.
+# Veritabanı başka bir uygulamayla paylaşılıyorsa DB_SCHEMA=sonai ile SonAI tabloları ayrı şemada tutulur.
+
+services:
+  # .NET 8 API (Docker)
+  - type: web
+    name: sonai-api
+    runtime: docker
+    plan: free            # Ücretsiz plan 15 dk boşta kalınca uyur; ilk istek ~1 dk sürebilir.
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL           # Kurulumda Render sorar: postgresql://kullanici:sifre@host/veritabani
+        sync: false
+      - key: DB_SCHEMA
+        value: sonai
+      - key: TokenOptions__SecurityKey
+        generateValue: true
+      - key: Demo__Enabled          # Tek tıkla demo girişleri açık (tanıtım). Gerçek kullanıma geçerken "false" yapın.
+        value: "true"
+      - key: Demo__Seed
+        value: "true"
+      - key: CORS_ORIGINS           # Web sitesinin adresi. Render farklı bir ad verirse burayı güncelleyin.
+        value: https://sonai-web.onrender.com
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+
+  # React web (statik site)
+  - type: web
+    name: sonai-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL           # API adresi. Render farklı bir ad verirse burayı güncelleyip yeniden derleyin.
+        value: https://sonai-api.onrender.com
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
