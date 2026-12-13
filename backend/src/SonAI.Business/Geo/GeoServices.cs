@@ -97,17 +97,27 @@ public class GeoManager(IGeoPlaceDal places, IGeocoder geocoder, GeoOptions opti
         else return new SuccessDataResult<GeoPointDto>(best with { Exact = false });
         if (neighbourhood == null) return new SuccessDataResult<GeoPointDto>(best);
 
-        var np = await Find($"{cityCode}|{district}|{neighbourhood}", $"{SearchName(neighbourhood)}, {district}, {city.Name}, Türkiye");
-        if (np is { } n && Km(n, (best.Latitude, best.Longitude)) < 60)
-            return new SuccessDataResult<GeoPointDto>(new GeoPointDto(n.Lat, n.Lng, 15, "mahalle", true));
+        // Nominatim "X Mahallesi" yazımını çoğu zaman bulamaz, "X" ile bulur: önce eksiz, sonra tam adla dene.
+        foreach (var name in SearchNames(neighbourhood))
+        {
+            var np = await Find($"{cityCode}|{district}|{name}", $"{name}, {district}, {city.Name}, Türkiye");
+            if (np is { } n && Km(n, (best.Latitude, best.Longitude)) < 60)
+                return new SuccessDataResult<GeoPointDto>(new GeoPointDto(n.Lat, n.Lng, 15, "mahalle", true));
+        }
         return new SuccessDataResult<GeoPointDto>(best with { Exact = false });
     }
 
-    /// <summary>"Merkez Mahallesi (Cihangazi Köyü)" → "Cihangazi"; "Avşar Mahallesi" → "Avşar Mahallesi".</summary>
-    private static string SearchName(string n)
+    /// <summary>
+    /// Aranacak ad adayları: "Merkez Mahallesi (Cihangazi Köyü)" → ["Cihangazi"];
+    /// "Avşar Mahallesi" → ["Avşar", "Avşar Mahallesi"]; "Yassıhüyük Köyü" → ["Yassıhüyük"].
+    /// </summary>
+    internal static IEnumerable<string> SearchNames(string n)
     {
         var m = Regex.Match(n, @"\(([^)]+?)\s+(Köyü|Beldesi)\)");
-        return m.Success ? m.Groups[1].Value : Regex.Replace(n, @"\s+Köyü$", "");
+        if (m.Success) { yield return m.Groups[1].Value.Trim(); yield break; }
+        var bare = Regex.Replace(n, @"\s+(Mahallesi|Mah\.|Köyü|Beldesi)$", "", RegexOptions.IgnoreCase).Trim();
+        if (bare.Length > 0) yield return bare;
+        if (!string.Equals(bare, n.Trim(), StringComparison.Ordinal)) yield return n.Trim();
     }
 
     private async Task<(double Lat, double Lng)?> Find(string key, string query)
