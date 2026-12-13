@@ -13,22 +13,27 @@ const KEY = 'sonai.lang'
 const DICTS = { en, de }
 const pick = (c) => (LANGS.some((l) => l.code === c) ? c : 'tr')
 
-let lang = pick(typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null)
-const listeners = new Set()
-if (typeof document !== 'undefined') document.documentElement.lang = lang
+// Durum globalThis üzerinde tutulur: geliştirme sunucusunda (özellikle Windows'ta) bu modül JSX çalışma zamanından
+// farklı bir yolla yüklenip iki kopya oluşabiliyor; tek ortak durum, dil değişince tüm arayüzün çevrilmesini sağlar.
+const S = (globalThis.__sonaiI18n ??= {
+  lang: pick(typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null),
+  listeners: new Set(),
+  cache: new Map(),
+})
+if (typeof document !== 'undefined') document.documentElement.lang = S.lang
 
-export const getLang = () => lang
+export const getLang = () => S.lang
 /** Tarih/sayı biçimleri için yerel ayar. */
-export const LOC = () => LANGS.find((l) => l.code === lang).locale
-export const onLangChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn) }
+export const LOC = () => LANGS.find((l) => l.code === S.lang).locale
+export const onLangChange = (fn) => { S.listeners.add(fn); return () => S.listeners.delete(fn) }
 export function setLang(code) {
   code = pick(code)
-  if (code === lang) return
-  lang = code
+  if (code === S.lang) return
+  S.lang = code
   try { localStorage.setItem(KEY, code) } catch { /* yok */ }
   document.documentElement.lang = code
-  cache.clear()
-  listeners.forEach((fn) => fn(code))
+  S.cache.clear()
+  S.listeners.forEach((fn) => fn(code))
 }
 
 // Kalıplar: "{0} okunmamış mesaj" → /^(.+?) okunmamış mesaj$/
@@ -48,29 +53,28 @@ function compiled(code) {
   return (patterns[code] = list)
 }
 
-const cache = new Map()
 /** Türkçe metni seçili dile çevirir; bulunamazsa olduğu gibi döner. Baştaki/sondaki boşluk korunur. */
 export function t(s, vars) {
   if (typeof s !== 'string') return s
   let out = s
-  if (lang !== 'tr' && /\p{L}/u.test(s)) {
-    const hit = cache.get(s)
+  if (S.lang !== 'tr' && /\p{L}/u.test(s)) {
+    const hit = S.cache.get(s)
     if (hit !== undefined) out = hit
     else {
       const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s)
       const core = m[2].replace(/\s+/g, ' ')
-      const d = DICTS[lang]
+      const d = DICTS[S.lang]
       let r = d[core]
       if (r === undefined) {
-        for (const p of compiled(lang)) {
+        for (const p of compiled(S.lang)) {
           const mm = p.re.exec(core)
           if (mm && p.short && mm.slice(1).some((x) => (x.match(/\p{L}+/gu) || []).length > 1 && t(x) === x)) continue
           if (mm) { r = p.v.replace(/\{(\d)\}/g, (_, n) => t(mm[p.order.indexOf(+n) + 1] ?? '')); break }
         }
       }
       out = r === undefined ? s : m[1] + r + m[3]
-      if (cache.size > 8000) cache.clear()
-      cache.set(s, out)
+      if (S.cache.size > 8000) S.cache.clear()
+      S.cache.set(s, out)
     }
   }
   return vars ? out.replace(/\{(\w+)\}/g, (a, k) => (k in vars ? vars[k] : a)) : out
@@ -79,7 +83,7 @@ export function t(s, vars) {
 const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'label', 'sub', 'hint', 'linkLabel', 'name']
 /** JSX çalışma zamanı kancası: metin çocukları ve metin öznitelikleri çevrilir. */
 export function txProps(type, props) {
-  if (lang === 'tr' || !props || props['data-notr']) return props
+  if (S.lang === 'tr' || !props || props['data-notr']) return props
   let out = props
   const set = (k, v) => { if (out === props) out = { ...props }; out[k] = v }
   const c = props.children
