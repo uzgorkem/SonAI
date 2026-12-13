@@ -11,6 +11,8 @@ export default defineConfig({
   // VITE_DEMO=1 ile backend'siz, tek HTML dosyalık önizleme derlenir (npm run build:demo).
   // Çok dil: JSX çalışma zamanı src/i18n üzerinden geçer (metinler seçili dile çevrilir).
   plugins: [react({ jsxImportSource: '@sonai/i18n' }), tailwindcss(), ...(process.env.VITE_DEMO === '1' ? [viteSingleFile()] : [])],
+  // JSX çalışma zamanı ön-derlenmesin: yoksa Vite içine core.js'in bir kopyasını gömer ve sözlük/kod değişiklikleri görünmez.
+  optimizeDeps: { exclude: ['@sonai/i18n/jsx-runtime', '@sonai/i18n/jsx-dev-runtime'] },
   resolve: {
     alias: {
       '@sonai/i18n/jsx-runtime': fileURLToPath(new URL('./src/i18n/jsx-runtime.js', import.meta.url)),
