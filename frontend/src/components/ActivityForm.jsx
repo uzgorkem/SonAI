@@ -37,7 +37,7 @@ export default function ActivityForm({ fields, fieldId: presetField, initial, on
   const matches = useMemo(() => {
     const s = (q || a.product).trim().toLocaleLowerCase('tr')
     const list = catalog.data ?? []
-    return (s ? list.filter((p) => p.name.toLocaleLowerCase('tr').includes(s)) : list).slice(0, 6)
+    return (s ? list.filter((p) => p.name.toLocaleLowerCase("tr").includes(s)) : list).slice(0, 12)
   }, [catalog.data, q, a.product])
 
   const qty = a.quantity.trim() ? Number(a.quantity.replace(',', '.')) : null
