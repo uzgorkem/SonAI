@@ -28,7 +28,7 @@ export default function FieldForm({ initial, onSubmit, saving, center }) {
     const [lat, lng] = centroid(ring)
     onSubmit({
       name: f.name, village: f.village || null, city: f.city || null, district: f.district || null, irrigationType: f.irrigationType, note: f.note || null,
-      crop: isNew ? f.crop : null, plantingDate: isNew ? f.plantingDate || null : null,
+      crop: isNew ? (f.crop || '').trim() : null, plantingDate: isNew ? f.plantingDate || null : null,
       boundary: ring, areaDecare: +(m2 / 1000).toFixed(2), latitude: lat, longitude: lng,
     })
   }
@@ -47,8 +47,18 @@ export default function FieldForm({ initial, onSubmit, saving, center }) {
           <p className="font-semibold tabular-nums">{fmtNum(m2 / 1000, 2)} dönüm · {fmtNum(m2, 0)} m²</p>
         </div>
         {isNew && (
-          <div className="grid grid-cols-2 gap-3">
-            <Select label="Ekili ürün" value={f.crop} onChange={set('crop')}>{CROPS.map((c) => <option key={c}>{c}</option>)}</Select>
+          <div className="space-y-3">
+            <div>
+              <Input label="Ekili ürün" required maxLength={60} list="field-crop-names" value={f.crop} onChange={set('crop')} placeholder="Listeden seçin ya da kendiniz yazın" />
+              <datalist id="field-crop-names">{CROPS.map((c) => <option key={c} value={c} />)}</datalist>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {CROPS.map((c) => (
+                  <button key={c} type="button" onClick={() => setF((o) => ({ ...o, crop: c }))}
+                    className={`rounded-full border px-3 py-1.5 text-sm ${f.crop === c ? 'border-forest-800 bg-forest-800 text-white' : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50'}`}>{c}</button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-xs text-zinc-500">Ürününüz listede yoksa kutuya adını yazmanız yeterli.</p>
+            </div>
             <Input label="Ekim tarihi" type="date" value={f.plantingDate ?? ''} onChange={set('plantingDate')} />
           </div>
         )}
