@@ -22,14 +22,14 @@ const FARMER_NAV = [
 ]
 const ENGINEER_NAV = [
   { to: '/', label: 'Özet', icon: LayoutGrid, end: true },
-  { to: '/receteler', label: 'Reçeteler', icon: ClipboardList },
   { to: '/mesajlar', label: 'Mesajlar', icon: MessageCircle, badge: true },
+  { to: '/ciftcilerim', label: 'Çiftçilerim', icon: UserCheck, follow: true },
   { to: '/harita', label: 'Harita', icon: Map },
-  { to: '/ciftcilerim', label: 'Çiftçilerim', icon: UserCheck, mobile: false, follow: true },
-  { to: '/ai', label: 'Teşhisler', icon: Bot },
+  { to: '/receteler', label: 'Reçeteler', icon: ClipboardList },
+  { to: '/ai', label: 'Teşhisler', icon: Bot, mobile: false },
   { to: '/uyarilar', label: 'Uyarılar', icon: Megaphone, mobile: false },
-  { to: '/katalog', label: 'Kütüphane', icon: Package, mobile: false },
   { to: '/depo', label: 'Depolar', icon: Warehouse, mobile: false },
+  { to: '/katalog', label: 'Kütüphane', icon: Package, mobile: false },
   { to: '/topluluk', label: 'Topluluk', icon: Users, mobile: false },
   { to: '/denetim', label: 'Değişiklik geçmişi', icon: History, mobile: false },
 ]
@@ -119,7 +119,7 @@ function Shell() {
         {nav.filter((n) => n.mobile !== false).map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end}
             className={({ isActive }) => cx('flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium', isActive ? 'text-forest-800' : 'text-zinc-500')}>
-            <span className="relative"><n.icon className="size-[22px]" />{n.badge && <Count n={unread} className="absolute -right-3 -top-1.5" />}</span>{n.label}
+            <span className="relative"><n.icon className="size-[22px]" />{n.badge && <Count n={unread} className="absolute -right-3 -top-1.5" />}{n.follow && <Count n={followPending} className="absolute -right-3 -top-1.5" />}</span>{n.label}
           </NavLink>
         ))}
       </nav>

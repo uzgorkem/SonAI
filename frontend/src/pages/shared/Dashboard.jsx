@@ -113,15 +113,15 @@ const FARMER_MODULES = [
   { to: '/rehber', icon: BookOpen, label: 'Rehber' },
 ]
 const ENGINEER_MODULES = [
-  { to: '/receteler', icon: ClipboardList, label: 'Reçeteler' },
   { to: '/mesajlar', icon: MessageCircle, label: 'Mesajlar' },
   { to: '/ciftcilerim', icon: UserCheck, label: 'Çiftçilerim' },
   { to: '/harita', icon: Map, label: 'Harita' },
+  { to: '/receteler', icon: ClipboardList, label: 'Reçeteler' },
   { to: '/ai', icon: Bot, label: 'Teşhisler' },
   { to: '/uyarilar', icon: Megaphone, label: 'Uyarı yayınla' },
+  { to: '/depo', icon: Warehouse, label: 'Depolar' },
   { to: '/katalog', icon: Package, label: 'Kütüphane' },
   { to: '/mahsuller', icon: Wheat, label: 'Mahsuller' },
-  { to: '/depo', icon: Warehouse, label: 'Depolar' },
   { to: '/topluluk', icon: Users, label: 'Topluluk' },
   { to: '/rehber', icon: BookOpen, label: 'Rehber' },
   { to: '/denetim', icon: History, label: 'Geçmiş' },
