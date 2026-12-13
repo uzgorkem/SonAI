@@ -128,8 +128,8 @@ const ENGINEER_MODULES = [
 ]
 
 /**
- * Çiftçi özeti, önem sırasıyla: 1) acil uyarılar 2) hava durumu ve grafik 3) bugünün işleri
- * 4) okunmamış mühendis mesajları 5) özet sayılar 6) modüller (altta).
+ * Çiftçi özeti, önem sırasıyla: 1) acil uyarılar 2) hava durumu ve grafik 3) okunmamış mühendis mesajları
+ * 4) özet sayılar 5) modüller 6) bugünün işleri (en altta).
  */
 function FarmerDashboard({ d }) {
   const { unread, followPending } = useChat()
@@ -146,7 +146,6 @@ function FarmerDashboard({ d }) {
           <Plus className="size-5 text-forest-700" /><span><span className="font-medium">İlk arazinizi ekleyin</span><span className="block text-xs text-zinc-500">Arazinin bulunduğu yerin hava durumu ve uyarıları burada görünür.</span></span>
         </Link>
       ) : <WeatherSection fields={fields.data} weather={wx.map} loading={!fields.data || wx.loading} title="Hava durumu" />}
-      {fields.data && !wx.loading && <TodayTasks fields={fields.data} weather={wx.map} rx={rx.data ?? []} />}
       {unread > 0 && <div className="mb-6"><ConversationsPanel title={`Mühendisten okunmamış mesaj (${unread})`} onlyUnread /></div>}
 
       <SectionTitle>Özet</SectionTitle>
@@ -161,6 +160,7 @@ function FarmerDashboard({ d }) {
         <Panel title="Ürün dağılımı (dekar)"><Bars data={d.decareByCrop} unit="da" /></Panel>
       </div>
       <ModuleRow items={FARMER_MODULES} badges={{ '/mesajlar': unread, '/muhendisler': followPending }} />
+      {fields.data && !wx.loading && <div className="mt-6"><TodayTasks fields={fields.data} weather={wx.map} rx={rx.data ?? []} /></div>}
     </>
   )
 }
