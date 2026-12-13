@@ -17,6 +17,8 @@ public interface IAuthService
 public interface IUserService
 {
     Task<IDataResult<UserDto>> GetMeAsync();
+    /// <summary>Arayüz dilini kaydeder (tr, en, de).</summary>
+    Task<IResult> SetLanguageAsync(string language);
     Task<IDataResult<List<FarmerSummaryDto>>> GetFarmersAsync();
 }
 

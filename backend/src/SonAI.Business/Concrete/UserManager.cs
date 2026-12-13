@@ -18,6 +18,18 @@ public class UserManager(IUserDal userDal, ICurrentUser current, IFarmerAccessSe
         return u == null ? new ErrorDataResult<UserDto>(Messages.NotFound) : new SuccessDataResult<UserDto>(u.ToDto(includePrivate: true));
     }
 
+    private static readonly string[] Languages = ["tr", "en", "de"];
+    public async Task<IResult> SetLanguageAsync(string language)
+    {
+        var code = language?.Trim().ToLowerInvariant();
+        if (code == null || !Languages.Contains(code)) return new ErrorResult("Desteklenmeyen dil.");
+        var u = await userDal.GetAsync(x => x.Id == current.Id);
+        if (u == null) return new ErrorResult(Messages.NotFound);
+        u.Language = code;
+        await userDal.UpdateAsync(u);
+        return new SuccessResult("Dil kaydedildi.");
+    }
+
     public async Task<IDataResult<List<FarmerSummaryDto>>> GetFarmersAsync()
     {
         var linked = access.LinkedFarmerIds();

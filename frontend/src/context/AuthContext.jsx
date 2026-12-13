@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { authApi } from '../api/services'
+import { authApi, usersApi } from '../api/services'
+import { getLang, setLang } from '../i18n/core'
 import { tokenStore } from '../api/client'
 
 const AuthContext = createContext(null)
@@ -17,6 +18,11 @@ export function AuthProvider({ children }) {
     tokenStore.set(res.token)
     try { localStorage.setItem(USER_KEY, JSON.stringify(res.user)) } catch { /* yok */ }
     setUser(res.user)
+    // Dil: bu cihazda seçilmişse hesaba kaydedilir, seçilmemişse hesabın dili uygulanır.
+    let chosen = null
+    try { chosen = localStorage.getItem('sonai.lang') } catch { /* yok */ }
+    if (chosen) { if (chosen !== res.user.language) usersApi.setLanguage(chosen).catch(() => {}) }
+    else if (res.user.language && res.user.language !== getLang()) setLang(res.user.language)
     return res.user
   }
 

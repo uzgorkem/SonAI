@@ -3,6 +3,7 @@ import { BadgeCheck, Clock, GraduationCap, MessageCircle, Search, UserPlus, X } 
 import { followsApi } from '../../api/services'
 import { useChat } from '../../context/ChatContext'
 import { Badge, Button, Card, Empty, ErrorBox, PageTitle, Sheet, Spinner, Textarea, useLoad, useToast } from '../../components/ui'
+import { LOC } from '../../i18n/core'
 
 const STATUS = {
   Onaylandi: { label: 'Takip ediliyor', cls: 'bg-forest-50 text-forest-800', icon: BadgeCheck },
@@ -28,8 +29,8 @@ export default function Engineers() {
     setBusy(e.userId)
     try { const r = await followsApi.remove(e.followId); toast(r.message); list.reload() } catch (x) { toast(x.message, 'error') } finally { setBusy(null) }
   }
-  const s = q.trim().toLocaleLowerCase('tr-TR')
-  const items = (list.data ?? []).filter((e) => !s || `${e.name} ${e.companyName ?? ''} ${e.district ?? ''}`.toLocaleLowerCase('tr-TR').includes(s))
+  const s = q.trim().toLocaleLowerCase(LOC())
+  const items = (list.data ?? []).filter((e) => !s || `${e.name} ${e.companyName ?? ''} ${e.district ?? ''}`.toLocaleLowerCase(LOC()).includes(s))
 
   return (
     <div>

@@ -5,6 +5,7 @@ import { cx } from './ui'
 import { DEMO } from '../api/client'
 import { resetDemo } from '../api/mock'
 import { ChatProvider, useChat } from '../context/ChatContext'
+import LangSwitch from './LangSwitch'
 
 // mobile: false olanlar telefonda alt menüde değil, özet ekranındaki modüllerde ve yan menüde yer alır.
 const FARMER_NAV = [
@@ -80,6 +81,7 @@ function Shell() {
           ))}
         </nav>
         <div className="mt-auto border-t border-zinc-200 pt-3">
+          <LangSwitch className="mb-2 px-2" />
           <NavLink to="/profil" className="block rounded-lg px-2 py-1 hover:bg-zinc-50">
             <p className="truncate text-sm font-medium">{user.fullName}</p>
             <p className="truncate text-xs text-zinc-500">{roleLabel}</p>
@@ -98,6 +100,7 @@ function Shell() {
         <Logo />
         <NavLink to="/profil" className="ml-1 truncate text-xs text-zinc-500">{roleLabel}</NavLink>
         <div className="ml-auto flex items-center">
+          <LangSwitch compact />
           {!isAdmin && <NavLink to="/rehber" className="grid size-10 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100" aria-label="Hastalık rehberi"><BookOpen className="size-5" /></NavLink>}
           {!isAdmin && <button onClick={doSwitch} className="grid size-10 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100" aria-label="Rolü değiştir" title="Rolü değiştir"><Repeat className="size-5" /></button>}
           <button onClick={logout} className="grid size-10 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100" aria-label="Çıkış"><LogOut className="size-5" /></button>

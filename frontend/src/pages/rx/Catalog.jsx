@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { CROPS, FERT_FORMS, FERT_ORIGINS, INGREDIENT_UNITS, PRODUCT_TYPE, PRODUCT_UNITS, fmtNum } from '../../constants'
 import { Button, Card, Empty, Input, PageTitle, Select, Sheet, Spinner, Tabs, Textarea, cx, useLoad, useToast } from '../../components/ui'
 import { DemoDataNote } from '../../components/RxBits'
+import { LOC } from '../../i18n/core'
 
 const CATEGORIES = { Ilac: ['İnsektisit', 'Fungisit', 'Herbisit', 'Akarisit', 'Fungisit / Bakterisit'], Gubre: ['Azotlu', 'Fosforlu', 'Potaslı', 'Kompoze', 'Organik', 'Yaprak gübresi'], Tohum: ['Sertifikalı', 'Hibrit', 'Hibrit fide', 'Yerel'] }
 const blank = (type) => ({ name: '', type, category: '', manufacturer: '', unit: type === 'Ilac' ? 'ml' : 'kg', isActive: true, nitrogenPercent: '', phosphorusPercent: '', potassiumPercent: '', crop: '', variety: '', registrations: [],
@@ -161,7 +162,7 @@ export default function Catalog() {
       )}
       </>}
       <div className="mt-3"><DemoDataNote /></div>
-      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Ürünü düzenle' : `Yeni ${PRODUCT_TYPE[editing?.type] ?? ''}`.toLocaleLowerCase('tr-TR').replace(/^y/, 'Y')}>
+      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Ürünü düzenle' : `Yeni ${PRODUCT_TYPE[editing?.type] ?? ''}`.toLocaleLowerCase(LOC()).replace(/^y/, 'Y')}>
         {editing && <ProductForm key={editing.id ?? editing.type} initial={editing} library={library.data ?? []} onSaved={() => { setEditing(null); list.reload() }} />}
       </Sheet>
     </div>

@@ -128,7 +128,7 @@ const postDto = (p) => ({
   replies: [...p.replies].sort((a, b) => (b.isEngineerApproved - a.isEngineerApproved) || a.createdAt.localeCompare(b.createdAt))
     .map((r) => ({ ...r, authorName: user(r.userId)?.fullName, authorRole: user(r.userId)?.role })),
 })
-const auth = (u) => { db.me = u.id; persist(); const { password: _p, nationalId, ...rest } = u; return ok({ token: `demo-${u.id}`, expiresAt: h(12), user: { ...rest, nationalIdMasked: nationalId ? `${nationalId.slice(0, 3)}******${nationalId.slice(-2)}` : null, hasDiploma: !!u.diploma } }) }
+const auth = (u) => { db.me = u.id; persist(); const { password: _p, nationalId, ...rest } = u; return ok({ token: `demo-${u.id}`, expiresAt: h(12), user: { ...rest, nationalIdMasked: nationalId ? `${nationalId.slice(0, 3)}******${nationalId.slice(-2)}` : null, hasDiploma: !!u.diploma, language: u.language ?? 'tr' } }) }
 
 // --- Hava durumu (demo): koordinata göre tutarlı örnek veri + backend ile aynı uyarı kuralları ---
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) }
@@ -159,7 +159,7 @@ function weather(lat, lon) {
     ? { type: 'spray', level: 'ok', title: 'İlaçlamaya uygun saatler var', message: `Önümüzdeki 24 saatte ${good.length} saat uygun (ilk: ${new Date(good[0].time).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}). Rüzgar 15 km/s altında.` }
     : { type: 'spray', level: 'warning', title: 'İlaçlamaya uygun değil', message: 'Önümüzdeki 24 saatte rüzgar, yağış veya sıcaklık ilaçlama için uygun değil (rüzgar sınırı 15 km/s, sıcaklık 5-28°C).' })
   const rain = forecast.filter((x) => x.precipitation >= 10)
-  if (rain.length) warnings.push({ type: 'rain', level: 'warning', title: 'Yoğun yağış', message: `${rain.length} gün 10 mm üzeri yağış bekleniyor. Gübre ve ilaç uygulamasını erteleyin.` })
+  if (rain.length) warnings.push({ type: 'rain', level: 'warning', title: 'Yoğun yağış', message: `${rain.length} gün 10 mm üzeri yağış bekleniyor (en çok ${Math.max(...rain.map((x) => x.precipitation)).toFixed(1).replace('.0', '')} mm). Gübre ve ilaç uygulamasını erteleyin.` })
   return { latitude: lat, longitude: lon, source: 'Demo önizleme (örnek veri)', isDemoData: true, fetchedAt: new Date().toISOString(), past: days.filter((x) => !x.isForecast), forecast, nextHours, warnings }
 }
 
@@ -183,6 +183,7 @@ function analyze(crop, symptoms) {
 const routes = [
   ['GET', /^\/auth\/demo-users$/, () => ok(db.users.filter((u) => u.email?.endsWith('@sonai.app')).sort((a, b) => a.role.localeCompare(b.role) * -1 || a.id - b.id).map(({ password: _p, nationalId: _n, ...u }) => u))],
   ['POST', /^\/auth\/demo-login$/, (_, b) => auth((b.userId ? db.users.find((u) => u.id === b.userId && u.role === b.role) : db.users.find((u) => u.role === b.role)) || fail('Kayıt bulunamadı.', 404))],
+  ['PUT', /^\/users\/me\/language$/, (_, b) => { if (!['tr', 'en', 'de'].includes(b.language)) fail('Desteklenmeyen dil.'); user(db.me).language = b.language; persist(); return ok(null, 'Dil kaydedildi.') }],
   ['GET', /^\/users\/farmers$/, () => ok(db.users.filter((u) => u.role === 'Farmer' && canSee(u.id)).map((u) => {
     const fs = db.fields.filter((f) => f.userId === u.id)
     return { ...u, fieldCount: fs.length, totalDecare: fs.reduce((a, f) => a + f.areaDecare, 0), crops: [...new Set(fs.map((f) => f.crop))] }

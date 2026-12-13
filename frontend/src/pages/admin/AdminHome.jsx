@@ -3,6 +3,7 @@ import { ChevronRight, FolderTree, MessagesSquare, Users } from 'lucide-react'
 import { adminApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
 import { ErrorBox, SectionTitle, Spinner, useLoad } from '../../components/ui'
+import { LOC } from '../../i18n/core'
 
 const Stat = ({ label, value, to }) => {
   const body = <><p className="text-xs text-zinc-500">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p></>
@@ -16,7 +17,7 @@ export default function AdminHome() {
   return (
     <div>
       <div className="mb-5">
-        <p className="text-sm text-zinc-500">{new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <p className="text-sm text-zinc-500">{new Date().toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         <h1 className="text-xl font-semibold tracking-tight md:text-2xl">Merhaba, {user.fullName}</h1>
       </div>
       <SectionTitle>Yönetim</SectionTitle>

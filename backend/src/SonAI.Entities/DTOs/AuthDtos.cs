@@ -10,7 +10,8 @@ public record DemoLoginDto(UserRole Role, int? UserId) : IDto;
 public record RegisterDto(UserRole Role, string FirstName, string LastName, string Phone, string Password, string? Email,
     string? CompanyName, string? NationalId, string? District, string? Village) : IDto;
 public record UserDto(int Id, string FullName, string? Email, UserRole Role, string? Phone, string? Village, string? District, string City,
-    string FirstName, string LastName, string? CompanyName, string? NationalIdMasked, bool HasDiploma) : IDto;
+    string FirstName, string LastName, string? CompanyName, string? NationalIdMasked, bool HasDiploma, string Language = "tr") : IDto;
+public record LanguageDto(string Language) : IDto;
 public record AuthResultDto(string Token, DateTime ExpiresAt, UserDto User) : IDto;
 public record FarmerSummaryDto(int Id, string FullName, string? Phone, string? Village, string? District, int FieldCount, decimal TotalDecare, List<string> Crops) : IDto;
 /// <summary>Rol bazlı özet. Çiftçi için sadece kendi verisi, mühendis için tüm bölge.</summary>

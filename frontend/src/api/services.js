@@ -61,7 +61,7 @@ export const communityApi = {
   reply: (id, content) => http.post(`/community/posts/${id}/replies`, { content }),
 }
 
-export const usersApi = { farmers: () => http.get('/users/farmers'), me: () => http.get('/users/me'), diploma: () => http.blob('/users/me/diploma') }
+export const usersApi = { setLanguage: (language) => http.put('/users/me/language', { language }), farmers: () => http.get('/users/farmers'), me: () => http.get('/users/me'), diploma: () => http.blob('/users/me/diploma') }
 export const dashboardApi = { get: () => http.get('/dashboard') }
 export const uploadApi = { photo: (file) => http.upload(file) }
 

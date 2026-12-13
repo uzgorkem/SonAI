@@ -12,6 +12,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         b.HasIndex(x => x.Phone).IsUnique().HasFilter("\"Phone\" IS NOT NULL");
         b.HasIndex(x => x.NationalId).IsUnique().HasFilter("\"NationalId\" IS NOT NULL");
         b.Property(x => x.FirstName).HasMaxLength(60).IsRequired();
+        b.Property(x => x.Language).HasMaxLength(5).HasDefaultValue("tr");
         b.Property(x => x.LastName).HasMaxLength(60).IsRequired();
         b.Property(x => x.FullName).HasMaxLength(120).IsRequired();
         b.Property(x => x.Email).HasMaxLength(160);

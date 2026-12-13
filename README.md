@@ -152,6 +152,15 @@ Yeni arazi formunda il → ilçe → mahalle/köy seçilir; her seçimde harita 
 - Ülke genelini tek yerden veren ücretsiz resmî bir API yok: Ticaret Bakanlığı Hal Kayıt Sistemi fiyatları dışarıya API olarak açmıyor. İstanbul, Konya, Balıkesir gibi belediyelerin verileri güncel/erişilebilir olduğunda ya da ücretli bir toplayıcı (CollectAPI vb.) seçildiğinde yeni sağlayıcı olarak eklenir.
 - API: `GET /marketprices/sources`, `GET /marketprices/{ilKodu}`.
 
+## Dil desteği (Türkçe, İngilizce, Almanca)
+
+- Varsayılan dil Türkçe. Giriş ekranının sağ üstünde, menünün altında (mobilde üst çubukta) ve Profil sayfasında **TR / EN / DE** seçicisi var.
+- Seçim kullanıcıya kaydedilir: `PUT /api/v1/users/me/language` (`tr`, `en`, `de`). Kullanıcı başka cihazdan girdiğinde kendi dili açılır (`Users.Language`, migration `UserLanguage`).
+- Çeviriler `frontend/src/i18n/en.json` ve `de.json` içinde; anahtar Türkçe metnin kendisi. JSX'teki metinler ve `placeholder`, `title`, `aria-label` gibi öznitelikler özel JSX çalışma zamanıyla (`src/i18n/jsx-runtime.js`) otomatik çevrilir, bileşenlere `t()` eklemek gerekmez. `{0}` içeren anahtarlar kalıp olarak eşleşir ("{0} okunmamış mesaj").
+- Yeni bir metin eklediğinizde iki sözlüğe aynı Türkçe anahtarla satır eklemeniz yeterli; çevirisi olmayan metin Türkçe görünür.
+- Tarih ve sayı biçimleri seçilen dile göre (tr-TR, en-GB, de-DE).
+- Bilinçli sınırlar: kullanıcıların yazdığı içerik (arazi adları, mesajlar, forum, uyarılar, reçete notları), ürün/hastalık kütüphanesi kayıtları ve hal ürün adları girildiği gibi kalır. Seçim kutularındaki değerler (ör. ürün "Buğday") veritabanına Türkçe kaydedilir, yalnızca görünen ad çevrilir.
+
 ## Prototipteki bilinçli sınırlar (Faz 2)
 - **AI analizi demo:** `DemoDiseaseAnalyzer` fotoğrafı işlemez; ürün + belirti metnini hastalık rehberiyle eşleştirir ve sonuçta "Demo analiz" etiketi görünür. Gerçek görsel modele geçmek için `IDiseaseAnalyzer` uygulayan yeni bir sınıf yazıp `BusinessServiceRegistration` içinde kaydı değiştirmek yeterli.
 - **Hava durumu:** Open-Meteo'ya ulaşılamazsa servis açıkça "Örnek veri" etiketli veri döner (uygulama çökmez).

@@ -4,6 +4,7 @@ import { BadgeCheck, Bug, CheckCircle2, CloudSun, Droplets, EyeOff, HelpCircle, 
 import { forumApi } from '../../api/services'
 import { CROPS } from '../../constants'
 import { Button, Input, Select, Sheet, Textarea, cx, useToast } from '../../components/ui'
+import { LOC } from '../../i18n/core'
 
 export const ICONS = { message: MessagesSquare, wheat: Wheat, bug: Bug, droplets: Droplets, tractor: Tractor, sprout: Sprout, store: Store, cloud: CloudSun, leaf: Leaf, help: HelpCircle }
 export const ICON_LABELS = { message: 'Sohbet', wheat: 'Tahıl', bug: 'Zararlı', droplets: 'Sulama', tractor: 'Makine', sprout: 'Fide / toprak', store: 'Pazar', cloud: 'Hava', leaf: 'Yaprak', help: 'Yardım' }
@@ -14,7 +15,7 @@ export const ago = (d) => {
   if (s < 3600) return `${Math.floor(s / 60)} dk önce`
   if (s < 86400) return `${Math.floor(s / 3600)} sa önce`
   if (s < 86400 * 7) return `${Math.floor(s / 86400)} gün önce`
-  return new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export const RoleTag = ({ role }) => role === 'Engineer'

@@ -4,6 +4,7 @@ import { usersApi } from '../../api/services'
 import { DEMO } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import { fmtPhone } from '../../constants'
+import LangSwitch from '../../components/LangSwitch'
 import { Button, Card, ErrorBox, PageTitle, Spinner, useLoad, useToast } from '../../components/ui'
 
 /** Hesap bilgileri. T.C. kimlik no maskeli gösterilir, diploma sadece sahibine açılır. */
@@ -23,7 +24,11 @@ export default function Profile() {
     ...(isEngineer ? [['Firma', u.companyName || '—'], ['T.C. kimlik no', u.nationalIdMasked || '—']] : [])]
   return (
     <div>
-      <PageTitle title="Hesabım" sub={isEngineer ? 'Ziraat mühendisi hesabı' : 'Çiftçi hesabı'} />
+      <PageTitle title="Hesabım" sub={u.role === 'Admin' ? 'Sistem yöneticisi hesabı' : isEngineer ? 'Ziraat mühendisi hesabı' : 'Çiftçi hesabı'} />
+      <Card className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="text-sm"><p className="font-medium">Dil</p><p className="text-zinc-500">Seçiminiz hesabınıza kaydedilir.</p></div>
+        <LangSwitch />
+      </Card>
       <Card className="p-0">
         <dl className="divide-y divide-zinc-100">
           {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-4 py-3 text-sm"><dt className="text-zinc-500">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}

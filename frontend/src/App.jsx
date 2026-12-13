@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { ToastProvider } from './components/ui'
 import Layout from './components/Layout'
+import LangSwitch from './components/LangSwitch'
 import Login from './pages/Login'
 import FarmerHome from './pages/farmer/FarmerHome'
 import FieldDetail from './pages/shared/FieldDetail'
@@ -35,7 +36,7 @@ import AdminUsers from './pages/admin/Users'
 
 export default function App() {
   const { user, isEngineer, isAdmin } = useAuth()
-  if (!user) return <ToastProvider><Login /></ToastProvider>
+  if (!user) return <ToastProvider><div className="fixed right-3 top-3 z-50 rounded-xl bg-white/90 p-1 shadow-sm ring-1 ring-zinc-200"><LangSwitch /></div><Login /></ToastProvider>
 
   return (
     <ToastProvider>

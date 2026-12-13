@@ -30,6 +30,7 @@ public class AuthController(IAuthService auth, IConfiguration config) : ApiContr
 public class UsersController(IUserService users, IAuthService auth) : ApiControllerBase
 {
     [HttpGet("me")] public async Task<IActionResult> Me() => FromResult(await users.GetMeAsync());
+    [HttpPut("me/language")] public async Task<IActionResult> Language(SonAI.Entities.DTOs.LanguageDto dto) => FromResult(await users.SetLanguageAsync(dto.Language));
 
     /// <summary>Mühendisin kendi diploma dosyası. Dosyalar wwwroot dışında tutulur, doğrudan URL ile erişilemez.</summary>
     [HttpGet("me/diploma")]

@@ -1,3 +1,4 @@
+import { LOC } from './i18n/core'
 export const CROPS = ['Buğday', 'Arpa', 'Mısır', 'Ayçiçeği', 'Nohut', 'Domates', 'Elma', 'Ceviz', 'Üzüm', 'Şeker pancarı']
 export const DISTRICTS = ['Polatlı', 'Haymana', 'Beypazarı', 'Ayaş', 'Çubuk', 'Kalecik', 'Gölbaşı', 'Nallıhan']
 
@@ -23,9 +24,9 @@ export const CROP_COLORS = {
 }
 export const ANKARA_CENTER = [39.93, 32.6]
 
-export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—')
-export const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')
-export const fmtNum = (n, d = 0) => Number(n ?? 0).toLocaleString('tr-TR', { maximumFractionDigits: d })
+export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(LOC(), { day: '2-digit', month: 'short', year: 'numeric' }) : '—')
+export const fmtDateTime = (d) => (d ? new Date(d).toLocaleString(LOC(), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')
+export const fmtNum = (n, d = 0) => Number(n ?? 0).toLocaleString(LOC(), { maximumFractionDigits: d })
 export const today = () => new Date().toISOString().slice(0, 10)
 
 // --- Reçete modülü ---

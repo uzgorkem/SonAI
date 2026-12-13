@@ -7,6 +7,7 @@ import { useChat } from '../../context/ChatContext'
 import { useAuth } from '../../context/AuthContext'
 import { ACTIVITY, fmtDate, fmtNum } from '../../constants'
 import { Card, Empty, ErrorBox, SectionTitle, Spinner, cx, useLoad } from '../../components/ui'
+import { LOC } from '../../i18n/core'
 
 const Stat = ({ label, value, sub, to }) => {
   const body = (
@@ -275,7 +276,7 @@ export default function Dashboard() {
   const { user, isEngineer } = useAuth()
   const dash = useLoad(dashboardApi.get, [user.id])
   const first = user.fullName.replace(/^Zir\. Müh\. /, '').split(' ')[0]
-  const today = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const today = new Date().toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <div>
       <div className="mb-5">

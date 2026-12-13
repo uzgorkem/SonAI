@@ -5,6 +5,7 @@ import { AlertTriangle, ChevronRight, ClipboardList, CloudRain, Droplets, Megaph
 import { marketApi, weatherApi } from '../../api/services'
 import { fmtDate, fmtNum } from '../../constants'
 import { Spinner, cx } from '../../components/ui'
+import { LOC, t } from '../../i18n/core'
 
 const todayIso = () => new Date().toISOString().slice(0, 10)
 const daysTo = (d) => Math.round((new Date(d) - new Date(todayIso())) / 86400000)
@@ -46,7 +47,7 @@ export function buildUrgent({ fields = [], weather = {}, alerts = [], rx = [], e
   for (const { w, fields: fs } of Object.values(byType)) {
     out.push({
       key: `w-${w.type}-${w.level}`, level: w.level, icon: ICON[w.type] ?? AlertTriangle, title: w.title,
-      text: `${fs.length > 3 ? `${fs.length} arazi` : fs.map((f) => engineer ? `${f.name} (${f.farmerName})` : f.name).join(', ')}: ${w.message}`,
+      text: `${fs.length > 3 ? `${fs.length} arazi` : fs.map((f) => engineer ? `${f.name} (${f.farmerName})` : f.name).join(', ')}: ${t(w.message)}`,
       to: fs.length === 1 ? `/arazi/${fs[0].id}` : engineer ? '/harita' : '/hava',
     })
   }
@@ -96,8 +97,8 @@ export function UrgentList({ items }) {
   )
 }
 
-const dd = (d) => new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })
-const wd = (d, i) => (i === 0 ? 'Bugün' : new Date(d).toLocaleDateString('tr-TR', { weekday: 'short' }))
+const dd = (d) => new Date(d).toLocaleDateString(LOC(), { day: '2-digit', month: '2-digit' })
+const wd = (d, i) => (i === 0 ? t('Bugün') : new Date(d).toLocaleDateString(LOC(), { weekday: 'short' }))
 
 /** 7 günlük sıcaklık grafiği (tek eksen: °C). Yağış ve rüzgâr gün şeridinde sayı olarak. */
 function TempChart({ w }) {
@@ -311,7 +312,7 @@ export function MarketPrices({ defaultCity }) {
               <button onClick={() => setAll(!all)} className="w-full border-t border-zinc-100 py-2 text-sm font-medium text-forest-800 hover:bg-zinc-50">{all ? 'Daha az göster' : `Tümünü göster (${items.length})`}</button>
             )}
             <p className="border-t border-zinc-100 px-4 py-2 text-xs text-zinc-500">
-              Bülten: {new Date(d.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}{old && ' (hafta sonu ve tatillerde bülten yayımlanmaz)'} · Kaynak: <a href={d.sourceUrl} target="_blank" rel="noreferrer" className="underline">{d.source}</a>
+              Bülten: {new Date(d.date).toLocaleDateString(LOC(), { day: 'numeric', month: 'long', weekday: 'long' })}{old && ' (hafta sonu ve tatillerde bülten yayımlanmaz)'} · Kaynak: <a href={d.sourceUrl} target="_blank" rel="noreferrer" className="underline">{d.source}</a>
               {sources?.length === 1 && ' · Diğer iller, açık veri yayınlayan belediyeler eklendikçe gelecek.'}
             </p>
           </>

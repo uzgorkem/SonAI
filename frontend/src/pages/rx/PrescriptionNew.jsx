@@ -5,8 +5,9 @@ import { fieldsApi, prescriptionsApi, productsApi, templatesApi, guideApi } from
 import { PRODUCT_TYPE, addDays, fmtNum, today } from '../../constants'
 import { Button, Card, Input, PageTitle, SectionTitle, Select, Spinner, Textarea, useLoad, useToast } from '../../components/ui'
 import { DemoDataNote, IssueList } from '../../components/RxBits'
+import { LOC } from '../../i18n/core'
 
-const same = (a, b) => (a ?? '').toLocaleLowerCase('tr-TR') === (b ?? '').toLocaleLowerCase('tr-TR')
+const same = (a, b) => (a ?? '').toLocaleLowerCase(LOC()) === (b ?? '').toLocaleLowerCase(LOC())
 
 /** Mühendis: reçete yaz. Ruhsat, doz, stok ve direnç rotasyonu her değişiklikte sunucuda kontrol edilir. */
 export default function PrescriptionNew() {

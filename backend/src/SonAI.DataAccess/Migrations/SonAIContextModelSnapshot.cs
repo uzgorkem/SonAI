@@ -1289,6 +1289,13 @@ namespace SonAI.DataAccess.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasDefaultValue("tr");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(60)

@@ -11,7 +11,7 @@ public static class Mappers
 
     /// <summary>includePrivate: sadece kullanıcının kendisine (maskeli T.C. no). Diğer kullanıcılara kimlik bilgisi dönmez.</summary>
     public static UserDto ToDto(this User u, bool includePrivate = false) => new(u.Id, u.FullName, u.Email, u.Role, u.Phone, u.Village, u.District, u.City,
-        u.FirstName, u.LastName, u.CompanyName, includePrivate && u.NationalId != null ? SonAI.Core.Utilities.Validation.TurkishId.Mask(u.NationalId) : null, u.DiplomaPath != null);
+        u.FirstName, u.LastName, u.CompanyName, includePrivate && u.NationalId != null ? SonAI.Core.Utilities.Validation.TurkishId.Mask(u.NationalId) : null, u.DiplomaPath != null, u.Language);
 
     public static FieldDto ToDto(this Field f) => new(f.Id, f.UserId, f.User?.FullName ?? "", f.User?.Phone, f.Name, f.Village, f.Crop,
         f.PlantingDate, f.AreaDecare, f.IrrigationType, f.Note, f.Latitude, f.Longitude,

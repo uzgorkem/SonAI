@@ -5,22 +5,23 @@ import { chatApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
 import { useChat } from '../../context/ChatContext'
 import { Button, Empty, ErrorBox, Sheet, Spinner, Tabs, cx, useLoad, useToast } from '../../components/ui'
+import { LOC } from '../../i18n/core'
 
 const REF = {
   Arazi: { icon: MapPin, label: 'Arazi', to: (id) => `/arazi/${id}` },
   Recete: { icon: ClipboardList, label: 'Reçete', to: (id) => `/receteler/${id}` },
   Teshis: { icon: ScanSearch, label: 'Teşhis', to: () => '/ai' },
 }
-const initials = (n) => n.replace('Zir. Müh.', '').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toLocaleUpperCase('tr-TR')
-const time = (d) => new Date(d).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+const initials = (n) => n.replace('Zir. Müh.', '').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toLocaleUpperCase(LOC())
+const time = (d) => new Date(d).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' })
 const dayKey = (d) => new Date(d).toDateString()
 const dayLabel = (d) => {
   const x = new Date(d), today = new Date(), y = new Date(); y.setDate(today.getDate() - 1)
   if (x.toDateString() === today.toDateString()) return 'Bugün'
   if (x.toDateString() === y.toDateString()) return 'Dün'
-  return x.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: x.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
+  return x.toLocaleDateString(LOC(), { day: 'numeric', month: 'long', year: x.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
 }
-const shortWhen = (d) => (new Date(d).toDateString() === new Date().toDateString() ? time(d) : new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }))
+const shortWhen = (d) => (new Date(d).toDateString() === new Date().toDateString() ? time(d) : new Date(d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }))
 
 const Avatar = ({ name, className }) => (
   <span className={cx('grid size-10 shrink-0 place-items-center rounded-full bg-forest-50 text-sm font-semibold text-forest-800', className)}>{initials(name)}</span>
@@ -106,8 +107,8 @@ function ContactPicker({ open, onClose }) {
   const contacts = useLoad(() => (open ? chatApi.contacts() : Promise.resolve(null)), [open])
   const [q, setQ] = useState('')
   const filtered = useMemo(() => {
-    const s = q.trim().toLocaleLowerCase('tr-TR')
-    return (contacts.data ?? []).filter((c) => !s || `${c.name} ${c.companyName ?? ''} ${c.district ?? ''}`.toLocaleLowerCase('tr-TR').includes(s))
+    const s = q.trim().toLocaleLowerCase(LOC())
+    return (contacts.data ?? []).filter((c) => !s || `${c.name} ${c.companyName ?? ''} ${c.district ?? ''}`.toLocaleLowerCase(LOC()).includes(s))
   }, [contacts.data, q])
   const pick = async (c) => { try { await openWith(c.userId); onClose() } catch (e) { toast(e.message, 'error') } }
   return (

@@ -26,5 +26,7 @@ public class User : BaseEntity
     public string? Village { get; set; }
     public string? District { get; set; }
     public string City { get; set; } = "Ankara";
+    /// <summary>Arayüz dili: tr, en veya de.</summary>
+    public string Language { get; set; } = "tr";
     public List<Field> Fields { get; set; } = new();
 }
