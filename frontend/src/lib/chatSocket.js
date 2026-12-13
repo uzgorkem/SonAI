@@ -3,7 +3,9 @@ import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { DEMO, tokenStore } from '../api/client'
 import { chatBus } from '../api/mockChat'
 
-const BASE = import.meta.env.VITE_API_URL || ''
+// Render'da yalnızca servis adresi (sonai-api.onrender.com) verilebilir; https:// eklenir.
+const RAW_BASE = import.meta.env.VITE_API_URL || ''
+const BASE = RAW_BASE && !/^https?:\/\//.test(RAW_BASE) ? `https://${RAW_BASE}` : RAW_BASE.replace(/\/$/, '')
 
 /** { on(event, fn), off(event, fn), typing(conversationId), start(), stop(), onState(fn) } */
 export function createChatSocket(userId) {

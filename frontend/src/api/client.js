@@ -1,7 +1,9 @@
 // Tek HTTP istemcisi. Arayüz değişse bile API sözleşmesi burada toplanır.
 import { mockRequest, mockUpload } from './mock'
 
-const BASE = import.meta.env.VITE_API_URL || ''
+// Render'da yalnızca servis adresi (sonai-api.onrender.com) verilebilir; https:// eklenir.
+const RAW_BASE = import.meta.env.VITE_API_URL || ''
+const BASE = RAW_BASE && !/^https?:\/\//.test(RAW_BASE) ? `https://${RAW_BASE}` : RAW_BASE.replace(/\/$/, '')
 export const DEMO = import.meta.env.VITE_DEMO === '1'
 const TOKEN_KEY = 'sonai.token'
 

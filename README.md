@@ -182,6 +182,10 @@ Yeni arazi formunda il → ilçe → mahalle/köy seçilir; her seçimde harita 
 - Tarih ve sayı biçimleri seçilen dile göre (tr-TR, en-GB, de-DE).
 - Bilinçli sınırlar: kullanıcıların yazdığı içerik (arazi adları, mesajlar, forum, uyarılar, reçete notları), ürün/hastalık kütüphanesi kayıtları ve hal ürün adları girildiği gibi kalır. Seçim kutularındaki değerler (ör. ürün "Buğday") veritabanına Türkçe kaydedilir, yalnızca görünen ad çevrilir.
 
+## Render'da yayın
+
+`render.yaml` API'yi (Docker), web sitesini (statik) ve PostgreSQL'i birlikte kurar. Adım adım anlatım ve ücretsiz plan sınırları: [docs/RENDER.md](docs/RENDER.md).
+
 ## Prototipteki bilinçli sınırlar (Faz 2)
 - **AI analizi demo:** `DemoDiseaseAnalyzer` fotoğrafı işlemez; ürün + belirti metnini hastalık rehberiyle eşleştirir ve sonuçta "Demo analiz" etiketi görünür. Gerçek görsel modele geçmek için `IDiseaseAnalyzer` uygulayan yeni bir sınıf yazıp `BusinessServiceRegistration` içinde kaydı değiştirmek yeterli.
 - **Hava durumu:** Open-Meteo'ya ulaşılamazsa servis açıkça "Örnek veri" etiketli veri döner (uygulama çökmez).

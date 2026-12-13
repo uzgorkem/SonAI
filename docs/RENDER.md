@@ -1,0 +1,54 @@
+# SonAI'yi Render'da yayına alma
+
+Depodaki `render.yaml` dosyası üç parçayı birlikte kurar:
+
+| Parça | Render adı | Ne işe yarar |
+|---|---|---|
+| PostgreSQL | `sonai-db` | Veritabanı (Frankfurt) |
+| API (.NET 8, Docker) | `sonai-api` | Sunucu, canlı sohbet (SignalR), demo verisi |
+| Web (statik site) | `sonai-web` | Kullanıcıların açtığı uygulama |
+
+## Adımlar (yaklaşık 10 dk + derleme bekleme süresi)
+
+1. https://dashboard.render.com adresinde GitHub hesabınla giriş yap.
+2. Sağ üstte **New → Blueprint**'e tıkla.
+3. **uzgorkem/SonAI** deposunu seç. Render GitHub erişimi isterse izin ver.
+   - Dal: `main`. PR birleştirilmediyse `kayit-harita` dalını seç.
+4. Render `render.yaml` dosyasını okuyup üç parçayı listeler. Blueprint'e bir ad ver (ör. `sonai`) ve **Deploy Blueprint**'e tıkla.
+5. Bekle. İlk API derlemesi 5–10 dk sürer. Web sitesi 2–3 dk sürer.
+6. Bittiğinde **sonai-web** servisine gir ve üstteki adresi aç (ör. `https://sonai-web.onrender.com`).
+   - Demo hesaplarıyla tek tıkla giriş yapılabilir.
+
+### Adresler farklı çıkarsa
+
+Ad dolu olduğunda Render adın sonuna ek koyar (ör. `sonai-api-x7k2.onrender.com`). Böyle olursa:
+
+- **sonai-api → Environment**: `CORS_ORIGINS` değerini web sitesinin gerçek adresi yap, kaydet.
+- **sonai-web → Environment**: `VITE_API_URL` değerini API'nin gerçek adresi yap, kaydet. Ardından **Manual Deploy → Clear build cache & deploy** çalıştır.
+
+Belirti: giriş ekranında "sunucuya ulaşılamadı" ya da tarayıcı konsolunda CORS hatası.
+
+## Bilinmesi gerekenler (ücretsiz plan)
+
+- **Uyuma:** API 15 dk kimse kullanmazsa uyur. Sonraki ilk açılış yaklaşık 1 dk sürer.
+  - Starter plan (aylık ~7 $) bunu kaldırır.
+- **Veritabanı süresi:** Ücretsiz PostgreSQL 30 gün sonra sona erer.
+  - Kalıcı kullanım için `sonai-db` planını `basic-256mb` yap.
+- **Dosyalar kalıcı değil:** Yüklenen fotoğraflar ve diploma dosyaları sunucu yeniden başlayınca silinir.
+  - Kalıcı olması için ücretli plan + Render Disk gerekir. Disk şu yollara bağlanır:
+    - `/app/wwwroot/uploads`
+    - `/app/App_Data`
+- **Demo modu açık:** Tek tıkla demo girişleri ve rol değiştirme herkese açık. Bu sürüm yalnızca tanıtım içindir, gerçek veri girmeyin.
+  - Gerçek kullanıma geçerken `sonai-api → Environment` altında:
+    - `Demo__Enabled` = `false`
+    - `Demo__Seed` = `false`
+- **JWT anahtarı:** Render rastgele üretir (`TokenOptions__SecurityKey`). Elle bir şey girmen gerekmez.
+- **Veritabanı tabloları:** Açılışta kendiliğinden oluşur (migration). Demo verisi de otomatik yüklenir.
+
+## Teknik notlar
+
+- API, Render'ın verdiği `PORT` ve `DATABASE_URL` (postgresql://…) değişkenlerini okur (`Program.cs`).
+- `CORS_ORIGINS` virgülle ayrılmış adres listesidir. `https://` yazılmazsa eklenir.
+- `VITE_API_URL` derleme anında web sitesine gömülür. Değiştirdikten sonra yeniden derlemek gerekir.
+- Uygulama HashRouter kullanır (`#/...`). Bu yüzden statik sitede ek yönlendirme kuralı gerekmez.
+- Canlı sohbet (SignalR, WebSocket) Render'da ek ayar gerektirmez.
