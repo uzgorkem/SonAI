@@ -18,6 +18,9 @@ var builder = WebApplication.CreateBuilder(args);
 var port = Environment.GetEnvironmentVariable("PORT");
 if (!string.IsNullOrEmpty(port)) builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 var dbUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
+if (string.IsNullOrWhiteSpace(dbUrl) && Environment.GetEnvironmentVariable("RENDER") == "true")
+    throw new InvalidOperationException(
+        "DATABASE_URL ayarlı değil. Render panelinde sonai-api > Environment altında DATABASE_URL'e veritabanının Internal Database URL'ini (postgresql://...) girin. Ayrıntı: docs/RENDER.md");
 if (!string.IsNullOrEmpty(dbUrl) && dbUrl.StartsWith("postgres"))
 {
     var u = new Uri(dbUrl);

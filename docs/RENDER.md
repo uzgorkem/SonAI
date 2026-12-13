@@ -30,6 +30,16 @@ Ad dolu olduğunda Render adın sonuna ek koyar (ör. `sonai-api-x7k2.onrender.c
 
 Belirti: giriş ekranında "sunucuya ulaşılamadı" ya da tarayıcı konsolunda CORS hatası.
 
+## API "Failed to connect to 127.0.0.1:5432" ya da "DATABASE_URL ayarlı değil" hatası veriyorsa
+
+API veritabanı adresini bilmiyor demektir. Şunları yap:
+
+1. Render'da veritabanına gir (**sonai-db** ya da kullandığın başka bir veritabanı).
+2. **Connections** bölümünden **Internal Database URL**'i kopyala.
+   - Neon kullanıyorsan oradaki `postgresql://...` adresini kopyala.
+3. **sonai-api → Environment**'a gir. `DATABASE_URL` satırına bu adresi yapıştır (satır yoksa **Add Environment Variable** ile ekle) ve **Save Changes**'e bas.
+4. Render API'yi kendiliğinden yeniden başlatır. Başlamazsa **Manual Deploy → Deploy latest commit**'e bas.
+
 ## Bilinmesi gerekenler (ücretsiz plan)
 
 - **Uyuma:** API 15 dk kimse kullanmazsa uyur. Sonraki ilk açılış yaklaşık 1 dk sürer.
