@@ -27,3 +27,6 @@ public class EfConversationDal(SonAIContext c) : EfEntityRepositoryBase<Conversa
 public class EfChatMessageDal(SonAIContext c) : EfEntityRepositoryBase<ChatMessage, SonAIContext>(c), IChatMessageDal { }
 public class EfGeoPlaceDal(SonAIContext c) : EfEntityRepositoryBase<GeoPlace, SonAIContext>(c), IGeoPlaceDal { }
 public class EfFarmerFollowDal(SonAIContext c) : EfEntityRepositoryBase<FarmerFollow, SonAIContext>(c), IFarmerFollowDal { }
+public class EfForumCategoryDal(SonAIContext c) : EfEntityRepositoryBase<ForumCategory, SonAIContext>(c), IForumCategoryDal { }
+public class EfForumTopicDal(SonAIContext c) : EfEntityRepositoryBase<ForumTopic, SonAIContext>(c), IForumTopicDal { }
+public class EfForumReplyDal(SonAIContext c) : EfEntityRepositoryBase<ForumReply, SonAIContext>(c), IForumReplyDal { }

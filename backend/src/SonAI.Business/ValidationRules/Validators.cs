@@ -62,7 +62,7 @@ public class RegisterValidator : AbstractValidator<RegisterDto>
 
     public RegisterValidator()
     {
-        RuleFor(x => x.Role).IsInEnum().WithMessage("Hesap türü seçiniz.");
+        RuleFor(x => x.Role).Must(r => r is UserRole.Farmer or UserRole.Engineer).WithMessage("Hesap türü seçiniz.");
         RuleFor(x => x.FirstName).NotEmpty().WithMessage("Ad zorunludur.").Matches(NamePattern).WithMessage("Ad sadece harflerden oluşmalıdır (2-60 karakter).");
         RuleFor(x => x.LastName).NotEmpty().WithMessage("Soyad zorunludur.").Matches(NamePattern).WithMessage("Soyad sadece harflerden oluşmalıdır (2-60 karakter).");
         RuleFor(x => x.Phone).NotEmpty().WithMessage("Telefon numarası zorunludur.")

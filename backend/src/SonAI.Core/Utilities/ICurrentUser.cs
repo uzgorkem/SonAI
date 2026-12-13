@@ -6,5 +6,7 @@ public interface ICurrentUser
     int Id { get; }
     bool IsAuthenticated { get; }
     bool IsEngineer { get; }
+    /// <summary>Sistem Yöneticisi.</summary>
+    bool IsAdmin { get; }
     string? Name { get; }
 }

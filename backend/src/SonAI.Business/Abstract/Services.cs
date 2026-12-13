@@ -188,3 +188,29 @@ public interface IFollowService
     Task<IResult> RemoveAsync(int id);
     Task<IDataResult<int>> GetPendingCountAsync();
 }
+
+/// <summary>Kategorili forum. Kategoriler: yönetici. Konu ve yanıt: çiftçi ve mühendis. Moderasyon: yönetici.</summary>
+public interface IForumService
+{
+    Task<IDataResult<List<ForumCategoryDto>>> GetCategoriesAsync();
+    Task<IDataResult<ForumCategoryDto>> AddCategoryAsync(ForumCategoryUpsertDto dto);
+    Task<IDataResult<ForumCategoryDto>> UpdateCategoryAsync(int id, ForumCategoryUpsertDto dto);
+    Task<IResult> DeleteCategoryAsync(int id);
+    Task<IDataResult<ForumTopicPageDto>> GetTopicsAsync(int? categoryId, string? q, bool mine, int page);
+    Task<IDataResult<ForumTopicDto>> GetTopicAsync(int id);
+    Task<IDataResult<ForumTopicDto>> CreateTopicAsync(ForumTopicCreateDto dto);
+    Task<IDataResult<ForumTopicDto>> UpdateTopicAsync(int id, ForumTopicUpdateDto dto);
+    Task<IResult> DeleteTopicAsync(int id);
+    Task<IDataResult<ForumTopicDto>> ModerateTopicAsync(int id, ForumModerateDto dto);
+    Task<IDataResult<ForumTopicDto>> ReplyAsync(int topicId, ForumReplyUpsertDto dto);
+    Task<IDataResult<ForumTopicDto>> UpdateReplyAsync(int replyId, ForumReplyUpsertDto dto);
+    Task<IDataResult<ForumTopicDto>> DeleteReplyAsync(int replyId);
+    Task<IDataResult<ForumTopicDto>> SetReplyHiddenAsync(int replyId, bool hidden);
+    Task<IDataResult<ForumTopicDto>> ToggleAcceptAsync(int replyId);
+}
+
+public interface IAdminService
+{
+    Task<IDataResult<AdminStatsDto>> GetStatsAsync();
+    Task<IDataResult<List<AdminUserDto>>> GetUsersAsync(string? q);
+}

@@ -1,6 +1,7 @@
 namespace SonAI.Entities.Enums;
 
-public enum UserRole { Farmer, Engineer }
+/// <summary>Admin: Sistem Yöneticisi. Kayıt ekranından açılamaz; forum kategorilerini ve moderasyonu yönetir.</summary>
+public enum UserRole { Farmer, Engineer, Admin }
 public enum IrrigationType { Kuru, Damla, Yagmurlama, Salma, Pivot }
 public enum ActivityType { Gubreleme, Ilaclama, Sulama, Capalama, Budama, Hasat, Ekim, Diger }
 public enum AlertSeverity { Bilgi, Uyari, Kritik }

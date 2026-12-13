@@ -27,3 +27,6 @@ public interface IConversationDal : IEntityRepository<Conversation> { }
 public interface IChatMessageDal : IEntityRepository<ChatMessage> { }
 public interface IGeoPlaceDal : IEntityRepository<GeoPlace> { }
 public interface IFarmerFollowDal : IEntityRepository<FarmerFollow> { }
+public interface IForumCategoryDal : IEntityRepository<ForumCategory> { }
+public interface IForumTopicDal : IEntityRepository<ForumTopic> { }
+public interface IForumReplyDal : IEntityRepository<ForumReply> { }

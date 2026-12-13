@@ -189,3 +189,38 @@ public class FarmerFollowConfiguration : IEntityTypeConfiguration<FarmerFollow>
         b.Property(x => x.Note).HasMaxLength(300);
     }
 }
+
+public class ForumCategoryConfiguration : IEntityTypeConfiguration<ForumCategory>
+{
+    public void Configure(EntityTypeBuilder<ForumCategory> b)
+    {
+        b.Property(x => x.Name).HasMaxLength(60).IsRequired();
+        b.HasIndex(x => x.Name).IsUnique();
+        b.Property(x => x.Description).HasMaxLength(200);
+        b.Property(x => x.Icon).HasMaxLength(20);
+        b.HasMany(x => x.Topics).WithOne(t => t.Category).HasForeignKey(t => t.CategoryId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class ForumTopicConfiguration : IEntityTypeConfiguration<ForumTopic>
+{
+    public void Configure(EntityTypeBuilder<ForumTopic> b)
+    {
+        b.Property(x => x.Title).HasMaxLength(150).IsRequired();
+        b.Property(x => x.Body).HasMaxLength(5000).IsRequired();
+        b.Property(x => x.Crop).HasMaxLength(60);
+        b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Replies).WithOne(r => r.Topic).HasForeignKey(r => r.TopicId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.CategoryId, x.IsPinned, x.LastActivityAt });
+    }
+}
+
+public class ForumReplyConfiguration : IEntityTypeConfiguration<ForumReply>
+{
+    public void Configure(EntityTypeBuilder<ForumReply> b)
+    {
+        b.Property(x => x.Body).HasMaxLength(3000).IsRequired();
+        b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.TopicId, x.Id });
+    }
+}

@@ -21,6 +21,7 @@ public static class UpgradeSeeder
         await Crops(db);
         await Boundaries(db);
         await Follows(db);
+        await AdminAndForum(db);
         await Chat(db);
     }
 
@@ -194,6 +195,49 @@ public static class UpgradeSeeder
                 Note = pending ? "Merhaba, arazilerim için danışmanlık almak istiyorum." : null,
                 CreatedAt = DateTime.UtcNow.AddDays(pending ? 0 : -30), RespondedAt = pending ? null : DateTime.UtcNow.AddDays(-29)
             });
+        }
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>Sistem Yöneticisi demo hesabı ve forum kategorileri. Eski topluluk paylaşımları "Genel Sohbet" kategorisine konu olarak taşınır.</summary>
+    private static async Task AdminAndForum(SonAIContext db)
+    {
+        if (!await db.Set<User>().AnyAsync(u => u.Role == UserRole.Admin))
+        {
+            db.Add(new User
+            {
+                FirstName = "Sistem", LastName = "Yöneticisi", FullName = "Sistem Yöneticisi", Email = "yonetici@sonai.app",
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Demo123!"), Role = UserRole.Admin, City = "Ankara"
+            });
+            await db.SaveChangesAsync();
+        }
+        if (await db.Set<ForumCategory>().AnyAsync()) return;
+        var cats = new[]
+        {
+            new ForumCategory { Name = "Hastalık ve Zararlılar", Description = "Belirti, teşhis ve mücadele yöntemleri", Icon = "bug", SortOrder = 1 },
+            new ForumCategory { Name = "Gübreleme ve Toprak", Description = "Toprak analizi, gübre seçimi ve dozlar", Icon = "sprout", SortOrder = 2 },
+            new ForumCategory { Name = "Sulama", Description = "Damla, yağmurlama ve su yönetimi", Icon = "droplets", SortOrder = 3 },
+            new ForumCategory { Name = "Tohum ve Çeşit", Description = "Çeşit önerileri, ekim zamanı ve sıklığı", Icon = "wheat", SortOrder = 4 },
+            new ForumCategory { Name = "Makine ve Ekipman", Description = "Traktör, pülverizatör ve bakım", Icon = "tractor", SortOrder = 5 },
+            new ForumCategory { Name = "Pazar ve Fiyatlar", Description = "Ürün fiyatları, satış ve destekler", Icon = "store", SortOrder = 6 },
+            new ForumCategory { Name = "Genel Sohbet", Description = "Diğer her şey", Icon = "message", SortOrder = 7 },
+        };
+        db.AddRange(cats);
+        await db.SaveChangesAsync();
+        var general = cats[^1];
+        var posts = await db.Set<CommunityPost>().Include(p => p.Replies).OrderBy(p => p.Id).ToListAsync();
+        foreach (var p in posts)
+        {
+            var first = p.Content.Split('\n')[0].Trim();
+            var title = first.Length > 80 ? first[..77] + "…" : first;
+            if (title.Length < 5) title = "Paylaşım";
+            var t = new ForumTopic
+            {
+                CategoryId = p.Crop != null ? cats[0].Id : general.Id, UserId = p.UserId, Title = title, Body = p.Content, PhotoUrl = p.PhotoUrl, Crop = p.Crop,
+                CreatedAt = p.CreatedAt, LastActivityAt = p.Replies.Count > 0 ? p.Replies.Max(r => r.CreatedAt) : p.CreatedAt,
+                Replies = p.Replies.Select(r => new ForumReply { UserId = r.UserId, Body = r.Content, CreatedAt = r.CreatedAt }).ToList()
+            };
+            db.Add(t);
         }
         await db.SaveChangesAsync();
     }

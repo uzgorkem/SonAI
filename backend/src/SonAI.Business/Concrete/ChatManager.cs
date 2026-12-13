@@ -62,6 +62,7 @@ public class ChatManager(IConversationDal convDal, IChatMessageDal msgDal, IUser
 
     public async Task<IDataResult<ConversationDto>> OpenAsync(int otherUserId)
     {
+        if (current.IsAdmin) return new ErrorDataResult<ConversationDto>("Mesajlaşma çiftçi ve mühendisler içindir.");
         var other = await userDal.GetAsync(u => u.Id == otherUserId);
         if (other == null) return new ErrorDataResult<ConversationDto>("Kullanıcı bulunamadı.");
         var expected = current.IsEngineer ? UserRole.Farmer : UserRole.Engineer;
