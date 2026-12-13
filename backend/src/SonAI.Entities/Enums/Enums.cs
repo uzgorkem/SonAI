@@ -9,3 +9,5 @@ public enum QuestionStatus { Bekliyor, Yanitlandi }
 public enum ProductType { Ilac, Gubre, Tohum }
 public enum PrescriptionStatus { Taslak, Onaylandi, KismenUygulandi, Tamamlandi, SuresiDoldu, IptalEdildi }
 public enum IssueLevel { Hata, Uyari, Bilgi }
+/// <summary>Mesaja eklenebilen kayıt türü.</summary>
+public enum ChatRefType { Arazi, Recete, Teshis }

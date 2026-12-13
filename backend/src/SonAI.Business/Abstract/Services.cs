@@ -141,3 +141,26 @@ public interface IFieldCropService
     Task<IDataResult<FieldCropDto>> UpdateAsync(int id, FieldCropUpsertDto dto);
     Task<IResult> DeleteAsync(int id);
 }
+
+/// <summary>Çiftçi ↔ mühendis canlı mesajlaşma. Mesajlar kalıcıdır; anlık iletim IChatNotifier ile yapılır.</summary>
+public interface IChatService
+{
+    Task<IDataResult<List<ChatContactDto>>> GetContactsAsync();
+    Task<IDataResult<List<ConversationDto>>> GetConversationsAsync();
+    Task<IDataResult<ConversationDto>> GetConversationAsync(int id);
+    Task<IDataResult<ConversationDto>> OpenAsync(int otherUserId);
+    Task<IDataResult<List<ChatMessageDto>>> GetMessagesAsync(int conversationId, int? beforeId, int take);
+    Task<IDataResult<ChatMessageDto>> SendAsync(int conversationId, ChatMessageSendDto dto);
+    Task<IDataResult<ChatReadDto>> MarkReadAsync(int conversationId);
+    Task<IDataResult<int>> GetUnreadCountAsync();
+    Task<IDataResult<ChatShareablesDto>> GetShareablesAsync(int conversationId);
+    /// <summary>Konuşmanın karşı tarafı; kullanıcı katılımcı değilse null.</summary>
+    Task<int?> GetOtherParticipantAsync(int conversationId, int userId);
+}
+
+/// <summary>Anlık bildirim kanalı. İş katmanı SignalR'ı bilmez; WebAPI katmanı uygular.</summary>
+public interface IChatNotifier
+{
+    Task MessageCreatedAsync(IEnumerable<int> userIds, ChatMessageDto message);
+    Task MessagesReadAsync(int userId, ChatReadDto read);
+}

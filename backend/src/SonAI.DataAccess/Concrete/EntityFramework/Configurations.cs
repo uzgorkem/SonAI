@@ -140,3 +140,27 @@ public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         b.HasIndex(x => new { x.EntityName, x.EntityId });
     }
 }
+
+public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
+{
+    public void Configure(EntityTypeBuilder<Conversation> b)
+    {
+        b.HasOne(x => x.Farmer).WithMany().HasForeignKey(x => x.FarmerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Engineer).WithMany().HasForeignKey(x => x.EngineerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.FarmerId, x.EngineerId }).IsUnique();
+        b.HasIndex(x => x.EngineerId);
+        b.Property(x => x.LastMessagePreview).HasMaxLength(140);
+        b.HasMany(x => x.Messages).WithOne(m => m.Conversation).HasForeignKey(m => m.ConversationId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class ChatMessageConfiguration : IEntityTypeConfiguration<ChatMessage>
+{
+    public void Configure(EntityTypeBuilder<ChatMessage> b)
+    {
+        b.Property(x => x.Text).HasMaxLength(2000);
+        b.HasOne(x => x.Sender).WithMany().HasForeignKey(x => x.SenderId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.ConversationId, x.Id });
+        b.HasIndex(x => new { x.ConversationId, x.ReadAt });
+    }
+}

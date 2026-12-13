@@ -230,6 +230,47 @@ namespace SonAI.DataAccess.Migrations
                     b.ToTable("AuditLog");
                 });
 
+            modelBuilder.Entity("SonAI.Entities.Concrete.ChatMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("RefId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RefType")
+                        .HasColumnType("text");
+
+                    b.Property<int>("SenderId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SenderId");
+
+                    b.HasIndex("ConversationId", "Id");
+
+                    b.HasIndex("ConversationId", "ReadAt");
+
+                    b.ToTable("ChatMessage");
+                });
+
             modelBuilder.Entity("SonAI.Entities.Concrete.CommunityPost", b =>
                 {
                     b.Property<int>("Id")
@@ -295,6 +336,40 @@ namespace SonAI.DataAccess.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("CommunityReply");
+                });
+
+            modelBuilder.Entity("SonAI.Entities.Concrete.Conversation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("EngineerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FarmerId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastMessagePreview")
+                        .HasMaxLength(140)
+                        .HasColumnType("character varying(140)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EngineerId");
+
+                    b.HasIndex("FarmerId", "EngineerId")
+                        .IsUnique();
+
+                    b.ToTable("Conversation");
                 });
 
             modelBuilder.Entity("SonAI.Entities.Concrete.DiseaseGuide", b =>
@@ -1081,6 +1156,25 @@ namespace SonAI.DataAccess.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("SonAI.Entities.Concrete.ChatMessage", b =>
+                {
+                    b.HasOne("SonAI.Entities.Concrete.Conversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SonAI.Entities.Concrete.User", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("Sender");
+                });
+
             modelBuilder.Entity("SonAI.Entities.Concrete.CommunityPost", b =>
                 {
                     b.HasOne("SonAI.Entities.Concrete.User", "User")
@@ -1109,6 +1203,25 @@ namespace SonAI.DataAccess.Migrations
                     b.Navigation("Post");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SonAI.Entities.Concrete.Conversation", b =>
+                {
+                    b.HasOne("SonAI.Entities.Concrete.User", "Engineer")
+                        .WithMany()
+                        .HasForeignKey("EngineerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SonAI.Entities.Concrete.User", "Farmer")
+                        .WithMany()
+                        .HasForeignKey("FarmerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Engineer");
+
+                    b.Navigation("Farmer");
                 });
 
             modelBuilder.Entity("SonAI.Entities.Concrete.Field", b =>
@@ -1311,6 +1424,11 @@ namespace SonAI.DataAccess.Migrations
             modelBuilder.Entity("SonAI.Entities.Concrete.CommunityPost", b =>
                 {
                     b.Navigation("Replies");
+                });
+
+            modelBuilder.Entity("SonAI.Entities.Concrete.Conversation", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("SonAI.Entities.Concrete.Field", b =>

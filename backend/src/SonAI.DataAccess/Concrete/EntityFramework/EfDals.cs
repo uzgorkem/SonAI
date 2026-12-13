@@ -23,3 +23,5 @@ public class EfPrescriptionApplicationDal(SonAIContext c) : EfEntityRepositoryBa
 public class EfAuditLogDal(SonAIContext c) : EfEntityRepositoryBase<AuditLog, SonAIContext>(c), IAuditLogDal { }
 public class EfFieldCropDal(SonAIContext c) : EfEntityRepositoryBase<FieldCrop, SonAIContext>(c), IFieldCropDal { }
 public class EfActiveIngredientDal(SonAIContext c) : EfEntityRepositoryBase<ActiveIngredient, SonAIContext>(c), IActiveIngredientDal { }
+public class EfConversationDal(SonAIContext c) : EfEntityRepositoryBase<Conversation, SonAIContext>(c), IConversationDal { }
+public class EfChatMessageDal(SonAIContext c) : EfEntityRepositoryBase<ChatMessage, SonAIContext>(c), IChatMessageDal { }

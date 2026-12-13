@@ -23,3 +23,5 @@ public interface IAuditLogDal : IEntityRepository<AuditLog> { }
 
 public interface IFieldCropDal : IEntityRepository<FieldCrop> { }
 public interface IActiveIngredientDal : IEntityRepository<ActiveIngredient> { }
+public interface IConversationDal : IEntityRepository<Conversation> { }
+public interface IChatMessageDal : IEntityRepository<ChatMessage> { }

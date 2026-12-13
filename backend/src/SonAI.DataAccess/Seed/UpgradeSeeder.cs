@@ -20,6 +20,7 @@ public static class UpgradeSeeder
         await Fertilizers(db);
         await Crops(db);
         await Boundaries(db);
+        await Chat(db);
     }
 
     private static async Task Users(SonAIContext db)
@@ -150,5 +151,28 @@ public static class UpgradeSeeder
             f.BoundaryJson = GeoUtil.Serialize(ring);
         }
         if (fields.Count > 0) await db.SaveChangesAsync();
+    }
+
+    /// <summary>Demo: ilk çiftçi ile mühendis arasında örnek bir sohbet (yalnızca hiç sohbet yoksa).</summary>
+    private static async Task Chat(SonAIContext db)
+    {
+        if (await db.Set<Conversation>().AnyAsync()) return;
+        var eng = await db.Set<User>().Where(u => u.Role == UserRole.Engineer && u.Email != null && u.Email.EndsWith("@sonai.app")).OrderBy(u => u.Id).FirstOrDefaultAsync();
+        var farmer = await db.Set<User>().Where(u => u.Role == UserRole.Farmer && u.Email != null && u.Email.EndsWith("@sonai.app")).OrderBy(u => u.Id).FirstOrDefaultAsync();
+        if (eng == null || farmer == null) return;
+        var field = await db.Set<Field>().Where(f => f.UserId == farmer.Id).OrderBy(f => f.Id).FirstOrDefaultAsync();
+        var t = DateTime.UtcNow.AddHours(-26);
+        var c = new Conversation { FarmerId = farmer.Id, EngineerId = eng.Id };
+        void Add(int sender, string? text, int minutes, bool read, ChatRefType? rt = null, int? rid = null) =>
+            c.Messages.Add(new ChatMessage { SenderId = sender, Text = text, RefType = rt, RefId = rid, CreatedAt = t.AddMinutes(minutes), ReadAt = read ? t.AddMinutes(minutes + 3) : null });
+        if (field != null) Add(farmer.Id, null, 0, true, ChatRefType.Arazi, field.Id);
+        Add(farmer.Id, "Hocam merhaba, bu tarlada yapraklarda sararma başladı. Gelip bakabilir misiniz?", 1, true);
+        Add(eng.Id, "Merhaba, yarın sabah bölgedeyim, uğrarım. Sararma alt yapraklardan mı başladı?", 20, true);
+        Add(farmer.Id, "Evet, alt yapraklardan. Son sulamadan sonra arttı.", 25, true);
+        Add(eng.Id, "Azot eksikliği olabilir. Yarın toprak numunesi alalım, sonra reçeteyi yazarım.", 1500, false);
+        var last = c.Messages[^1];
+        c.LastMessageAt = last.CreatedAt; c.LastMessagePreview = last.Text;
+        db.Add(c);
+        await db.SaveChangesAsync();
     }
 }
