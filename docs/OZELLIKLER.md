@@ -16,8 +16,8 @@ Rollere ve bölümlere göre, sade bir dille. Üç hesap türü var: **Çiftçi*
 ## Çiftçi
 
 **Ana sayfa (Özet), önem sırasıyla:**
-1. Dikkat edin: don, fırtına, yoğun yağış, mühendis uyarıları, hasat yasağı, yeni ve süresi dolan reçeteler.
-2. Bugünün havası: büyük sıcaklık, tek cümlelik açıklama, 5 günlük şerit; birden fazla arazide arazi seçimi.
+1. Dikkat edin: don, fırtına, yoğun yağış, mühendis uyarıları, hasat yasağı, yeni ve süresi dolan reçeteler; çarpıyla kapatılabilir.
+2. Bugünün havası: büyük sıcaklık, tek cümlelik açıklama, 5 günlük şerit; birden fazla arazide arazi seçimi. Altında don riski olan araziler.
 3. "Ne yapmak istiyorsunuz?" büyük düğmeler: Yaptığım işi kaydet, Mühendisime yaz, Hastalık mı var?, Reçetelerim, Arazilerim, Hava durumu, Hal fiyatları, Diğer.
 4. Mühendisten gelen okunmamış mesajlar.
 5. Yapmanız gerekenler: uygulanacak reçeteler ve son günleri.
@@ -46,14 +46,15 @@ Rollere ve bölümlere göre, sade bir dille. Üç hesap türü var: **Çiftçi*
 ## Ziraat mühendisi
 
 **Özet, önem sırasıyla:**
-1. Acil uyarılar (kritik hava, hasat yasağı, süresi dolan reçeteler).
-2. Bekleyen işler: takip istekleri, cevap bekleyen mesajlar, onay bekleyen uygulamalar.
+1. Acil uyarılar (kritik hava, hasat yasağı, süresi dolan reçeteler); çarpıyla kapatılabilir.
+2. Don riski olan araziler (çiftçi adı, en soğuk gece ve derece).
 3. Riskli araziler ve hava durumu (grafikli).
 4. Reçete durumu: onay bekleyen, uygulanmayan, süresi dolmak üzere.
 5. Çiftçilerim ve mini harita.
-6. Son teşhisler.
-7. İstatistikler (bağlı çiftçi, arazi, teşhis, uygulama), ürün dağılımı, son uygulamalar, hal fiyatları.
-8. Tüm modüller.
+6. İstatistikler (bağlı çiftçi, arazi, teşhis, uygulama), ürün dağılımı, son uygulamalar.
+7. Hal fiyatları.
+8. Bekleyen işler: takip istekleri, cevap bekleyen mesajlar, onay bekleyen uygulamalar.
+9. Tüm modüller.
 
 **Modüller**
 - **Çiftçilerim:** takip isteklerini onaylama/reddetme, bağlı çiftçiler, telefon, arazileri, uygulamaları, reçete yazma, mesaj, bağlantıyı kaldırma.

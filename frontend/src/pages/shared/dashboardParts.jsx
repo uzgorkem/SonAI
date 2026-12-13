@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AlertTriangle, ChevronRight, ClipboardList, CloudRain, Droplets, Megaphone, ShieldAlert, Snowflake, SprayCan, Wind } from 'lucide-react'
+import { X, AlertTriangle, ChevronRight, ClipboardList, CloudRain, Droplets, Megaphone, ShieldAlert, Snowflake, SprayCan, Wind } from 'lucide-react'
 import { marketApi, weatherApi } from '../../api/services'
 import { fmtDate, fmtNum } from '../../constants'
 import { Spinner, cx } from '../../components/ui'
@@ -24,6 +24,49 @@ export function useFieldWeather(fields, limit = 12) {
     return () => { live = false }
   }, [ids]) // eslint-disable-line react-hooks/exhaustive-deps
   return state
+}
+
+const DISMISS_KEY = 'sonai.dismissed'
+const readDismissed = () => { try { return JSON.parse(localStorage.getItem(DISMISS_KEY)) ?? {} } catch { return {} } }
+/** Kapatılan uyarılar: anahtar + metin; içerik değişince uyarı yeniden görünür. 30 günden eskiler silinir. */
+export function useDismissed() {
+  const [map, setMap] = useState(readDismissed)
+  const id = (u) => `${u.key}|${u.title}|${u.text}`
+  const dismiss = (u) => {
+    const now = Date.now()
+    const next = Object.fromEntries(Object.entries({ ...readDismissed(), [id(u)]: now }).filter(([, t]) => now - t < 30 * 86400000))
+    try { localStorage.setItem(DISMISS_KEY, JSON.stringify(next)) } catch { /* yok */ }
+    setMap(next)
+  }
+  return { visible: (list) => list.filter((u) => !map[id(u)]), dismiss }
+}
+
+/** Don riski: önümüzdeki 7 günde gece sıcaklığı 2°C ve altına inen araziler (en soğuk gün ve derece). */
+export function FrostList({ fields, weather, engineer = false, big = false }) {
+  const rows = (fields ?? []).map((f) => {
+    const days = (weather[f.id]?.forecast ?? []).filter((d) => d.tempMin <= 2)
+    if (!days.length) return null
+    const worst = days.reduce((a, b) => (b.tempMin < a.tempMin ? b : a))
+    return { f, worst, count: days.length }
+  }).filter(Boolean).sort((a, b) => a.worst.tempMin - b.worst.tempMin)
+  if (!rows.length) return null
+  return (
+    <section className="mt-6" aria-label="Don riski olan araziler">
+      <h2 className={cx('mb-2 flex items-center gap-1.5 font-semibold text-sky-900', big ? 'text-lg' : 'text-sm')}><Snowflake className={big ? 'size-5' : 'size-4'} />Don riski olan araziler ({rows.length})</h2>
+      <ul className="divide-y divide-sky-100 overflow-hidden rounded-xl border-2 border-sky-200 bg-sky-50">
+        {rows.map(({ f, worst, count }) => (
+          <li key={f.id}><Link to={`/arazi/${f.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-sky-100">
+            <span className={cx('grid shrink-0 place-items-center rounded-lg font-bold tabular-nums', worst.tempMin <= -2 ? 'bg-sky-900 text-white' : 'bg-white text-sky-900 ring-1 ring-sky-300', big ? 'size-14 text-lg' : 'size-11 text-base')}>{Math.round(worst.tempMin)}°</span>
+            <span className="min-w-0 flex-1">
+              <span className={cx('block truncate font-semibold text-zinc-900', big ? 'text-base' : 'text-sm')}>{f.name}{engineer && f.farmerName && <span className="font-normal text-zinc-600"> · {f.farmerName}</span>}</span>
+              <span className={cx('block truncate text-zinc-700', big ? 'text-sm' : 'text-xs')}>{[f.crop, `${count} gece don riski`, `en soğuk ${new Date(worst.date).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', weekday: 'short' })}`].filter(Boolean).join(' · ')}</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-sky-700" />
+          </Link></li>
+        ))}
+      </ul>
+    </section>
+  )
 }
 
 const RANK = { danger: 0, warning: 1 }
@@ -71,7 +114,9 @@ export function buildUrgent({ fields = [], weather = {}, alerts = [], rx = [], e
   return out.filter((x) => !(x.key.startsWith('new-') && exp.has(x.key.slice(4)))).sort((a, b) => RANK[a.level] - RANK[b.level])
 }
 
-export function UrgentList({ items }) {
+export function UrgentList({ items: all }) {
+  const { visible, dismiss } = useDismissed()
+  const items = visible(all)
   if (!items.length) return null
   return (
     <section aria-label="Acil uyarılar" className="mb-6">
@@ -88,8 +133,13 @@ export function UrgentList({ items }) {
               {u.to && <ChevronRight className="mt-0.5 size-4 shrink-0 text-zinc-400" />}
             </>
           )
-          const cls = cx('flex gap-3 rounded-xl border-l-4 px-4 py-3', u.level === 'danger' ? 'border-red-700 bg-red-50' : 'border-amber-500 bg-amber-50')
-          return <li key={u.key}>{u.to ? <Link to={u.to} className={cx(cls, 'hover:brightness-[.98]')}>{body}</Link> : <div className={cls}>{body}</div>}</li>
+          const cls = cx('flex min-w-0 flex-1 gap-3 px-4 py-3', u.to && 'hover:brightness-[.98]')
+          return (
+            <li key={u.key} className={cx('flex items-start rounded-xl border-l-4', u.level === 'danger' ? 'border-red-700 bg-red-50' : 'border-amber-500 bg-amber-50')}>
+              {u.to ? <Link to={u.to} className={cls}>{body}</Link> : <div className={cls}>{body}</div>}
+              <button type="button" onClick={() => dismiss(u)} aria-label="Uyarıyı kapat" title="Kapat" className="m-1.5 grid size-9 shrink-0 place-items-center rounded-lg text-zinc-600 hover:bg-black/5"><X className="size-5" /></button>
+            </li>
+          )
         })}
       </ul>
       {items.length > 6 && <p className="mt-1 text-xs text-zinc-500">+{items.length - 6} uyarı daha</p>}

@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, Bot, ListChecks, ChevronRight, ClipboardList, History, Map, Megaphone, MessageCircle, Package, UserCheck, Users, Warehouse, Wheat } from 'lucide-react'
-import { aiApi, alertsApi, chatApi, dashboardApi, fieldsApi, followsApi, prescriptionsApi, usersApi } from '../../api/services'
+import { alertsApi, chatApi, dashboardApi, fieldsApi, followsApi, prescriptionsApi, usersApi } from '../../api/services'
 import FieldMap from '../../components/FieldMap'
 import FarmerHome from './FarmerHome'
-import { MarketPrices, ModuleRow, UrgentList, WeatherSection, buildUrgent, useFieldWeather } from './dashboardParts'
+import { FrostList, MarketPrices, ModuleRow, UrgentList, WeatherSection, buildUrgent, useFieldWeather } from './dashboardParts'
 import { useChat } from '../../context/ChatContext'
 import { useAuth } from '../../context/AuthContext'
 import { ACTIVITY, fmtDate, fmtNum } from '../../constants'
@@ -217,14 +217,13 @@ function MyFarmersPanel({ fields }) {
 }
 
 /**
- * Mühendis özeti (önem sırası): 1) acil uyarılar 2) bekleyen işler (takip istekleri, cevap bekleyen mesajlar,
- * onay bekleyen uygulamalar) 3) riskli araziler ve hava 4) reçete durumu 5) çiftçilerim + mini harita
- * 6) son teşhisler 7) istatistikler ve hal fiyatları 8) tüm modüller.
+ * Mühendis özeti (önem sırası):
+ * 1) acil uyarılar 2) don riski olan araziler 3) riskli araziler ve hava 4) reçete durumu 5) çiftçilerim + mini harita
+ * 6) istatistikler, son uygulamalar 7) hal fiyatları 8) bekleyen işler 9) tüm modüller.
  */
 function EngineerDashboard({ d }) {
   const { user } = useAuth()
   const fields = useLoad(fieldsApi.list)
-  const ai = useLoad(aiApi.list)
   const rx = useLoad(() => prescriptionsApi.list())
   const alerts = useLoad(alertsApi.active)
   const { unread, followPending } = useChat()
@@ -233,13 +232,7 @@ function EngineerDashboard({ d }) {
   return (
     <>
       <UrgentList items={urgent} />
-
-      <SectionTitle>Bekleyen işler</SectionTitle>
-      <div className="grid gap-3 md:grid-cols-3">
-        <FollowRequestsPanel />
-        <ConversationsPanel title={`Cevap bekleyen mesajlar${unread ? ` (${unread})` : ''}`} onlyUnread />
-        <AwaitingReviewPanel d={d} />
-      </div>
+      {fields.data && !wx.loading && <FrostList fields={fields.data} weather={wx.map} engineer />}
 
       <div className="mt-6">
         {fields.data?.length === 0
@@ -250,18 +243,6 @@ function EngineerDashboard({ d }) {
       <div className="grid gap-3">
         {rx.data ? <RxStatusPanel rx={rx.data} /> : <Panel title="Reçete durumu"><Spinner /></Panel>}
         <MyFarmersPanel fields={fields.data} />
-        <Panel title="Son teşhisler" to="/ai">
-          {!ai.data?.length ? <p className="text-sm text-zinc-500">Henüz teşhis yok</p> : (
-            <ul className="-mx-4 -mb-4 divide-y divide-zinc-100 border-t border-zinc-100">
-              {ai.data.slice(0, 4).map((a) => (
-                <li key={a.id} className="flex items-center gap-3 px-4 py-2.5">
-                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{a.topDiagnosis}</p><p className="truncate text-xs text-zinc-500">{a.farmerName} · {a.crop}{a.fieldName ? ` · ${a.fieldName}` : ''}</p></div>
-                  <span className="text-xs tabular-nums text-zinc-500">%{Math.round(a.confidence * 100)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
       </div>
 
       <SectionTitle>İstatistikler</SectionTitle>
@@ -276,6 +257,13 @@ function EngineerDashboard({ d }) {
         <Panel title="Son uygulamalar" to="/uygulamalar"><RecentActivities items={d.recentActivities} showFarmer /></Panel>
       </div>
       <div className="mt-6"><MarketPrices defaultCity={user.city} /></div>
+
+      <SectionTitle>Bekleyen işler</SectionTitle>
+      <div className="grid gap-3 md:grid-cols-3">
+        <FollowRequestsPanel />
+        <ConversationsPanel title={`Cevap bekleyen mesajlar${unread ? ` (${unread})` : ''}`} onlyUnread />
+        <AwaitingReviewPanel d={d} />
+      </div>
       <ModuleRow title="Tüm modüller" items={ENGINEER_MODULES} badges={{ '/mesajlar': unread, '/ciftcilerim': followPending, '/uygulamalar': d.awaitingReviewCount }} />
     </>
   )

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   BookOpen, Calculator, Camera, ChevronRight, ClipboardCheck, ClipboardList, Cloud, CloudRain, CloudSun, LayoutGrid,
-  Map, MessageCircle, Plus, Snowflake, Sun, Tag, UserCheck, Users, Warehouse, Wheat, Wind,
+  Map, MessageCircle, Plus, X, Snowflake, Sun, Tag, UserCheck, Users, Warehouse, Wheat, Wind,
 } from 'lucide-react'
 import { alertsApi, chatApi, dashboardApi, fieldsApi, followsApi, prescriptionsApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
@@ -12,7 +12,7 @@ import { useChat } from '../../context/ChatContext'
 import { ACTIVITY, REVIEW, fmtDate, fmtNum } from '../../constants'
 import { Button, Sheet, Spinner, Textarea, cx, useLoad, useToast } from '../../components/ui'
 import { LOC } from '../../i18n/core'
-import { MarketPrices, buildUrgent, useFieldWeather } from './dashboardParts'
+import { FrostList, MarketPrices, buildUrgent, useDismissed, useFieldWeather } from './dashboardParts'
 import ActivityForm from '../../components/ActivityForm'
 
 const r0 = (n) => Math.round(n)
@@ -80,8 +80,10 @@ function WeatherHero({ fields, weather, loading }) {
 }
 
 /** "Dikkat": en önemli 3 uyarı, sade bir dille, varsa tek düğmeyle. */
-function Attention({ items, first }) {
+function Attention({ items: raw, first }) {
   const [all, setAll] = useState(false)
+  const { visible, dismiss } = useDismissed()
+  const items = visible(raw)
   if (!items.length) return null
   const shown = all ? items : items.slice(0, 3)
   return (
@@ -96,6 +98,7 @@ function Attention({ items, first }) {
               <p className="mt-0.5 text-[15px] leading-snug text-zinc-700">{u.text}</p>
               {u.to && <Link to={u.to} className="mt-2 inline-flex h-10 items-center gap-1 rounded-xl bg-white px-4 text-sm font-semibold text-zinc-900 ring-1 ring-zinc-300">Aç<ChevronRight className="size-4" /></Link>}
             </div>
+            <button type="button" onClick={() => dismiss(u)} aria-label="Uyarıyı kapat" title="Kapat" className="-m-1 grid size-10 shrink-0 place-items-center rounded-xl text-zinc-700 hover:bg-black/5"><X className="size-6" /></button>
           </li>
         ))}
       </ul>
@@ -330,6 +333,7 @@ export default function FarmerHome() {
     <div className="text-[15px]">
       <Attention items={urgent} first />
       <WeatherHero fields={list} weather={wx.map} loading={wx.loading} />
+      {!wx.loading && <FrostList fields={list} weather={wx.map} big />}
 
       <section className="mt-6" aria-label="Ne yapmak istiyorsunuz?">
         <h2 className="mb-2 text-lg font-semibold">Ne yapmak istiyorsunuz?</h2>

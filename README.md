@@ -144,8 +144,9 @@ Yeni arazi formunda il → ilçe → mahalle/köy seçilir; her seçimde harita 
 
 ### Özet ekranı (önem sırası, tüm modüller tek sayfada)
 
-- **Çiftçi:** 1) acil uyarılar 2) bugünün havası + 5 gün 3) "Ne yapmak istiyorsunuz?" büyük düğmeler 4) mühendisten gelen mesajlar 5) yapmanız gerekenler (reçeteler) 6) arazilerim + son yaptıklarım 7) hal fiyatları 8) tüm modüller.
-- **Mühendis:** 1) acil uyarılar 2) bekleyen işler: takip istekleri, cevap bekleyen mesajlar, onay bekleyen uygulamalar 3) riskli araziler ve hava 4) reçete durumu 5) çiftçilerim + mini harita 6) son teşhisler 7) istatistikler ve hal fiyatları 8) tüm modüller.
+- **Çiftçi:** 1) acil uyarılar 2) bugünün havası + 5 gün, don riski olan araziler 3) "Ne yapmak istiyorsunuz?" büyük düğmeler 4) mühendisten gelen mesajlar 5) yapmanız gerekenler (reçeteler) 6) arazilerim + son yaptıklarım 7) hal fiyatları 8) tüm modüller.
+- **Mühendis:** 1) acil uyarılar 2) don riski olan araziler 3) riskli araziler ve hava 4) reçete durumu 5) çiftçilerim + mini harita 6) istatistikler ve son uygulamalar 7) hal fiyatları 8) bekleyen işler (takip istekleri, cevap bekleyen mesajlar, onay bekleyen uygulamalar) 9) tüm modüller.
+- Acil uyarılar çarpıyla kapatılır (tarayıcıda saklanır); içeriği değişen uyarı yeniden görünür. Çiftçide de bugünün havasının altında "Don riski olan araziler" vardır.
 
 ### Hal fiyatları
 Özette il seçmeli "Hal fiyatları" kartı: en son bültenin ürün, birim, en düşük / en yüksek / ortalama fiyatı; bülten tarihi ve kaynak her zaman yazılır.
