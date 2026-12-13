@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BookOpen, Bot, LayoutGrid, Wheat, Calculator, ClipboardList, CloudSun, History, LogOut, FolderTree, Map, Megaphone, MessageCircle, MessagesSquare, Package, Repeat, Sprout, UserCheck, Users, Warehouse } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -9,17 +10,18 @@ import LangSwitch from './LangSwitch'
 
 // mobile: false olanlar telefonda alt menüde değil, özet ekranındaki modüllerde ve yan menüde yer alır.
 const FARMER_NAV = [
-  { to: '/', label: 'Özet', icon: LayoutGrid, end: true },
-  { to: '/araziler', label: 'Araziler', icon: Map },
+  { to: '/', label: 'Ana sayfa', icon: LayoutGrid, end: true },
+  { to: '/araziler', label: 'Arazilerim', icon: Map },
   { to: '/mesajlar', label: 'Mesajlar', icon: MessageCircle, badge: true },
-  { to: '/hava', label: 'Hava', icon: CloudSun, mobile: false },
-  { to: '/receteler', label: 'Reçeteler', icon: ClipboardList },
-  { to: '/ai', label: 'Teşhis', icon: Bot },
-  { to: '/topluluk', label: 'Topluluk', icon: Users, mobile: false },
-  { to: '/muhendisler', label: 'Mühendisler', icon: UserCheck, mobile: false },
-  { to: '/mahsuller', label: 'Mahsuller', icon: Wheat, mobile: false },
-  { to: '/hesapla', label: 'Hesapla', icon: Calculator, mobile: false },
-  { to: '/depo', label: 'Depo', icon: Warehouse, mobile: false },
+  { to: '/receteler', label: 'Reçetelerim', icon: ClipboardList },
+  { to: '/ai', label: 'Hastalık sor', icon: Bot },
+  { to: '/hava', label: 'Hava durumu', icon: CloudSun, mobile: false },
+  // Aşağıdakiler yan menüde "Diğer" başlığı altında, telefonda ana sayfadaki "Diğer" düğmesinde.
+  { to: '/muhendisler', label: 'Mühendisler', icon: UserCheck, mobile: false, more: true },
+  { to: '/mahsuller', label: 'Ekinlerim', icon: Wheat, mobile: false, more: true },
+  { to: '/hesapla', label: 'Hesapla', icon: Calculator, mobile: false, more: true },
+  { to: '/depo', label: 'Depom', icon: Warehouse, mobile: false, more: true },
+  { to: '/topluluk', label: 'Topluluk', icon: Users, mobile: false, more: true },
 ]
 const ENGINEER_NAV = [
   { to: '/', label: 'Özet', icon: LayoutGrid, end: true },
@@ -72,12 +74,15 @@ function Shell() {
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col print:hidden border-r border-zinc-200 bg-white px-3 py-4 md:flex">
         <div className="px-2"><Logo /></div>
         <nav className="mt-6 space-y-0.5">
-          {(isAdmin ? nav : [...nav, { to: '/rehber', label: 'Hastalık rehberi', icon: BookOpen }]).map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end}
+          {(isAdmin ? nav : [...nav, { to: '/rehber', label: 'Hastalık rehberi', icon: BookOpen, more: !isEngineer }]).map((n, i, arr) => (
+            <Fragment key={n.to}>
+            {n.more && !arr[i - 1]?.more && <p className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-zinc-400">Diğer</p>}
+            <NavLink to={n.to} end={n.end}
               className={({ isActive }) => cx('flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium',
                 isActive ? 'bg-forest-50 text-forest-800' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900')}>
               <n.icon className="size-[18px]" />{n.label}{n.badge && <Count n={unread} className="ml-auto" />}{n.follow && <Count n={followPending} className="ml-auto" />}
             </NavLink>
+            </Fragment>
           ))}
         </nav>
         <div className="mt-auto border-t border-zinc-200 pt-3">
@@ -121,7 +126,7 @@ function Shell() {
       <nav className={cx('fixed inset-x-0 bottom-0 z-[1500]', isAdmin ? 'grid-cols-4' : 'grid-cols-5', ' border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] print:hidden md:hidden', inThread ? 'hidden' : 'grid')}>
         {nav.filter((n) => n.mobile !== false).map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end}
-            className={({ isActive }) => cx('flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium', isActive ? 'text-forest-800' : 'text-zinc-500')}>
+            className={({ isActive }) => cx('flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium', isActive ? 'text-forest-800' : 'text-zinc-500')}>
             <span className="relative"><n.icon className="size-[22px]" />{n.badge && <Count n={unread} className="absolute -right-3 -top-1.5" />}{n.follow && <Count n={followPending} className="absolute -right-3 -top-1.5" />}</span>{n.label}
           </NavLink>
         ))}

@@ -152,6 +152,17 @@ Yeni arazi formunda il → ilçe → mahalle/köy seçilir; her seçimde harita 
 - Ülke genelini tek yerden veren ücretsiz resmî bir API yok: Ticaret Bakanlığı Hal Kayıt Sistemi fiyatları dışarıya API olarak açmıyor. İstanbul, Konya, Balıkesir gibi belediyelerin verileri güncel/erişilebilir olduğunda ya da ücretli bir toplayıcı (CollectAPI vb.) seçildiğinde yeni sağlayıcı olarak eklenir.
 - API: `GET /marketprices/sources`, `GET /marketprices/{ilKodu}`.
 
+## Çiftçi ana sayfası (herkesin kullanabileceği sade ekran)
+
+Çiftçi girişte tek bir ekranda her şeyi görür ve buradan iş yapar (`pages/shared/FarmerHome.jsx`):
+- **Bugünün havası:** büyük sıcaklık, tek cümle ("Açık hava · gece -3°"), don/yağmur için sade uyarı ("Bugün ilaç ve gübre atmayın, yağmur yıkar."), 5 günlük küçük şerit. Birden fazla arazi varsa üstte arazi seçilir.
+- **Dikkat edin:** en önemli 3 uyarı, gerekiyorsa "Aç" düğmesiyle.
+- **Ne yapmak istiyorsunuz?** büyük düğmeler: Yaptığım işi kaydet, Mühendisime yaz, Hastalık mı var?, Reçetelerim, Arazilerim, Hava durumu, Hal fiyatları, Diğer.
+  - *Yaptığım işi kaydet* sayfadan çıkmadan 3 adımda kayıt alır: arazi → ne yaptınız → ne zaman (Bugün/Dün).
+  - *Mühendisime yaz* bağlı mühendise doğrudan mesaj gönderir; bağlı mühendis yoksa mühendis bulmaya yönlendirir.
+- **Yapmanız gerekenler** (uygulanacak reçeteler), **Arazilerim** (her arazide bugünkü hava ve "İş kaydet") ve **Hal fiyatları**.
+- Yan menü sadeleşti: Ana sayfa, Arazilerim, Mesajlar, Reçetelerim, Hastalık sor, Hava durumu; geri kalanlar "Diğer" başlığı altında.
+
 ## Dil desteği (Türkçe, İngilizce, Almanca)
 
 > **Şu an kapalı:** arayüz yalnızca Türkçe. Altyapı ve sözlükler duruyor; açmak için `frontend/src/i18n/core.js` içinde `I18N_ENABLED = true` yapmak yeterli.

@@ -1,0 +1,361 @@
+// Çiftçi ana ekranı: ilk kez açan biri her şeyi tek yerde, sade bir dille görsün ve buradan iş yapabilsin.
+// Kurallar: büyük yazı ve düğmeler, simge + kısa söz, teknik terim yok, her kartta tek bir belirgin işlem.
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  BookOpen, Calculator, Camera, ChevronRight, ClipboardCheck, ClipboardList, Cloud, CloudRain, CloudSun, LayoutGrid,
+  Map, MessageCircle, Plus, Snowflake, Sun, Tag, UserCheck, Users, Warehouse, Wheat, Wind,
+} from 'lucide-react'
+import { alertsApi, chatApi, fieldsApi, followsApi, prescriptionsApi } from '../../api/services'
+import { useAuth } from '../../context/AuthContext'
+import { useChat } from '../../context/ChatContext'
+import { ACTIVITY, fmtDate, fmtNum } from '../../constants'
+import { Button, Input, Sheet, Spinner, Textarea, cx, useLoad, useToast } from '../../components/ui'
+import { LOC } from '../../i18n/core'
+import { MarketPrices, buildUrgent, useFieldWeather } from './dashboardParts'
+
+const todayIso = () => new Date().toISOString().slice(0, 10)
+const r0 = (n) => Math.round(n)
+
+/** Günün havası için tek simge ve tek cümle. */
+function dayLook(d) {
+  if (!d) return { icon: CloudSun, text: '' }
+  if (d.tempMin <= 0 && d.precipitation >= 1) return { icon: Snowflake, text: 'Kar ya da buz olabilir' }
+  if (d.precipitation >= 5) return { icon: CloudRain, text: 'Yağmurlu' }
+  if (d.precipitation >= 1) return { icon: CloudRain, text: 'Hafif yağmur' }
+  if (d.windMax >= 40) return { icon: Wind, text: 'Rüzgarlı' }
+  if (d.humidityMean >= 80) return { icon: Cloud, text: 'Bulutlu' }
+  return { icon: Sun, text: 'Açık hava' }
+}
+
+/** Bugünün havası: büyük sıcaklık, tek cümle, önümüzdeki günler küçük. */
+function WeatherHero({ fields, weather, loading }) {
+  const [sel, setSel] = useState(0)
+  const list = fields.filter((f) => weather[f.id])
+  const f = list[Math.min(sel, list.length - 1)]
+  const w = f && weather[f.id]
+  if (loading) return <div className="rounded-2xl bg-white p-6 ring-1 ring-zinc-200"><Spinner label="Hava durumu yükleniyor…" /></div>
+  if (!w) return null
+  const days = w.forecast.slice(0, 6)
+  const today = days[0]
+  const look = dayLook(today)
+  const notes = []
+  if (today.tempMin <= 0) notes.push(`Gece don var (${r0(today.tempMin)}°). Fidelerinizi koruyun.`)
+  if (today.precipitation >= 5) notes.push('Bugün ilaç ve gübre atmayın, yağmur yıkar.')
+  const spray = w.warnings?.find((x) => x.type === 'spray')
+  if (spray?.level === 'ok' && !notes.length) notes.push('Bugün ilaçlama için uygun saatler var.')
+  return (
+    <section className="rounded-2xl bg-gradient-to-br from-sky-50 to-white p-5 ring-1 ring-sky-100" aria-label="Bugünün havası">
+      {list.length > 1 && (
+        <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1">
+          {list.map((x, i) => (
+            <button key={x.id} type="button" onClick={() => setSel(i)}
+              className={cx('shrink-0 rounded-full px-3 py-1.5 text-sm font-medium', i === sel ? 'bg-sky-800 text-white' : 'bg-white text-zinc-700 ring-1 ring-zinc-200')}>{x.name}</button>
+          ))}
+        </div>
+      )}
+      <div className="flex items-center gap-4">
+        <look.icon className="size-16 shrink-0 text-sky-700" strokeWidth={1.5} />
+        <div className="min-w-0">
+          <p className="text-5xl font-semibold tabular-nums tracking-tight">{r0(today.tempMax)}°</p>
+          <p className="text-base text-zinc-600">{look.text} · gece {r0(today.tempMin)}°</p>
+        </div>
+      </div>
+      {notes.map((n) => <p key={n} className="mt-3 rounded-xl bg-white px-3 py-2 text-base font-medium text-zinc-900 ring-1 ring-sky-100">{n}</p>)}
+      <ul className="mt-4 grid grid-cols-5 gap-1 text-center">
+        {days.slice(1).map((d) => {
+          const L = dayLook(d)
+          return (
+            <li key={d.date} className="rounded-xl bg-white/70 py-2">
+              <p className="text-xs font-medium text-zinc-500">{new Date(d.date).toLocaleDateString(LOC(), { weekday: 'short' })}</p>
+              <L.icon className="mx-auto my-1 size-6 text-sky-700" strokeWidth={1.75} />
+              <p className="text-sm font-semibold tabular-nums">{r0(d.tempMax)}°<span className="font-normal text-zinc-500"> {r0(d.tempMin)}°</span></p>
+            </li>
+          )
+        })}
+      </ul>
+      <Link to="/hava" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-sky-800">Ayrıntılı hava durumu<ChevronRight className="size-4" /></Link>
+    </section>
+  )
+}
+
+/** "Dikkat": en önemli 3 uyarı, sade bir dille, varsa tek düğmeyle. */
+function Attention({ items }) {
+  const [all, setAll] = useState(false)
+  if (!items.length) return null
+  const shown = all ? items : items.slice(0, 3)
+  return (
+    <section className="mt-6" aria-label="Dikkat">
+      <h2 className="mb-2 text-lg font-semibold">Dikkat edin</h2>
+      <ul className="space-y-2">
+        {shown.map((u) => (
+          <li key={u.key} className={cx('flex gap-3 rounded-2xl p-4', u.level === 'danger' ? 'bg-red-50 ring-1 ring-red-200' : 'bg-amber-50 ring-1 ring-amber-200')}>
+            <u.icon className={cx('mt-0.5 size-7 shrink-0', u.level === 'danger' ? 'text-red-700' : 'text-amber-700')} />
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-semibold">{u.title}</p>
+              <p className="mt-0.5 text-[15px] leading-snug text-zinc-700">{u.text}</p>
+              {u.to && <Link to={u.to} className="mt-2 inline-flex h-10 items-center gap-1 rounded-xl bg-white px-4 text-sm font-semibold text-zinc-900 ring-1 ring-zinc-300">Aç<ChevronRight className="size-4" /></Link>}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {items.length > 3 && (
+        <button type="button" onClick={() => setAll(!all)} className="mt-2 h-10 text-sm font-medium text-zinc-600">{all ? 'Daha az göster' : `${items.length - 3} uyarı daha göster`}</button>
+      )}
+    </section>
+  )
+}
+
+const Tile = ({ icon: Icon, label, sub, to, onClick, tone = 'forest', badge }) => {
+  const toneCls = { forest: 'bg-forest-50 text-forest-800', sky: 'bg-sky-50 text-sky-800', amber: 'bg-amber-50 text-amber-800', rose: 'bg-rose-50 text-rose-800', zinc: 'bg-zinc-100 text-zinc-700' }[tone]
+  const body = (
+    <>
+      <span className={cx('relative grid size-14 place-items-center rounded-2xl', toneCls)}>
+        <Icon className="size-7" strokeWidth={1.75} />
+        {badge > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-red-600 px-1 text-xs font-bold text-white" aria-label={`${badge} yeni`}>{badge}</span>}
+      </span>
+      <span className="mt-2 block text-base font-semibold leading-tight text-zinc-900">{label}</span>
+      {sub && <span className="mt-0.5 block text-[13px] leading-snug text-zinc-500">{sub}</span>}
+    </>
+  )
+  const cls = 'flex min-h-36 flex-col items-start rounded-2xl bg-white p-4 text-left ring-1 ring-zinc-200 transition hover:ring-forest-700 active:scale-[.98]'
+  return to ? <Link to={to} className={cls}>{body}</Link> : <button type="button" onClick={onClick} className={cls}>{body}</button>
+}
+
+/** Yapılan işi 3 adımda kaydet: arazi → ne yaptınız → kaydet. */
+function QuickLog({ open, onClose, fields, preset }) {
+  const toast = useToast()
+  const [fieldId, setFieldId] = useState(null)
+  const [type, setType] = useState(null)
+  const [product, setProduct] = useState('')
+  const [date, setDate] = useState(todayIso())
+  const [saving, setSaving] = useState(false)
+  const fid = fieldId ?? preset ?? (fields.length === 1 ? fields[0].id : null)
+  const reset = () => { setFieldId(null); setType(null); setProduct(''); setDate(todayIso()) }
+  const close = () => { reset(); onClose() }
+  const save = async () => {
+    setSaving(true)
+    try {
+      const r = await fieldsApi.addActivity(fid, { type, date, product: product.trim() || null, dose: null, note: null, photoUrl: null })
+      toast(r.message || 'Kaydedildi.'); close()
+    } catch (e) { toast(e.message, 'error') } finally { setSaving(false) }
+  }
+  return (
+    <Sheet open={open} onClose={close} title="Yaptığım işi kaydet">
+      <div className="space-y-5">
+        <div>
+          <p className="mb-2 text-base font-semibold">1. Hangi arazide?</p>
+          <div className="grid grid-cols-2 gap-2">
+            {fields.map((f) => (
+              <button key={f.id} type="button" onClick={() => setFieldId(f.id)}
+                className={cx('min-h-14 rounded-xl px-3 py-2 text-left text-base font-medium ring-1', fid === f.id ? 'bg-forest-800 text-white ring-forest-800' : 'bg-white ring-zinc-300')}>
+                {f.name}<span className={cx('block text-xs font-normal', fid === f.id ? 'text-forest-100' : 'text-zinc-500')}>{f.crop || 'Ürün yok'}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="mb-2 text-base font-semibold">2. Ne yaptınız?</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {Object.entries(ACTIVITY).map(([k, v]) => (
+              <button key={k} type="button" onClick={() => setType(k)}
+                className={cx('flex h-14 items-center gap-2 rounded-xl px-3 text-base font-medium ring-1', type === k ? 'bg-forest-800 text-white ring-forest-800' : 'bg-white ring-zinc-300')}>
+                <span className="size-3 shrink-0 rounded-full" style={{ background: v.color }} />{v.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {(type === 'Gubreleme' || type === 'Ilaclama') && (
+          <Input label="Ne kullandınız? (isterseniz)" value={product} onChange={(e) => setProduct(e.target.value)} placeholder={type === 'Gubreleme' ? 'Örn. Üre' : 'İlacın adı'} />
+        )}
+        <div>
+          <p className="mb-2 text-base font-semibold">3. Ne zaman?</p>
+          <div className="flex flex-wrap gap-2">
+            {[['Bugün', 0], ['Dün', 1]].map(([l, n]) => {
+              const v = new Date(Date.now() - n * 86400000).toISOString().slice(0, 10)
+              return <button key={l} type="button" onClick={() => setDate(v)} className={cx('h-12 rounded-xl px-5 text-base font-medium ring-1', date === v ? 'bg-forest-800 text-white ring-forest-800' : 'bg-white ring-zinc-300')}>{l}</button>
+            })}
+            <input type="date" value={date} max={todayIso()} onChange={(e) => setDate(e.target.value)} aria-label="Başka bir gün" className="h-12 rounded-xl border border-zinc-300 px-3 text-base" />
+          </div>
+        </div>
+        <Button className="h-14 w-full text-lg" loading={saving} disabled={!fid || !type} onClick={save}>Kaydet</Button>
+        {(!fid || !type) && <p className="-mt-3 text-center text-sm text-zinc-500">Araziyi ve yaptığınız işi seçin.</p>}
+      </div>
+    </Sheet>
+  )
+}
+
+/** Mühendise hızlı mesaj: yaz ve gönder; bağlı mühendis yoksa mühendis bulmaya yönlendir. */
+function QuickMessage({ open, onClose }) {
+  const toast = useToast()
+  const links = useLoad(() => (open ? followsApi.mine('Onaylandi') : Promise.resolve(null)), [open])
+  const engineers = links.data ?? []
+  const [to, setTo] = useState(null)
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  const eng = engineers.find((e) => e.engineerId === to) ?? engineers[0]
+  const send = async () => {
+    setSending(true)
+    try {
+      const c = await chatApi.open(eng.engineerId)
+      await chatApi.send(c.id, { text: text.trim(), refType: null, refId: null })
+      toast('Mesajınız gönderildi.'); setText(''); onClose()
+    } catch (e) { toast(e.message, 'error') } finally { setSending(false) }
+  }
+  return (
+    <Sheet open={open} onClose={onClose} title="Mühendisime yaz">
+      {links.loading || !links.data ? <Spinner /> : engineers.length === 0 ? (
+        <div className="space-y-3 text-base">
+          <p>Henüz bağlı bir ziraat mühendisiniz yok. Önce bir mühendis seçin, o onaylayınca buradan yazabilirsiniz.</p>
+          <Link to="/muhendisler" onClick={onClose} className="flex h-14 items-center justify-center rounded-xl bg-forest-800 text-lg font-semibold text-white">Mühendis bul</Link>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {engineers.length > 1 && (
+            <div className="flex flex-wrap gap-2">
+              {engineers.map((e) => (
+                <button key={e.engineerId} type="button" onClick={() => setTo(e.engineerId)}
+                  className={cx('h-12 rounded-xl px-4 text-base font-medium ring-1', eng.engineerId === e.engineerId ? 'bg-forest-800 text-white ring-forest-800' : 'bg-white ring-zinc-300')}>{e.engineerName}</button>
+              ))}
+            </div>
+          )}
+          {engineers.length === 1 && <p className="text-base">Kime: <span className="font-semibold">{eng.engineerName}</span></p>}
+          <Textarea label="Mesajınız" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Örn. Buğdayda sararma var, bakabilir misiniz?" />
+          <Button className="h-14 w-full text-lg" loading={sending} disabled={!text.trim()} onClick={send}>Gönder</Button>
+          <p className="text-center text-sm text-zinc-500">Fotoğraf göndermek için <Link to="/mesajlar" onClick={onClose} className="font-medium text-forest-800 underline">Mesajlar</Link> sayfasını açın.</p>
+        </div>
+      )}
+    </Sheet>
+  )
+}
+
+const MORE = [
+  { to: '/mahsuller', icon: Wheat, label: 'Ekinlerim' },
+  { to: '/hesapla', icon: Calculator, label: 'Gübre ve ilaç hesapla' },
+  { to: '/depo', icon: Warehouse, label: 'Depom' },
+  { to: '/muhendisler', icon: UserCheck, label: 'Mühendisler' },
+  { to: '/topluluk', icon: Users, label: 'Çiftçi sohbeti' },
+  { to: '/rehber', icon: BookOpen, label: 'Hastalık rehberi' },
+  { to: '/mesajlar', icon: MessageCircle, label: 'Tüm mesajlar' },
+  { to: '/profil', icon: LayoutGrid, label: 'Hesabım' },
+]
+
+/** Yapılacaklar: uygulanacak reçeteler, sade dille ve "Yaptım" düğmesiyle. */
+function ToDo({ rx }) {
+  const list = rx.filter((p) => (p.status === 'Onaylandi' || p.status === 'KismenUygulandi'))
+    .sort((a, b) => a.validUntil.localeCompare(b.validUntil))
+  if (!list.length) return null
+  return (
+    <section className="mt-6">
+      <h2 className="mb-2 text-lg font-semibold">Yapmanız gerekenler</h2>
+      <ul className="space-y-2">
+        {list.slice(0, 4).map((p) => (
+          <li key={p.id} className="flex items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-zinc-200">
+            <ClipboardList className="size-7 shrink-0 text-forest-700" />
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-semibold">{p.fieldName}: {p.target || p.crop} için ilaç/gübre</p>
+              <p className="text-sm text-zinc-600">Mühendisiniz yazdı. En geç {fmtDate(p.validUntil)} tarihine kadar uygulayın.</p>
+            </div>
+            <Link to={`/receteler/${p.id}`} className="flex h-11 shrink-0 items-center rounded-xl bg-forest-800 px-4 text-sm font-semibold text-white">Gör</Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Arazilerim: her arazi bir kart, bugünkü hava ve "İş kaydet" düğmesi. */
+function MyFields({ fields, weather, onLog }) {
+  return (
+    <section className="mt-6">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Arazilerim</h2>
+        <Link to="/araziler/yeni" className="flex h-10 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-forest-800 ring-1 ring-zinc-300"><Plus className="size-4" />Arazi ekle</Link>
+      </div>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {fields.map((f) => {
+          const d = weather[f.id]?.forecast?.[0]
+          const L = dayLook(d)
+          const warn = weather[f.id]?.warnings?.some((x) => x.level === 'danger')
+          return (
+            <li key={f.id} className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-zinc-200">
+              <Link to={`/arazi/${f.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                <span className={cx('grid size-12 shrink-0 place-items-center rounded-xl', warn ? 'bg-red-50 text-red-700' : 'bg-sky-50 text-sky-700')}>
+                  {d ? <span className="text-center leading-none"><L.icon className="mx-auto size-5" /><span className="text-xs font-semibold">{r0(d.tempMax)}°</span></span> : <Map className="size-6" />}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-base font-semibold">{f.name}</span>
+                  <span className="block truncate text-sm text-zinc-500">{[f.crop, f.areaDecare && `${fmtNum(f.areaDecare)} dönüm`].filter(Boolean).join(' · ')}</span>
+                </span>
+              </Link>
+              <button type="button" onClick={() => onLog(f.id)} className="h-11 shrink-0 rounded-xl px-3 text-sm font-semibold text-forest-800 ring-1 ring-zinc-300">İş kaydet</button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+export default function FarmerHome() {
+  const { unread } = useChat()
+  const { user } = useAuth()
+  const fields = useLoad(fieldsApi.list)
+  const rx = useLoad(() => prescriptionsApi.list())
+  const alerts = useLoad(alertsApi.active)
+  const wx = useFieldWeather(fields.data)
+  const [log, setLog] = useState({ open: false, preset: null })
+  const [msg, setMsg] = useState(false)
+  const [more, setMore] = useState(false)
+  const list = fields.data ?? []
+  const urgent = useMemo(() => buildUrgent({ fields: list, weather: wx.map, alerts: alerts.data ?? [], rx: rx.data ?? [] }), [list, wx.map, alerts.data, rx.data])
+  const activeRx = (rx.data ?? []).filter((p) => p.status === 'Onaylandi' || p.status === 'KismenUygulandi').length
+
+  if (fields.loading && !fields.data) return <Spinner />
+  if (!list.length) {
+    return (
+      <div className="rounded-2xl bg-white p-6 text-center ring-1 ring-zinc-200">
+        <Map className="mx-auto size-12 text-forest-700" strokeWidth={1.5} />
+        <p className="mt-3 text-xl font-semibold">İlk arazinizi ekleyin</p>
+        <p className="mt-1 text-base text-zinc-600">Araziniz eklenince hava durumu, uyarılar ve mühendis önerileri burada görünür.</p>
+        <Link to="/araziler/yeni" className="mt-5 inline-flex h-14 items-center gap-2 rounded-xl bg-forest-800 px-6 text-lg font-semibold text-white"><Plus className="size-5" />Arazi ekle</Link>
+      </div>
+    )
+  }
+  return (
+    <div className="text-[15px]">
+      <WeatherHero fields={list} weather={wx.map} loading={wx.loading} />
+      <Attention items={urgent} />
+
+      <section className="mt-6" aria-label="Ne yapmak istiyorsunuz?">
+        <h2 className="mb-2 text-lg font-semibold">Ne yapmak istiyorsunuz?</h2>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          <Tile icon={ClipboardCheck} label="Yaptığım işi kaydet" sub="Sulama, gübre, ilaç, hasat" onClick={() => setLog({ open: true, preset: null })} />
+          <Tile icon={MessageCircle} label="Mühendisime yaz" sub="Soru sorun, fotoğraf atın" tone="sky" onClick={() => setMsg(true)} badge={unread} />
+          <Tile icon={Camera} label="Hastalık mı var?" sub="Fotoğraf çekin, ne olduğunu söyleyelim" tone="rose" to="/ai" />
+          <Tile icon={ClipboardList} label="Reçetelerim" sub="Mühendisin yazdığı ilaç ve gübreler" tone="amber" to="/receteler" badge={activeRx} />
+          <Tile icon={Map} label="Arazilerim" sub="Tarlalarım, bahçelerim" to="/araziler" />
+          <Tile icon={CloudSun} label="Hava durumu" sub="7 günlük, don ve yağmur" tone="sky" to="/hava" />
+          <Tile icon={Tag} label="Hal fiyatları" sub="Bugün sebze meyve kaç para" tone="amber" onClick={() => document.getElementById('hal')?.scrollIntoView({ behavior: 'smooth' })} />
+          <Tile icon={LayoutGrid} label="Diğer" sub="Hesaplama, depo, rehber…" tone="zinc" onClick={() => setMore(true)} />
+        </div>
+      </section>
+
+      {rx.data && <ToDo rx={rx.data} />}
+      <MyFields fields={list} weather={wx.map} onLog={(id) => setLog({ open: true, preset: id })} />
+      <div id="hal" className="mt-6 scroll-mt-4"><MarketPrices defaultCity={user.city} /></div>
+
+      <QuickLog open={log.open} preset={log.preset} fields={list} onClose={() => setLog({ open: false, preset: null })} />
+      <QuickMessage open={msg} onClose={() => setMsg(false)} />
+      <Sheet open={more} onClose={() => setMore(false)} title="Diğer">
+        <div className="grid grid-cols-2 gap-2">
+          {MORE.map((m) => (
+            <Link key={m.to} to={m.to} onClick={() => setMore(false)} className="flex min-h-16 items-center gap-3 rounded-xl bg-white px-3 text-base font-medium ring-1 ring-zinc-200">
+              <m.icon className="size-6 shrink-0 text-forest-800" />{m.label}
+            </Link>
+          ))}
+        </div>
+      </Sheet>
+    </div>
+  )
+}

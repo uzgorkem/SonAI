@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Bot, Calculator, ChevronRight, ClipboardList, CloudSun, History, Map, Megaphone, MessageCircle, Package, Plus, UserCheck, Users, Warehouse, Wheat } from 'lucide-react'
+import { BookOpen, Bot, ChevronRight, ClipboardList, History, Map, Megaphone, MessageCircle, Package, UserCheck, Users, Warehouse, Wheat } from 'lucide-react'
 import { aiApi, alertsApi, chatApi, dashboardApi, fieldsApi, followsApi, prescriptionsApi } from '../../api/services'
-import { MarketPrices, ModuleRow, TodayTasks, UrgentList, WeatherSection, buildUrgent, useFieldWeather } from './dashboardParts'
+import FarmerHome from './FarmerHome'
+import { MarketPrices, ModuleRow, UrgentList, WeatherSection, buildUrgent, useFieldWeather } from './dashboardParts'
 import { useChat } from '../../context/ChatContext'
 import { useAuth } from '../../context/AuthContext'
 import { ACTIVITY, fmtDate, fmtNum } from '../../constants'
@@ -100,19 +101,6 @@ function ConversationsPanel({ title, onlyUnread }) {
   )
 }
 
-const FARMER_MODULES = [
-  { to: '/araziler', icon: Map, label: 'Arazilerim' },
-  { to: '/mesajlar', icon: MessageCircle, label: 'Mesajlar' },
-  { to: '/hava', icon: CloudSun, label: 'Hava' },
-  { to: '/receteler', icon: ClipboardList, label: 'Reçeteler' },
-  { to: '/ai', icon: Bot, label: 'Teşhis' },
-  { to: '/mahsuller', icon: Wheat, label: 'Mahsuller' },
-  { to: '/hesapla', icon: Calculator, label: 'Hesapla' },
-  { to: '/depo', icon: Warehouse, label: 'Depo' },
-  { to: '/topluluk', icon: Users, label: 'Topluluk' },
-  { to: '/muhendisler', icon: UserCheck, label: 'Mühendisler' },
-  { to: '/rehber', icon: BookOpen, label: 'Rehber' },
-]
 const ENGINEER_MODULES = [
   { to: '/mesajlar', icon: MessageCircle, label: 'Mesajlar' },
   { to: '/ciftcilerim', icon: UserCheck, label: 'Çiftçilerim' },
@@ -132,42 +120,6 @@ const ENGINEER_MODULES = [
  * Çiftçi özeti, önem sırasıyla: 1) acil uyarılar 2) hava durumu ve grafik 3) okunmamış mühendis mesajları
  * 4) özet sayılar 5) modüller 6) bugünün işleri (en altta).
  */
-function FarmerDashboard({ d }) {
-  const { user } = useAuth()
-  const { unread, followPending } = useChat()
-  const fields = useLoad(fieldsApi.list)
-  const alerts = useLoad(alertsApi.active)
-  const rx = useLoad(() => prescriptionsApi.list())
-  const wx = useFieldWeather(fields.data)
-  const urgent = buildUrgent({ fields: fields.data ?? [], weather: wx.map, alerts: alerts.data ?? [], rx: rx.data ?? [] })
-  return (
-    <>
-      <UrgentList items={urgent} />
-      {fields.data?.length === 0 ? (
-        <Link to="/araziler/yeni" className="mb-6 flex items-center gap-3 rounded-xl border border-dashed border-zinc-300 bg-white p-4 text-sm hover:bg-zinc-50">
-          <Plus className="size-5 text-forest-700" /><span><span className="font-medium">İlk arazinizi ekleyin</span><span className="block text-xs text-zinc-500">Arazinin bulunduğu yerin hava durumu ve uyarıları burada görünür.</span></span>
-        </Link>
-      ) : <WeatherSection fields={fields.data} weather={wx.map} loading={!fields.data || wx.loading} title="Hava durumu" />}
-      {unread > 0 && <div className="mb-6"><ConversationsPanel title={`Mühendisten okunmamış mesaj (${unread})`} onlyUnread /></div>}
-      <MarketPrices defaultCity={user.city} />
-
-      <SectionTitle>Özet</SectionTitle>
-      <StatGrid>
-        <Stat label="Arazi" value={d.fieldCount} sub={`${fmtNum(d.totalDecare)} dekar`} to="/araziler" />
-        <Stat label="Uygulama (30 gün)" value={d.activitiesLast30Days} to="/araziler" />
-        <Stat label="Okunmamış mesaj" value={unread} to="/mesajlar" />
-        <Stat label="Aktif uyarı" value={d.activeAlerts} />
-      </StatGrid>
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <Panel title="Son uygulamalar" to="/araziler"><RecentActivities items={d.recentActivities} /></Panel>
-        <Panel title="Ürün dağılımı (dekar)"><Bars data={d.decareByCrop} unit="da" /></Panel>
-      </div>
-      <ModuleRow items={FARMER_MODULES} badges={{ '/mesajlar': unread, '/muhendisler': followPending }} />
-      {fields.data && !wx.loading && <div className="mt-6"><TodayTasks fields={fields.data} weather={wx.map} rx={rx.data ?? []} /></div>}
-    </>
-  )
-}
-
 /** Mühendis: reçete durumu (onay bekleyen, uygulanmamış, süresi dolan). */
 function RxStatusPanel({ rx }) {
   const draft = rx.filter((p) => p.status === 'Taslak')
@@ -274,17 +226,21 @@ function EngineerDashboard({ d }) {
 
 export default function Dashboard() {
   const { user, isEngineer } = useAuth()
-  const dash = useLoad(dashboardApi.get, [user.id])
+  const dash = useLoad(() => (isEngineer ? dashboardApi.get() : Promise.resolve(null)), [user.id, isEngineer])
   const first = user.fullName.replace(/^Zir\. Müh\. /, '').split(' ')[0]
   const today = new Date().toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <div>
       <div className="mb-5">
-        <p className="text-sm text-zinc-500">{today}</p>
-        <h1 className="text-xl font-semibold tracking-tight md:text-2xl">Merhaba, {first}</h1>
+        <p className={cx('text-zinc-500', isEngineer ? 'text-sm' : 'text-base')}>{today}</p>
+        <h1 className={cx('font-semibold tracking-tight', isEngineer ? 'text-xl md:text-2xl' : 'text-2xl md:text-3xl')}>Merhaba, {first}</h1>
       </div>
-      <ErrorBox error={dash.error} />
-      {dash.loading && !dash.data ? <Spinner /> : dash.data && (isEngineer ? <EngineerDashboard d={dash.data} /> : <FarmerDashboard d={dash.data} />)}
+      {isEngineer ? (
+        <>
+          <ErrorBox error={dash.error} />
+          {dash.loading && !dash.data ? <Spinner /> : dash.data && <EngineerDashboard d={dash.data} />}
+        </>
+      ) : <FarmerHome />}
     </div>
   )
 }
