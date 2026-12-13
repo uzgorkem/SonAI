@@ -10,8 +10,10 @@ export const LANGS = [
   { code: 'de', label: 'Deutsch', short: 'DE', locale: 'de-DE' },
 ]
 const KEY = 'sonai.lang'
+/** Dil seçeneği şimdilik kapalı: arayüz Türkçe. Tekrar açmak için true yapın (seçiciler ve kayıt kendiliğinden geri gelir). */
+export const I18N_ENABLED = false
 const DICTS = { en, de }
-const pick = (c) => (LANGS.some((l) => l.code === c) ? c : 'tr')
+const pick = (c) => (I18N_ENABLED && LANGS.some((l) => l.code === c) ? c : 'tr')
 
 // Durum globalThis üzerinde tutulur: geliştirme sunucusunda (özellikle Windows'ta) bu modül JSX çalışma zamanından
 // farklı bir yolla yüklenip iki kopya oluşabiliyor; tek ortak durum, dil değişince tüm arayüzün çevrilmesini sağlar.

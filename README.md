@@ -154,6 +154,8 @@ Yeni arazi formunda il → ilçe → mahalle/köy seçilir; her seçimde harita 
 
 ## Dil desteği (Türkçe, İngilizce, Almanca)
 
+> **Şu an kapalı:** arayüz yalnızca Türkçe. Altyapı ve sözlükler duruyor; açmak için `frontend/src/i18n/core.js` içinde `I18N_ENABLED = true` yapmak yeterli.
+
 - Varsayılan dil Türkçe. Giriş ekranının sağ üstünde, menünün altında (mobilde üst çubukta) ve Profil sayfasında **TR / EN / DE** seçicisi var.
 - Seçim kullanıcıya kaydedilir: `PUT /api/v1/users/me/language` (`tr`, `en`, `de`). Kullanıcı başka cihazdan girdiğinde kendi dili açılır (`Users.Language`, migration `UserLanguage`).
 - Çeviriler `frontend/src/i18n/en.json` ve `de.json` içinde; anahtar Türkçe metnin kendisi. JSX'teki metinler ve `placeholder`, `title`, `aria-label` gibi öznitelikler özel JSX çalışma zamanıyla (`src/i18n/jsx-runtime.js`) otomatik çevrilir, bileşenlere `t()` eklemek gerekmez. `{0}` içeren anahtarlar kalıp olarak eşleşir ("{0} okunmamış mesaj").

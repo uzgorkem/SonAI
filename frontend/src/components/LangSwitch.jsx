@@ -1,5 +1,5 @@
 import { Languages } from 'lucide-react'
-import { LANGS, getLang, setLang } from '../i18n/core'
+import { I18N_ENABLED, LANGS, getLang, setLang } from '../i18n/core'
 import { usersApi } from '../api/services'
 import { tokenStore } from '../api/client'
 import { cx } from './ui'
@@ -7,6 +7,7 @@ import { cx } from './ui'
 /** Dil seçici (TR / EN / DE). Oturum açıksa seçim hesaba da kaydedilir. */
 export default function LangSwitch({ compact = false, className }) {
   const cur = getLang()
+  if (!I18N_ENABLED) return null
   const change = (code) => {
     if (code === cur) return
     if (tokenStore.get()) usersApi.setLanguage(code).catch(() => {})
