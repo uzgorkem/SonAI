@@ -3,6 +3,7 @@
 
 import { prescriptionRoutes, seedPrescriptions } from './mockPrescriptions'
 import { libraryRoutes, upgradeDb } from './mockLibrary'
+import { chatRoutes, seedChat } from './mockChat'
 import { areaM2 } from '../lib/geo'
 
 const KEY = 'sonai.demo.v1'
@@ -92,6 +93,7 @@ try { db = JSON.parse(localStorage.getItem(KEY)) } catch { db = null }
 if (!db) db = seed()
 if (!db.products) seedPrescriptions(db, d, h)
 upgradeDb(db)
+seedChat(db)
 try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* yok */ }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* kota dolarsa bellekte devam */ } }
 const nextId = () => ++db.seq
@@ -280,6 +282,7 @@ const rx = rxRoutes.pop()
 // Kütüphane/kayıt rotaları önce eşleşsin (login gibi aynı yolu ezenler dahil)
 routes.unshift(...libraryRoutes({ db: () => db, ok, fail, me, isEng, user, nextId, persist, getField, fieldDto, refreshDerived: rx.refreshDerived }))
 routes.push(...rxRoutes)
+routes.push(...chatRoutes({ db: () => db, ok, fail, me, user, nextId, persist }))
 
 export async function mockRequest(method, path, body) {
   await new Promise((r) => setTimeout(r, 120))

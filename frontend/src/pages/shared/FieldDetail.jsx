@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, FileText, Pencil, Phone, Plus, ShieldAlert, Trash2 } from 'lucide-react'
+import { ArrowLeft, FileText, MessageCircle, Pencil, Phone, Plus, ShieldAlert, Trash2 } from 'lucide-react'
 import { complianceApi, fieldsApi, prescriptionsApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
+import { useChat } from '../../context/ChatContext'
 import { ACTIVITY, IRRIGATION, fmtDate, fmtNum, today } from '../../constants'
 import { Button, Card, ErrorBox, Input, PageTitle, Sheet, Spinner, Tabs, Textarea, useLoad, useToast } from '../../components/ui'
 import ActivityTimeline from '../../components/ActivityTimeline'
@@ -41,6 +42,7 @@ function ActivityForm({ onSubmit, saving }) {
 export default function FieldDetail() {
   const { id } = useParams()
   const { user, isEngineer } = useAuth()
+  const { openWith } = useChat()
   const toast = useToast()
   const field = useLoad(() => fieldsApi.get(id), [id])
   const acts = useLoad(() => fieldsApi.activities(id), [id])
@@ -74,6 +76,7 @@ export default function FieldDetail() {
       <PageTitle title={f.name} sub={`${f.crop} · ${f.village || '—'}`}
         action={<div className="flex gap-2">
           <Link to={`/arazi/${f.id}/karne`}><Button size="sm" variant="outline"><FileText className="size-4" />Karne</Button></Link>
+          {isEngineer && <Button size="sm" variant="outline" aria-label="Çiftçiye mesaj yaz" onClick={() => openWith(f.userId, { type: 'Arazi', id: f.id }).catch((e) => toast(e.message, 'error'))}><MessageCircle className="size-4" />Yaz</Button>}
           {isEngineer && <Link to={`/receteler/yeni?arazi=${f.id}`}><Button size="sm"><Plus className="size-4" />Reçete</Button></Link>}
           {mine && <Button size="sm" onClick={() => setAdding(true)}><Plus className="size-4" />Uygulama</Button>}
         </div>} />

@@ -26,6 +26,7 @@ import AuditLog from './pages/rx/AuditLog'
 import FieldEditor from './pages/farmer/FieldEditor'
 import Crops from './pages/farmer/Crops'
 import Profile from './pages/shared/Profile'
+import Messages from './pages/shared/Messages'
 
 export default function App() {
   const { user, isEngineer } = useAuth()
@@ -58,6 +59,8 @@ export default function App() {
               <Route path="danis" element={<AskPage />} />
             </>
           )}
+          <Route path="mesajlar" element={<Messages />} />
+          <Route path="mesajlar/:id" element={<Messages />} />
           <Route path="arazi/:id" element={<FieldDetail />} />
           <Route path="arazi/:id/karne" element={<Scorecard />} />
           <Route path="receteler" element={<Prescriptions />} />

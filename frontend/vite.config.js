@@ -12,6 +12,6 @@ export default defineConfig({
   build: process.env.VITE_DEMO === '1' ? { outDir: 'dist-demo' } : undefined,
   server: {
     host: true,
-    proxy: { '/api': API, '/uploads': API },
+    proxy: { '/api': API, '/uploads': API, '/hubs': { target: API, ws: true } },
   },
 })

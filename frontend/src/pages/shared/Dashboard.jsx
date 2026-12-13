@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { BookOpen, Bot, Calculator, ChevronRight, ClipboardList, CloudSun, Droplets, History, Map, Megaphone, MessagesSquare, Package, Users, Warehouse, Wheat, Wind } from 'lucide-react'
+import { BookOpen, Bot, Calculator, ChevronRight, ClipboardList, CloudSun, Droplets, History, Map, Megaphone, MessagesSquare, Package, Users, Warehouse, Wheat, Wind, MessageCircle } from 'lucide-react'
 import { aiApi, alertsApi, dashboardApi, fieldsApi, questionsApi, weatherApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
 import { ACTIVITY, fmtDate, fmtNum } from '../../constants'
@@ -132,6 +132,7 @@ function FarmerDashboard({ d }) {
       <SectionTitle>Modüller</SectionTitle>
       <Modules items={[
         { to: '/araziler', icon: Map, label: 'Arazilerim', sub: 'Sınır çizimi ve alan' },
+        { to: '/mesajlar', icon: MessageCircle, label: 'Mesajlar', sub: 'Mühendisle canlı yazışma' },
         { to: '/hava', icon: CloudSun, label: 'Hava durumu', sub: '14 gün + 7 gün tahmin' },
         { to: '/receteler', icon: ClipboardList, label: 'Reçetelerim', sub: 'Uygulama bildir' },
         { to: '/ai', icon: Bot, label: 'Hastalık teşhisi', sub: 'Fotoğrafla sorgula' },
@@ -199,6 +200,7 @@ function EngineerDashboard({ d }) {
       <SectionTitle>Modüller</SectionTitle>
       <Modules items={[
         { to: '/receteler', icon: ClipboardList, label: 'Reçeteler', sub: 'Yaz, onayla, takip et' },
+        { to: '/mesajlar', icon: MessageCircle, label: 'Mesajlar', sub: 'Çiftçilerle canlı yazışma' },
         { to: '/sorular', icon: MessagesSquare, label: 'Sorular', sub: 'Çiftçi soruları' },
         { to: '/harita', icon: Map, label: 'Bölge haritası', sub: 'Tüm araziler' },
         { to: '/ai', icon: Bot, label: 'Teşhisler', sub: 'AI sonuçları' },

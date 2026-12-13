@@ -99,6 +99,17 @@ Mühendis (kontrol eden) reçete yazar, çiftçi sahadan uygulamayı bildirir; s
 
 Eski veritabanları için migration telefonları `05XXXXXXXXX` biçimine çevirir; `UpgradeSeeder` mevcut kullanıcıları ad/soyad olarak ayırır, eski ilaçları etken madde kütüphanesine bağlar ve poligonu olmayan arazilere aynı alanda örnek sınır çizer.
 
+## Canlı mesajlaşma
+
+| Bölüm | Ne yapar | API |
+|---|---|---|
+| Sohbet | Çiftçi ↔ mühendis birebir sohbet (her çift için tek sohbet). Mesajlar PostgreSQL'de kalıcıdır, yalnızca iki katılımcı görür. | `GET /chat/conversations`, `POST /chat/open/{userId}`, `GET/POST /chat/conversations/{id}/messages` |
+| Anlık iletim | SignalR hub'ı `/hubs/chat` (JWT, `access_token` sorgu parametresiyle). Olaylar: `message`, `read`, `typing`. Bağlantı koparsa otomatik yeniden bağlanır, kaçan mesajlar REST'ten yeniden çekilir. | `/hubs/chat` |
+| Okundu bilgisi | Sohbet açıkken gelen mesajlar okundu sayılır; gönderen tek tik (iletildi) / çift mavi tik (okundu) görür. Menüde okunmamış sayısı. | `POST /chat/conversations/{id}/read`, `GET /chat/unread` |
+| Kayıt paylaşımı | Mesaja o sohbetteki çiftçinin arazisi, reçetesi (çiftçi taslakları görmez) veya teşhisi eklenir; kartla ilgili sayfaya gidilir. Mühendis arazi sayfasındaki "Yaz" ile araziyi ekli sohbet açar. | `GET /chat/conversations/{id}/shareables` |
+
+Önizlemede (backend'siz) karşı taraf kısa bir otomatik yanıt verir; gerçek sürümde bu yoktur.
+
 ## Prototipteki bilinçli sınırlar (Faz 2)
 - **AI analizi demo:** `DemoDiseaseAnalyzer` fotoğrafı işlemez; ürün + belirti metnini hastalık rehberiyle eşleştirir ve sonuçta "Demo analiz" etiketi görünür. Gerçek görsel modele geçmek için `IDiseaseAnalyzer` uygulayan yeni bir sınıf yazıp `BusinessServiceRegistration` içinde kaydı değiştirmek yeterli.
 - **Hava durumu:** Open-Meteo'ya ulaşılamazsa servis açıkça "Örnek veri" etiketli veri döner (uygulama çökmez).

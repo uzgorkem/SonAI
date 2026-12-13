@@ -114,3 +114,16 @@ export const ingredientsApi = {
   update: (id, dto) => http.put(`/activeingredients/${id}`, dto),
   remove: (id) => http.del(`/activeingredients/${id}`),
 }
+
+/** Çiftçi ↔ mühendis mesajlaşma. Anlık olaylar lib/chatSocket.js üzerinden gelir. */
+export const chatApi = {
+  contacts: () => http.get('/chat/contacts'),
+  conversations: () => http.get('/chat/conversations'),
+  conversation: (id) => http.get(`/chat/conversations/${id}`),
+  open: (userId) => http.post(`/chat/open/${userId}`).then((r) => r.data),
+  messages: (id, before) => http.get(`/chat/conversations/${id}/messages?take=40${before ? `&before=${before}` : ''}`),
+  send: (id, dto) => http.post(`/chat/conversations/${id}/messages`, dto).then((r) => r.data),
+  read: (id) => http.post(`/chat/conversations/${id}/read`),
+  shareables: (id) => http.get(`/chat/conversations/${id}/shareables`),
+  unread: () => http.get('/chat/unread'),
+}

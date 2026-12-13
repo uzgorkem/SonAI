@@ -1,18 +1,20 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { BookOpen, Bot, LayoutGrid, Wheat, Calculator, ClipboardList, CloudSun, History, LogOut, Map, Megaphone, MessagesSquare, Package, Repeat, Sprout, Users, Warehouse } from 'lucide-react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { BookOpen, Bot, LayoutGrid, Wheat, Calculator, ClipboardList, CloudSun, History, LogOut, Map, Megaphone, MessageCircle, MessagesSquare, Package, Repeat, Sprout, Users, Warehouse } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { cx } from './ui'
 import { DEMO } from '../api/client'
 import { resetDemo } from '../api/mock'
+import { ChatProvider, useChat } from '../context/ChatContext'
 
 // mobile: false olanlar telefonda alt menüde değil, özet ekranındaki modüllerde ve yan menüde yer alır.
 const FARMER_NAV = [
   { to: '/', label: 'Özet', icon: LayoutGrid, end: true },
   { to: '/araziler', label: 'Araziler', icon: Map },
+  { to: '/mesajlar', label: 'Mesajlar', icon: MessageCircle, badge: true },
   { to: '/hava', label: 'Hava', icon: CloudSun, mobile: false },
   { to: '/receteler', label: 'Reçeteler', icon: ClipboardList },
   { to: '/ai', label: 'Teşhis', icon: Bot },
-  { to: '/danis', label: 'Danış', icon: MessagesSquare },
+  { to: '/danis', label: 'Danış', icon: MessagesSquare, mobile: false },
   { to: '/mahsuller', label: 'Mahsuller', icon: Wheat, mobile: false },
   { to: '/hesapla', label: 'Hesapla', icon: Calculator, mobile: false },
   { to: '/depo', label: 'Depo', icon: Warehouse, mobile: false },
@@ -20,9 +22,10 @@ const FARMER_NAV = [
 const ENGINEER_NAV = [
   { to: '/', label: 'Özet', icon: LayoutGrid, end: true },
   { to: '/receteler', label: 'Reçeteler', icon: ClipboardList },
+  { to: '/mesajlar', label: 'Mesajlar', icon: MessageCircle, badge: true },
   { to: '/sorular', label: 'Sorular', icon: MessagesSquare },
   { to: '/harita', label: 'Harita', icon: Map },
-  { to: '/ai', label: 'Teşhisler', icon: Bot },
+  { to: '/ai', label: 'Teşhisler', icon: Bot, mobile: false },
   { to: '/uyarilar', label: 'Uyarılar', icon: Megaphone, mobile: false },
   { to: '/katalog', label: 'Kütüphane', icon: Package, mobile: false },
   { to: '/depo', label: 'Depolar', icon: Warehouse, mobile: false },
@@ -36,8 +39,19 @@ const Logo = () => (
   </span>
 )
 
+const Count = ({ n, className }) => (n > 0
+  ? <span className={cx('grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-semibold leading-none text-white', className)} aria-label={`${n} okunmamış`}>{n > 99 ? '99+' : n}</span>
+  : null)
+
 export default function Layout() {
+  return <ChatProvider><Shell /></ChatProvider>
+}
+
+function Shell() {
   const { user, isEngineer, switchRole, logout } = useAuth()
+  const { unread } = useChat()
+  const { pathname } = useLocation()
+  const inThread = /^\/mesajlar\/\d+/.test(pathname)
   const nav = isEngineer ? ENGINEER_NAV : FARMER_NAV
   const navigate = useNavigate()
   const roleLabel = isEngineer ? `Ziraat mühendisi${user.companyName ? ` · ${user.companyName}` : ''}` : `Çiftçi${user.district ? ` · ${user.district}` : ''}`
@@ -53,7 +67,7 @@ export default function Layout() {
             <NavLink key={n.to} to={n.to} end={n.end}
               className={({ isActive }) => cx('flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium',
                 isActive ? 'bg-forest-50 text-forest-800' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900')}>
-              <n.icon className="size-[18px]" />{n.label}
+              <n.icon className="size-[18px]" />{n.label}{n.badge && <Count n={unread} className="ml-auto" />}
             </NavLink>
           ))}
         </nav>
@@ -93,11 +107,11 @@ export default function Layout() {
       </main>
 
       {/* Mobil: alt menü */}
-      <nav className="fixed inset-x-0 bottom-0 z-[1500] grid grid-cols-5 print:hidden border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className={cx('fixed inset-x-0 bottom-0 z-[1500] grid-cols-5 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] print:hidden md:hidden', inThread ? 'hidden' : 'grid')}>
         {nav.filter((n) => n.mobile !== false).map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end}
             className={({ isActive }) => cx('flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium', isActive ? 'text-forest-800' : 'text-zinc-500')}>
-            <n.icon className="size-[22px]" />{n.label}
+            <span className="relative"><n.icon className="size-[22px]" />{n.badge && <Count n={unread} className="absolute -right-3 -top-1.5" />}</span>{n.label}
           </NavLink>
         ))}
       </nav>
