@@ -142,7 +142,9 @@ Yeni arazi formunda il → ilçe → mahalle/köy seçilir; her seçimde harita 
 - Konum: OpenStreetMap Nominatim (saniyede en çok 1 istek, sonuçlar `GeoPlace` tablosunda önbelleklenir). Ulaşılamazsa ilçe, o da yoksa il merkezine düşer ve arayüz bunu söyler. Ayarlar `appsettings.json` → `Geo` (`Enabled`, `NominatimUrl`, `UserAgent`).
 - API: `GET /geo/cities`, `GET /geo/cities/{code}/districts`, `GET /geo/cities/{code}/districts/{ilçe}/neighbourhoods`, `GET /geo/locate?city=&district=&neighbourhood=`.
 
-Çiftçi özetinde her arazi, bulunduğu yerin anlık sıcaklığı, günlük en yüksek/en düşük, yağış, rüzgâr ve don/ilaçlama uyarılarıyla listelenir.
+### Özet ekranı (önem sırası)
+- **Çiftçi:** 1) acil uyarılar (don, yoğun yağış, kritik mühendis uyarısı, hasat yasağı, yeni reçete; yalnızca varsa) 2) hava durumu: arazi seçici, 7 günlük sıcaklık grafiği, yağış ve rüzgâr 3) bugünün işleri (uygulanacak reçeteler, ilaçlamaya uygun saatler) 4) mühendisten okunmamış mesajlar 5) sayılar ve son uygulamalar 6) modüller (altta, simge satırı).
+- **Mühendis:** 1) acil uyarılar (bağlı arazilerdeki hava riskleri, hasat yasakları, süresi dolmak üzere olan reçeteler) 2) riskli araziler önde olacak şekilde hava ve grafik 3) takip istekleri ve cevap bekleyen mesajlar 4) reçete durumu (onay bekleyen, uygulanmayan, süresi dolan) 5) son teşhisler 6) istatistikler ve modüller.
 
 ## Prototipteki bilinçli sınırlar (Faz 2)
 - **AI analizi demo:** `DemoDiseaseAnalyzer` fotoğrafı işlemez; ürün + belirti metnini hastalık rehberiyle eşleştirir ve sonuçta "Demo analiz" etiketi görünür. Gerçek görsel modele geçmek için `IDiseaseAnalyzer` uygulayan yeni bir sınıf yazıp `BusinessServiceRegistration` içinde kaydı değiştirmek yeterli.
