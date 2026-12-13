@@ -11,3 +11,5 @@ public enum PrescriptionStatus { Taslak, Onaylandi, KismenUygulandi, Tamamlandi,
 public enum IssueLevel { Hata, Uyari, Bilgi }
 /// <summary>Mesaja eklenebilen kayıt türü.</summary>
 public enum ChatRefType { Arazi, Recete, Teshis }
+/// <summary>Çiftçinin mühendise takip isteği.</summary>
+public enum FollowStatus { Bekliyor, Onaylandi, Reddedildi }

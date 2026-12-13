@@ -32,6 +32,9 @@ public class FieldConfiguration : IEntityTypeConfiguration<Field>
         b.HasMany(x => x.Activities).WithOne(a => a.Field).HasForeignKey(a => a.FieldId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(x => x.Crops).WithOne(c => c.Field).HasForeignKey(c => c.FieldId).OnDelete(DeleteBehavior.Cascade);
         b.Property(x => x.BoundaryJson).HasColumnType("jsonb");
+        b.Property(x => x.City).HasMaxLength(40);
+        b.Property(x => x.District).HasMaxLength(60);
+        b.Property(x => x.Village).HasMaxLength(160);
     }
 }
 
@@ -162,5 +165,27 @@ public class ChatMessageConfiguration : IEntityTypeConfiguration<ChatMessage>
         b.HasOne(x => x.Sender).WithMany().HasForeignKey(x => x.SenderId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.ConversationId, x.Id });
         b.HasIndex(x => new { x.ConversationId, x.ReadAt });
+    }
+}
+
+public class GeoPlaceConfiguration : IEntityTypeConfiguration<GeoPlace>
+{
+    public void Configure(EntityTypeBuilder<GeoPlace> b)
+    {
+        b.Property(x => x.Key).HasMaxLength(300).IsRequired();
+        b.HasIndex(x => x.Key).IsUnique();
+        b.Property(x => x.Source).HasMaxLength(20);
+    }
+}
+
+public class FarmerFollowConfiguration : IEntityTypeConfiguration<FarmerFollow>
+{
+    public void Configure(EntityTypeBuilder<FarmerFollow> b)
+    {
+        b.HasOne(x => x.Farmer).WithMany().HasForeignKey(x => x.FarmerId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(x => x.Engineer).WithMany().HasForeignKey(x => x.EngineerId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.FarmerId, x.EngineerId }).IsUnique();
+        b.HasIndex(x => new { x.EngineerId, x.Status });
+        b.Property(x => x.Note).HasMaxLength(300);
     }
 }

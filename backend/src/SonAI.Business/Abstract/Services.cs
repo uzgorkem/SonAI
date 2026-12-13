@@ -163,4 +163,28 @@ public interface IChatNotifier
 {
     Task MessageCreatedAsync(IEnumerable<int> userIds, ChatMessageDto message);
     Task MessagesReadAsync(int userId, ChatReadDto read);
+    /// <summary>Genel olay (ör. "follow": takip isteği/onayı).</summary>
+    Task NotifyAsync(int userId, string eventName, object payload);
+}
+
+/// <summary>Mühendisin hangi çiftçilerin verisini görebileceği. Tüm yöneticiler bu kapsamı kullanır.</summary>
+public interface IFarmerAccessService
+{
+    /// <summary>Mühendis için onaylı bağlantısı olan çiftçiler; çiftçi için boş.</summary>
+    IQueryable<int> LinkedFarmerIds();
+    /// <summary>Kendisi ya da onaylı bağlantılı çiftçisi mi?</summary>
+    Task<bool> CanSeeAsync(int ownerId);
+}
+
+/// <summary>Takip sistemi: çiftçi mühendisi takip etmek ister, mühendis onaylar/reddeder.</summary>
+public interface IFollowService
+{
+    Task<IDataResult<List<EngineerCardDto>>> GetEngineersAsync();
+    Task<IDataResult<List<FollowDto>>> GetMineAsync(FollowStatus? status);
+    Task<IDataResult<FollowDto>> RequestAsync(FollowRequestDto dto);
+    Task<IDataResult<FollowDto>> ApproveAsync(int id);
+    Task<IDataResult<FollowDto>> RejectAsync(int id);
+    /// <summary>Çiftçi takibi bırakır / isteği geri çeker; mühendis bağlantıyı kaldırır.</summary>
+    Task<IResult> RemoveAsync(int id);
+    Task<IDataResult<int>> GetPendingCountAsync();
 }

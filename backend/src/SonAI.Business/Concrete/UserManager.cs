@@ -10,7 +10,7 @@ using SonAI.Entities.Enums;
 
 namespace SonAI.Business.Concrete;
 
-public class UserManager(IUserDal userDal, ICurrentUser current) : IUserService
+public class UserManager(IUserDal userDal, ICurrentUser current, IFarmerAccessService access) : IUserService
 {
     public async Task<IDataResult<UserDto>> GetMeAsync()
     {
@@ -20,7 +20,8 @@ public class UserManager(IUserDal userDal, ICurrentUser current) : IUserService
 
     public async Task<IDataResult<List<FarmerSummaryDto>>> GetFarmersAsync()
     {
-        var list = await userDal.Query().Where(u => u.Role == UserRole.Farmer).Include(u => u.Fields).OrderBy(u => u.FullName).ToListAsync();
+        var linked = access.LinkedFarmerIds();
+        var list = await userDal.Query().Where(u => u.Role == UserRole.Farmer && linked.Contains(u.Id)).Include(u => u.Fields).OrderBy(u => u.FullName).ToListAsync();
         return new SuccessDataResult<List<FarmerSummaryDto>>(list.Select(u => new FarmerSummaryDto(u.Id, u.FullName, u.Phone, u.Village, u.District,
             u.Fields.Count, u.Fields.Sum(f => f.AreaDecare), u.Fields.Select(f => f.Crop).Distinct().ToList())).ToList());
     }

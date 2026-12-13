@@ -15,7 +15,7 @@ namespace SonAI.Business.Concrete;
 /// - Mesajları yalnızca iki katılımcı görür ve yazar.
 /// - Eklenen kayıt (arazi, reçete, teşhis) o sohbetteki çiftçiye ait olmalıdır.</summary>
 public class ChatManager(IConversationDal convDal, IChatMessageDal msgDal, IUserDal userDal, IFieldDal fieldDal,
-    IPrescriptionDal rxDal, IAiAnalysisDal aiDal, IChatNotifier notifier, ICurrentUser current) : IChatService
+    IPrescriptionDal rxDal, IAiAnalysisDal aiDal, IChatNotifier notifier, ICurrentUser current, IFarmerAccessService access) : IChatService
 {
     public const int MaxText = 2000;
 
@@ -34,7 +34,10 @@ public class ChatManager(IConversationDal convDal, IChatMessageDal msgDal, IUser
     public async Task<IDataResult<List<ChatContactDto>>> GetContactsAsync()
     {
         var targetRole = current.IsEngineer ? UserRole.Farmer : UserRole.Engineer;
-        var users = await userDal.Query().Where(u => u.Role == targetRole && u.Id != current.Id).OrderBy(u => u.FullName).ToListAsync();
+        // Mühendis yalnızca onaylı bağlantılı çiftçilere yeni mesaj başlatır; çiftçi tüm mühendislere yazabilir.
+        var linked = access.LinkedFarmerIds();
+        var users = await userDal.Query().Where(u => u.Role == targetRole && u.Id != current.Id && (!current.IsEngineer || linked.Contains(u.Id)))
+            .OrderBy(u => u.FullName).ToListAsync();
         var convs = await convDal.Query().Where(c => c.FarmerId == current.Id || c.EngineerId == current.Id)
             .Select(c => new { c.Id, Other = c.FarmerId == current.Id ? c.EngineerId : c.FarmerId }).ToListAsync();
         var byOther = convs.ToDictionary(x => x.Other, x => x.Id);
@@ -66,6 +69,8 @@ public class ChatManager(IConversationDal convDal, IChatMessageDal msgDal, IUser
             return new ErrorDataResult<ConversationDto>(current.IsEngineer ? "Mühendis yalnızca çiftçilerle mesajlaşabilir." : "Çiftçi yalnızca mühendislerle mesajlaşabilir.");
         int farmerId = current.IsEngineer ? other.Id : current.Id, engineerId = current.IsEngineer ? current.Id : other.Id;
         var c = await convDal.GetAsync(x => x.FarmerId == farmerId && x.EngineerId == engineerId);
+        if (c == null && current.IsEngineer && !await access.CanSeeAsync(farmerId))
+            return new ErrorDataResult<ConversationDto>("Bu çiftçiyle onaylı bağlantınız yok. Çiftçi sizi takip edip onayladığınızda mesaj başlatabilirsiniz.");
         if (c == null)
         {
             c = new Conversation { FarmerId = farmerId, EngineerId = engineerId, LastMessageAt = DateTime.UtcNow };
@@ -142,6 +147,8 @@ public class ChatManager(IConversationDal convDal, IChatMessageDal msgDal, IUser
     {
         var c = await convDal.GetAsync(x => x.Id == conversationId);
         if (c == null || (c.FarmerId != current.Id && c.EngineerId != current.Id)) return new ErrorDataResult<ChatShareablesDto>(Messages.NotFound);
+        if (current.IsEngineer && !await access.CanSeeAsync(c.FarmerId))
+            return new SuccessDataResult<ChatShareablesDto>(new ChatShareablesDto(new(), new(), new()));
         var fields = await fieldDal.Query().Where(f => f.UserId == c.FarmerId).OrderBy(f => f.Name).ToListAsync();
         var rxs = await RxQuery(c).OrderByDescending(p => p.Id).Take(30).ToListAsync();
         var ais = await aiDal.Query().Where(a => a.UserId == c.FarmerId).OrderByDescending(a => a.Id).Take(30).ToListAsync();
@@ -153,7 +160,7 @@ public class ChatManager(IConversationDal convDal, IChatMessageDal msgDal, IUser
     private IQueryable<Prescription> RxQuery(Conversation c) => rxDal.Query().Include(p => p.Field)
         .Where(p => p.Field!.UserId == c.FarmerId && (current.IsEngineer || p.Status != PrescriptionStatus.Taslak));
 
-    private async Task<bool> RefAllowed(Conversation c, ChatRefType type, int id) => type switch
+    private async Task<bool> RefAllowed(Conversation c, ChatRefType type, int id) => await access.CanSeeAsync(c.FarmerId) && type switch
     {
         ChatRefType.Arazi => await fieldDal.Query().AnyAsync(f => f.Id == id && f.UserId == c.FarmerId),
         ChatRefType.Recete => await RxQuery(c).AnyAsync(p => p.Id == id),

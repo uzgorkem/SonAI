@@ -26,7 +26,8 @@ public class PrescriptionManager(
     IFieldDal fieldDal,
     IFieldActivityDal activityDal,
     IWeatherService weather,
-    ICurrentUser current) : IPrescriptionService
+    ICurrentUser current,
+    IFarmerAccessService access) : IPrescriptionService
 {
     // Kurallar (prototip eşikleri)
     public const decimal DoseWarnPercent = 10m;
@@ -49,7 +50,7 @@ public class PrescriptionManager(
         .AsSplitQuery();
 
     private IQueryable<Prescription> Visible() => current.IsEngineer
-        ? Full()
+        ? Full().Where(p => access.LinkedFarmerIds().Contains(p.Field!.UserId))
         : Full().Where(p => p.Field!.UserId == current.Id && p.Status != PrescriptionStatus.Taslak);
 
     private async Task ExpireAsync(IEnumerable<Prescription> list)
@@ -132,7 +133,7 @@ public class PrescriptionManager(
     {
         if (!current.IsEngineer) return new ErrorDataResult<PrescriptionCheckResult>(Messages.Forbidden);
         var field = await fieldDal.GetAsync(f => f.Id == dto.FieldId);
-        if (field == null) return new ErrorDataResult<PrescriptionCheckResult>("Parsel bulunamadı.");
+        if (field == null || !await access.CanSeeAsync(field.UserId)) return new ErrorDataResult<PrescriptionCheckResult>("Parsel bulunamadı veya çiftçiyle onaylı bağlantınız yok.");
         var issues = await Validate(field, dto.Target, dto.AreaDecare, dto.Items ?? new());
         if (dto.ValidUntil < dto.ValidFrom) issues.Add(new(IssueLevel.Hata, "TARIH", "Geçerlilik bitişi başlangıçtan önce olamaz."));
         return new SuccessDataResult<PrescriptionCheckResult>(new(issues, issues.All(i => i.Level != IssueLevel.Hata)));
@@ -261,7 +262,7 @@ public class PrescriptionManager(
     public async Task<IDataResult<PrescriptionDto>> ApproveAsync(int id)
     {
         if (!current.IsEngineer) return new ErrorDataResult<PrescriptionDto>(Messages.Forbidden);
-        var p = await Full().FirstOrDefaultAsync(x => x.Id == id);
+        var p = await Visible().FirstOrDefaultAsync(x => x.Id == id);
         if (p == null) return new ErrorDataResult<PrescriptionDto>(Messages.NotFound);
         if (p.Status != PrescriptionStatus.Taslak) return new ErrorDataResult<PrescriptionDto>("Sadece taslak reçeteler onaylanabilir.");
         var issues = await Validate(p.Field!, p.Target, p.AreaDecare, p.Items.Select(i => new PrescriptionItemInput(i.ProductId, i.DosePerDecare)).ToList());
@@ -278,7 +279,7 @@ public class PrescriptionManager(
     public async Task<IDataResult<PrescriptionDto>> CancelAsync(int id)
     {
         if (!current.IsEngineer) return new ErrorDataResult<PrescriptionDto>(Messages.Forbidden);
-        var p = await prescriptionDal.GetAsync(x => x.Id == id);
+        var p = await Visible().FirstOrDefaultAsync(x => x.Id == id);
         if (p == null) return new ErrorDataResult<PrescriptionDto>(Messages.NotFound);
         if (p.Status is PrescriptionStatus.Tamamlandi or PrescriptionStatus.IptalEdildi)
             return new ErrorDataResult<PrescriptionDto>("Tamamlanmış veya iptal edilmiş reçete iptal edilemez.");
@@ -290,7 +291,7 @@ public class PrescriptionManager(
     public async Task<IResult> DeleteAsync(int id)
     {
         if (!current.IsEngineer) return new ErrorResult(Messages.Forbidden);
-        var p = await prescriptionDal.GetAsync(x => x.Id == id);
+        var p = await Visible().FirstOrDefaultAsync(x => x.Id == id);
         if (p == null) return new ErrorResult(Messages.NotFound);
         if (p.Status != PrescriptionStatus.Taslak) return new ErrorResult("Sadece taslak reçete silinebilir; diğerleri iptal edilir (denetim izi korunur).");
         await prescriptionDal.DeleteAsync(p);
@@ -302,7 +303,7 @@ public class PrescriptionManager(
     public async Task<IDataResult<ApplicationResultDto>> AddApplicationAsync(int id, ApplicationCreateDto dto)
     {
         var p = await Full().FirstOrDefaultAsync(x => x.Id == id);
-        if (p == null || !(current.IsEngineer || p.Field!.UserId == current.Id)) return new ErrorDataResult<ApplicationResultDto>(Messages.NotFound);
+        if (p == null || !await access.CanSeeAsync(p.Field!.UserId)) return new ErrorDataResult<ApplicationResultDto>(Messages.NotFound);
         await ExpireAsync(new[] { p });
         if (p.Status == PrescriptionStatus.SuresiDoldu) return new ErrorDataResult<ApplicationResultDto>("Reçetenin geçerlilik süresi dolmuş. Mühendisten yeni reçete isteyin.");
         if (p.Status is not (PrescriptionStatus.Onaylandi or PrescriptionStatus.KismenUygulandi))
@@ -450,7 +451,7 @@ public class PrescriptionManager(
     public async Task<IDataResult<PhiStatusDto>> GetPhiStatusAsync(int fieldId)
     {
         var field = await fieldDal.GetAsync(f => f.Id == fieldId);
-        if (field == null || !(current.IsEngineer || field.UserId == current.Id)) return new ErrorDataResult<PhiStatusDto>(Messages.NotFound);
+        if (field == null || !await access.CanSeeAsync(field.UserId)) return new ErrorDataResult<PhiStatusDto>(Messages.NotFound);
         var list = await Full().Where(p => p.FieldId == fieldId && p.Applications.Any()).ToListAsync();
         DateOnly? safe = null; string? reason = null;
         foreach (var p in list)
@@ -470,7 +471,7 @@ public class PrescriptionManager(
     public async Task<IDataResult<ScorecardDto>> GetScorecardAsync(int fieldId)
     {
         var field = await fieldDal.GetAsync(f => f.Id == fieldId, f => f.User);
-        if (field == null || !(current.IsEngineer || field.UserId == current.Id)) return new ErrorDataResult<ScorecardDto>(Messages.NotFound);
+        if (field == null || !await access.CanSeeAsync(field.UserId)) return new ErrorDataResult<ScorecardDto>(Messages.NotFound);
         var from = Today.AddDays(-365);
         var list = await Visible().Where(p => p.FieldId == fieldId && p.ValidFrom >= from).OrderBy(p => p.ValidFrom).ToListAsync();
         var apps = list.SelectMany(p => p.Applications).ToList();

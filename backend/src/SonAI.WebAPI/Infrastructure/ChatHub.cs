@@ -27,4 +27,7 @@ public class SignalRChatNotifier(IHubContext<ChatHub> hub) : IChatNotifier
 
     public Task MessagesReadAsync(int userId, ChatReadDto read) =>
         hub.Clients.User(userId.ToString()).SendAsync("read", read);
+
+    public Task NotifyAsync(int userId, string eventName, object payload) =>
+        hub.Clients.User(userId.ToString()).SendAsync(eventName, payload);
 }

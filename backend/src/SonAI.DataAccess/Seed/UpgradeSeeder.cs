@@ -20,6 +20,7 @@ public static class UpgradeSeeder
         await Fertilizers(db);
         await Crops(db);
         await Boundaries(db);
+        await Follows(db);
         await Chat(db);
     }
 
@@ -173,6 +174,27 @@ public static class UpgradeSeeder
         var last = c.Messages[^1];
         c.LastMessageAt = last.CreatedAt; c.LastMessagePreview = last.Text;
         db.Add(c);
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>Takip sistemi geçişi: takip kaydı hiç yoksa, mevcut demo çiftçiler demo mühendise bağlanır
+    /// (önceki sürümde mühendis herkesi görüyordu). Bir çiftçinin isteği örnek olarak onay bekler.</summary>
+    private static async Task Follows(SonAIContext db)
+    {
+        if (await db.Set<FarmerFollow>().AnyAsync()) return;
+        var eng = await db.Set<User>().Where(u => u.Role == UserRole.Engineer && u.Email != null && u.Email.EndsWith("@sonai.app")).OrderBy(u => u.Id).FirstOrDefaultAsync();
+        if (eng == null) return;
+        var farmers = await db.Set<User>().Where(u => u.Role == UserRole.Farmer && u.Email != null && u.Email.EndsWith("@sonai.app")).OrderBy(u => u.Id).ToListAsync();
+        for (var i = 0; i < farmers.Count; i++)
+        {
+            var pending = i == farmers.Count - 1 && farmers.Count > 1;
+            db.Add(new FarmerFollow
+            {
+                FarmerId = farmers[i].Id, EngineerId = eng.Id, Status = pending ? FollowStatus.Bekliyor : FollowStatus.Onaylandi,
+                Note = pending ? "Merhaba, arazilerim için danışmanlık almak istiyorum." : null,
+                CreatedAt = DateTime.UtcNow.AddDays(pending ? 0 : -30), RespondedAt = pending ? null : DateTime.UtcNow.AddDays(-29)
+            });
+        }
         await db.SaveChangesAsync();
     }
 }

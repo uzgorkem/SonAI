@@ -412,6 +412,44 @@ namespace SonAI.DataAccess.Migrations
                     b.ToTable("DiseaseGuide");
                 });
 
+            modelBuilder.Entity("SonAI.Entities.Concrete.FarmerFollow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("EngineerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FarmerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EngineerId", "Status");
+
+                    b.HasIndex("FarmerId", "EngineerId")
+                        .IsUnique();
+
+                    b.ToTable("FarmerFollow");
+                });
+
             modelBuilder.Entity("SonAI.Entities.Concrete.Field", b =>
                 {
                     b.Property<int>("Id")
@@ -427,11 +465,19 @@ namespace SonAI.DataAccess.Migrations
                     b.Property<string>("BoundaryJson")
                         .HasColumnType("jsonb");
 
+                    b.Property<string>("City")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Crop")
                         .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("District")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
 
@@ -460,7 +506,8 @@ namespace SonAI.DataAccess.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("Village")
-                        .HasColumnType("text");
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
 
                     b.HasKey("Id");
 
@@ -546,6 +593,41 @@ namespace SonAI.DataAccess.Migrations
                     b.HasIndex("FieldId", "PlantingDate");
 
                     b.ToTable("FieldCrop");
+                });
+
+            modelBuilder.Entity("SonAI.Entities.Concrete.GeoPlace", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("GeoPlace");
                 });
 
             modelBuilder.Entity("SonAI.Entities.Concrete.Prescription", b =>
@@ -1206,6 +1288,25 @@ namespace SonAI.DataAccess.Migrations
                 });
 
             modelBuilder.Entity("SonAI.Entities.Concrete.Conversation", b =>
+                {
+                    b.HasOne("SonAI.Entities.Concrete.User", "Engineer")
+                        .WithMany()
+                        .HasForeignKey("EngineerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SonAI.Entities.Concrete.User", "Farmer")
+                        .WithMany()
+                        .HasForeignKey("FarmerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Engineer");
+
+                    b.Navigation("Farmer");
+                });
+
+            modelBuilder.Entity("SonAI.Entities.Concrete.FarmerFollow", b =>
                 {
                     b.HasOne("SonAI.Entities.Concrete.User", "Engineer")
                         .WithMany()

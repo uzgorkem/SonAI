@@ -6,11 +6,13 @@ namespace SonAI.Entities.DTOs;
 /// <summary>Boundary verilirse alan ve merkez sunucuda poligondan hesaplanır (AreaDecare/Latitude/Longitude yok sayılır).
 /// Crop ve PlantingDate sadece yeni arazide ilk mahsul kaydını oluşturmak için kullanılır; sonrası Mahsul modülünden yönetilir.</summary>
 public record FieldUpsertDto(string Name, string? Village, string? Crop, DateOnly? PlantingDate,
-    decimal AreaDecare, IrrigationType IrrigationType, string? Note, double Latitude, double Longitude, List<double[]>? Boundary = null) : IDto;
+    decimal AreaDecare, IrrigationType IrrigationType, string? Note, double Latitude, double Longitude, List<double[]>? Boundary = null,
+    string? City = null, string? District = null) : IDto;
 
 public record FieldDto(int Id, int UserId, string FarmerName, string? FarmerPhone, string Name, string? Village, string Crop,
     DateOnly? PlantingDate, decimal AreaDecare, IrrigationType IrrigationType, string? Note,
-    double Latitude, double Longitude, int ActivityCount, DateOnly? LastActivityDate, List<double[]>? Boundary, double AreaM2) : IDto;
+    double Latitude, double Longitude, int ActivityCount, DateOnly? LastActivityDate, List<double[]>? Boundary, double AreaM2,
+    string? City = null, string? District = null) : IDto;
 
 public record FieldCropDto(int Id, int FieldId, string FieldName, string FarmerName, string Name, string? Variety, DateOnly PlantingDate,
     DateOnly? ExpectedHarvestDate, string? Note, bool IsCurrent) : IDto;

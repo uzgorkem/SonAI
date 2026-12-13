@@ -10,6 +10,9 @@ public class Field : BaseEntity
     public User? User { get; set; }
     public string Name { get; set; } = "";
     public string? Village { get; set; }
+    /// <summary>İl adı (ör. Ankara).</summary>
+    public string? City { get; set; }
+    public string? District { get; set; }
     public string Crop { get; set; } = "";
     public DateOnly? PlantingDate { get; set; }
     public decimal AreaDecare { get; set; }

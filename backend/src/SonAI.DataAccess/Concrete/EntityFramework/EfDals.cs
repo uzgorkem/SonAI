@@ -25,3 +25,5 @@ public class EfFieldCropDal(SonAIContext c) : EfEntityRepositoryBase<FieldCrop, 
 public class EfActiveIngredientDal(SonAIContext c) : EfEntityRepositoryBase<ActiveIngredient, SonAIContext>(c), IActiveIngredientDal { }
 public class EfConversationDal(SonAIContext c) : EfEntityRepositoryBase<Conversation, SonAIContext>(c), IConversationDal { }
 public class EfChatMessageDal(SonAIContext c) : EfEntityRepositoryBase<ChatMessage, SonAIContext>(c), IChatMessageDal { }
+public class EfGeoPlaceDal(SonAIContext c) : EfEntityRepositoryBase<GeoPlace, SonAIContext>(c), IGeoPlaceDal { }
+public class EfFarmerFollowDal(SonAIContext c) : EfEntityRepositoryBase<FarmerFollow, SonAIContext>(c), IFarmerFollowDal { }

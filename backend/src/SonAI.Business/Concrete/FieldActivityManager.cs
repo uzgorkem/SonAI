@@ -10,12 +10,12 @@ using SonAI.Entities.DTOs;
 
 namespace SonAI.Business.Concrete;
 
-public class FieldActivityManager(IFieldActivityDal activityDal, IFieldDal fieldDal, ICurrentUser current, ActivityCreateValidator validator, IPrescriptionService prescriptions) : IFieldActivityService
+public class FieldActivityManager(IFieldActivityDal activityDal, IFieldDal fieldDal, ICurrentUser current, IFarmerAccessService access, ActivityCreateValidator validator, IPrescriptionService prescriptions) : IFieldActivityService
 {
     private async Task<Field?> AccessibleField(int fieldId)
     {
         var f = await fieldDal.GetAsync(x => x.Id == fieldId);
-        return f != null && (current.IsEngineer || f.UserId == current.Id) ? f : null;
+        return f != null && await access.CanSeeAsync(f.UserId) ? f : null;
     }
 
     public async Task<IDataResult<List<ActivityDto>>> GetByFieldAsync(int fieldId)

@@ -25,3 +25,5 @@ public interface IFieldCropDal : IEntityRepository<FieldCrop> { }
 public interface IActiveIngredientDal : IEntityRepository<ActiveIngredient> { }
 public interface IConversationDal : IEntityRepository<Conversation> { }
 public interface IChatMessageDal : IEntityRepository<ChatMessage> { }
+public interface IGeoPlaceDal : IEntityRepository<GeoPlace> { }
+public interface IFarmerFollowDal : IEntityRepository<FarmerFollow> { }

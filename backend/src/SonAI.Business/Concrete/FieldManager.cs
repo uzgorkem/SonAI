@@ -12,10 +12,10 @@ using SonAI.Entities.DTOs;
 
 namespace SonAI.Business.Concrete;
 
-public class FieldManager(IFieldDal fieldDal, ICurrentUser current, FieldUpsertValidator validator) : IFieldService
+public class FieldManager(IFieldDal fieldDal, ICurrentUser current, IFarmerAccessService access, FieldUpsertValidator validator) : IFieldService
 {
     private IQueryable<Field> Visible() => fieldDal.Query().Include(f => f.User).Include(f => f.Activities)
-        .Where(f => current.IsEngineer || f.UserId == current.Id);
+        .Where(f => f.UserId == current.Id || access.LinkedFarmerIds().Contains(f.UserId));
 
     public async Task<IDataResult<List<FieldDto>>> GetListAsync() =>
         new SuccessDataResult<List<FieldDto>>((await Visible().OrderBy(f => f.Name).ToListAsync()).Select(f => f.ToDto()).ToList());
@@ -65,7 +65,7 @@ public class FieldManager(IFieldDal fieldDal, ICurrentUser current, FieldUpsertV
     {
         var f = await fieldDal.GetAsync(x => x.Id == id);
         if (f == null) return new ErrorResult(Messages.NotFound);
-        if (f.UserId != current.Id && !current.IsEngineer) return new ErrorResult(Messages.Forbidden);
+        if (!await access.CanSeeAsync(f.UserId)) return new ErrorResult(Messages.Forbidden);
         var line = $"[{DateTime.Now:dd.MM.yyyy}] {text}";
         f.Note = string.IsNullOrWhiteSpace(f.Note) ? line : f.Note + "\n" + line;
         await fieldDal.UpdateAsync(f);
@@ -82,7 +82,7 @@ public class FieldManager(IFieldDal fieldDal, ICurrentUser current, FieldUpsertV
     /// Sınır verilirse alan (dekar) ve merkez poligondan hesaplanır; istemcinin gönderdiği alana güvenilmez.</summary>
     private static void Apply(Field f, FieldUpsertDto d)
     {
-        f.Name = d.Name.Trim(); f.Village = d.Village?.Trim(); f.IrrigationType = d.IrrigationType; f.Note = d.Note;
+        f.Name = d.Name.Trim(); f.Village = d.Village?.Trim(); f.City = d.City?.Trim(); f.District = d.District?.Trim(); f.IrrigationType = d.IrrigationType; f.Note = d.Note;
         if (d.Boundary is { Count: >= 3 } ring)
         {
             f.BoundaryJson = GeoUtil.Serialize(ring);

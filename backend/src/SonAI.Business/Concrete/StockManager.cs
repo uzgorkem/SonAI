@@ -10,7 +10,7 @@ using SonAI.Entities.DTOs;
 namespace SonAI.Business.Concrete;
 
 /// <summary>Çiftçi deposu. Çiftçi kendi stoğunu, mühendis tüm çiftçilerinkini görür ve girebilir.</summary>
-public class StockManager(IStockItemDal stockDal, IProductDal productDal, ICurrentUser current) : IStockService
+public class StockManager(IStockItemDal stockDal, IProductDal productDal, ICurrentUser current, IFarmerAccessService access) : IStockService
 {
     public const int ExpiresSoonDays = 30;
 
@@ -22,7 +22,7 @@ public class StockManager(IStockItemDal stockDal, IProductDal productDal, ICurre
     }
 
     private IQueryable<StockItem> Visible() => stockDal.Query().Include(s => s.Product).Include(s => s.User)
-        .Where(s => current.IsEngineer || s.UserId == current.Id);
+        .Where(s => s.UserId == current.Id || access.LinkedFarmerIds().Contains(s.UserId));
 
     public async Task<IDataResult<List<StockDto>>> GetListAsync(int? userId)
     {
@@ -37,6 +37,7 @@ public class StockManager(IStockItemDal stockDal, IProductDal productDal, ICurre
         if (dto.Quantity <= 0) return new ErrorDataResult<StockDto>("Miktar 0'dan büyük olmalıdır.");
         if (await productDal.CountAsync(p => p.Id == dto.ProductId && p.IsActive) == 0) return new ErrorDataResult<StockDto>("Ürün katalogda bulunamadı.");
         var owner = current.IsEngineer && dto.UserId is int u ? u : current.Id;
+        if (!await access.CanSeeAsync(owner)) return new ErrorDataResult<StockDto>("Bu çiftçiyle onaylı bağlantınız yok.");
         var s = await stockDal.AddAsync(new StockItem { UserId = owner, ProductId = dto.ProductId, BatchNo = dto.BatchNo, Quantity = dto.Quantity, ExpiryDate = dto.ExpiryDate });
         return new SuccessDataResult<StockDto>(Map(await Visible().FirstAsync(x => x.Id == s.Id)), "Stok eklendi.");
     }

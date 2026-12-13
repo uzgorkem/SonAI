@@ -16,7 +16,7 @@ public static class Mappers
     public static FieldDto ToDto(this Field f) => new(f.Id, f.UserId, f.User?.FullName ?? "", f.User?.Phone, f.Name, f.Village, f.Crop,
         f.PlantingDate, f.AreaDecare, f.IrrigationType, f.Note, f.Latitude, f.Longitude,
         f.Activities.Count, f.Activities.Count == 0 ? null : f.Activities.Max(a => a.Date),
-        SonAI.Core.Utilities.Geo.GeoUtil.Parse(f.BoundaryJson), Math.Round((double)f.AreaDecare * 1000, 0));
+        SonAI.Core.Utilities.Geo.GeoUtil.Parse(f.BoundaryJson), Math.Round((double)f.AreaDecare * 1000, 0), f.City, f.District);
 
     public static ActivityDto ToDto(this FieldActivity a) => new(a.Id, a.FieldId, a.Type, a.Date, a.Product, a.Dose, a.Note, a.PhotoUrl);
 

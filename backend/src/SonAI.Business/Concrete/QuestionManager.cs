@@ -12,11 +12,11 @@ using SonAI.Entities.Enums;
 
 namespace SonAI.Business.Concrete;
 
-public class QuestionManager(IQuestionDal questionDal, IFieldDal fieldDal, IAiAnalysisDal aiDal, ICurrentUser current, QuestionCreateValidator validator) : IQuestionService
+public class QuestionManager(IQuestionDal questionDal, IFieldDal fieldDal, IAiAnalysisDal aiDal, ICurrentUser current, IFarmerAccessService access, QuestionCreateValidator validator) : IQuestionService
 {
     private IQueryable<Question> Visible() => questionDal.Query()
         .Include(q => q.User).Include(q => q.Field).Include(q => q.AiAnalysis).Include(q => q.AnsweredBy)
-        .Where(q => current.IsEngineer || q.UserId == current.Id);
+        .Where(q => q.UserId == current.Id || access.LinkedFarmerIds().Contains(q.UserId));
 
     public async Task<IDataResult<List<QuestionDto>>> GetListAsync()
     {

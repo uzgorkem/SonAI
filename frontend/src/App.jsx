@@ -8,11 +8,9 @@ import FieldDetail from './pages/shared/FieldDetail'
 import WeatherPage from './pages/farmer/WeatherPage'
 import Calculators from './pages/farmer/Calculators'
 import AiDiagnose from './pages/farmer/AiDiagnose'
-import AskPage from './pages/farmer/AskPage'
 import Community from './pages/shared/Community'
 import Guide from './pages/shared/Guide'
 import EngineerMap from './pages/engineer/EngineerMap'
-import EngineerQuestions from './pages/engineer/EngineerQuestions'
 import EngineerAlerts from './pages/engineer/EngineerAlerts'
 import AiResults from './pages/engineer/AiResults'
 import Dashboard from './pages/shared/Dashboard'
@@ -40,10 +38,8 @@ export default function App() {
             <>
               <Route index element={<Dashboard />} />
               <Route path="harita" element={<EngineerMap />} />
-              <Route path="sorular" element={<EngineerQuestions />} />
               <Route path="uyarilar" element={<EngineerAlerts />} />
               <Route path="ai" element={<AiResults />} />
-              <Route path="topluluk" element={<Community />} />
               <Route path="receteler/yeni" element={<PrescriptionNew />} />
               <Route path="denetim" element={<AuditLog />} />
             </>
@@ -56,10 +52,11 @@ export default function App() {
               <Route path="hava" element={<WeatherPage />} />
               <Route path="hesapla" element={<Calculators />} />
               <Route path="ai" element={<AiDiagnose />} />
-              <Route path="danis" element={<AskPage />} />
+              <Route path="danis" element={<Navigate to="/topluluk" replace />} />
             </>
           )}
           <Route path="mesajlar" element={<Messages />} />
+          <Route path="topluluk" element={<Community />} />
           <Route path="mesajlar/:id" element={<Messages />} />
           <Route path="arazi/:id" element={<FieldDetail />} />
           <Route path="arazi/:id/karne" element={<Scorecard />} />

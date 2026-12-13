@@ -11,10 +11,10 @@ namespace SonAI.Business.Concrete;
 
 /// <summary>Mahsul yönetimi. Çiftçi kendi arazilerindeki mahsulleri yönetir, mühendis görüntüler.
 /// Arazinin güncel ürünü (Field.Crop, PlantingDate) en son ekilen mahsulden otomatik güncellenir.</summary>
-public class FieldCropManager(IFieldCropDal cropDal, IFieldDal fieldDal, ICurrentUser current) : IFieldCropService
+public class FieldCropManager(IFieldCropDal cropDal, IFieldDal fieldDal, ICurrentUser current, IFarmerAccessService access) : IFieldCropService
 {
     private IQueryable<FieldCrop> Visible() => cropDal.Query().Include(c => c.Field).ThenInclude(f => f!.User)
-        .Where(c => current.IsEngineer || c.Field!.UserId == current.Id);
+        .Where(c => c.Field!.UserId == current.Id || access.LinkedFarmerIds().Contains(c.Field!.UserId));
 
     private static FieldCropDto Map(FieldCrop c, int? currentId) => new(c.Id, c.FieldId, c.Field?.Name ?? "", c.Field?.User?.FullName ?? "", c.Name, c.Variety,
         c.PlantingDate, c.ExpectedHarvestDate, c.Note, c.Id == currentId);
