@@ -22,7 +22,8 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => { tokenStore.set(null); try { localStorage.removeItem(USER_KEY) } catch { /* yok */ } setUser(null) }, [])
   const demoLogin = async (role, userId) => apply(await authApi.demoLogin(role, userId))
-  const login = async (email, password) => apply(await authApi.login(email, password))
+  const login = async (identifier, password) => apply(await authApi.login(identifier, password))
+  const register = async (formData) => apply(await authApi.register(formData))
   const switchRole = () => demoLogin(user?.role === 'Engineer' ? 'Farmer' : 'Engineer')
 
   useEffect(() => {
@@ -31,7 +32,7 @@ export function AuthProvider({ children }) {
   }, [logout])
 
   return (
-    <AuthContext.Provider value={{ user, isEngineer: user?.role === 'Engineer', demoLogin, login, logout, switchRole }}>
+    <AuthContext.Provider value={{ user, isEngineer: user?.role === 'Engineer', demoLogin, login, register, logout, switchRole }}>
       {children}
     </AuthContext.Provider>
   )

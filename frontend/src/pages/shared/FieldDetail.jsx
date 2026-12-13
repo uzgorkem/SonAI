@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, FileText, Phone, Plus, ShieldAlert } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, FileText, Pencil, Phone, Plus, ShieldAlert, Trash2 } from 'lucide-react'
 import { complianceApi, fieldsApi, prescriptionsApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
 import { ACTIVITY, IRRIGATION, fmtDate, fmtNum, today } from '../../constants'
@@ -10,6 +10,8 @@ import WeatherPanel from '../../components/WeatherPanel'
 import PhotoInput from '../../components/PhotoInput'
 import MapLinks from '../../components/MapLinks'
 import { StatusBadge } from '../../components/RxBits'
+import CropList from '../../components/CropList'
+import FieldMap from '../../components/FieldMap'
 
 function ActivityForm({ onSubmit, saving }) {
   const [a, setA] = useState({ type: 'Gubreleme', date: today(), product: '', dose: '', note: '', photoUrl: null })
@@ -45,6 +47,8 @@ export default function FieldDetail() {
   const phi = useLoad(() => complianceApi.phi(id), [id])
   const rxs = useLoad(() => prescriptionsApi.list({ fieldId: id }), [id])
   const [tab, setTab] = useState('activities')
+  const navigate = useNavigate()
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [adding, setAdding] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -57,6 +61,11 @@ export default function FieldDetail() {
     setSaving(true)
     try { const r = await fieldsApi.addActivity(id, dto); toast(r.message); setAdding(false); acts.reload(); field.reload(); phi.reload() }
     catch (e) { toast(e.message, 'error') } finally { setSaving(false) }
+  }
+
+  const removeField = async () => {
+    if (!confirmDelete) { setConfirmDelete(true); return }
+    try { const r = await fieldsApi.remove(f.id); toast(r.message); navigate('/araziler') } catch (e) { toast(e.message, 'error') }
   }
 
   return (
@@ -76,7 +85,7 @@ export default function FieldDetail() {
       )}
       <Card className="mb-5 p-0">
         <dl className="grid grid-cols-2 divide-zinc-200 sm:grid-cols-4 sm:divide-x">
-          {[['Alan', `${fmtNum(f.areaDecare, 1)} da`], ['Sulama', IRRIGATION[f.irrigationType]], ['Ekim', fmtDate(f.plantingDate)], ['Uygulama', f.activityCount]].map(([k, v]) => (
+          {[['Alan', `${fmtNum(f.areaDecare, 2)} dönüm · ${fmtNum(f.areaM2)} m²`], ['Sulama', IRRIGATION[f.irrigationType]], ['Ekim', fmtDate(f.plantingDate)], ['Uygulama', f.activityCount]].map(([k, v]) => (
             <div key={k} className="px-4 py-3"><dt className="text-xs text-zinc-500">{k}</dt><dd className="font-medium">{v}</dd></div>
           ))}
         </dl>
@@ -86,10 +95,20 @@ export default function FieldDetail() {
             {f.farmerPhone && <a href={`tel:${f.farmerPhone}`} className="inline-flex items-center gap-1 text-forest-800"><Phone className="size-4" />{f.farmerPhone}</a>}
           </p>
         )}
-        <div className="border-t border-zinc-200 p-3"><MapLinks lat={f.latitude} lng={f.longitude} /></div>
+        <div className="border-t border-zinc-200 p-3"><FieldMap fields={[f]} height="220px" locate={false} /></div>
+        <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200 p-3">
+          <MapLinks lat={f.latitude} lng={f.longitude} />
+          {mine && (
+            <div className="ml-auto flex gap-2">
+              <Link to={`/arazi/${f.id}/duzenle`}><Button size="sm" variant="outline"><Pencil className="size-4" />Sınırı / bilgileri düzenle</Button></Link>
+              <Button size="sm" variant={confirmDelete ? 'danger' : 'ghost'} onClick={removeField} onBlur={() => setConfirmDelete(false)}><Trash2 className="size-4" />{confirmDelete ? 'Silmeyi onayla' : 'Sil'}</Button>
+            </div>
+          )}
+        </div>
       </Card>
 
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'activities', label: 'Uygulamalar' }, { value: 'rx', label: 'Reçeteler' }, { value: 'weather', label: 'Hava' }, { value: 'notes', label: 'Notlar' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'activities', label: 'Uygulamalar' }, { value: 'crops', label: 'Mahsuller' }, { value: 'rx', label: 'Reçeteler' }, { value: 'weather', label: 'Hava' }, { value: 'notes', label: 'Notlar' }]} />
+      {tab === 'crops' && <CropList fieldId={f.id} editable={mine} onChange={field.reload} />}
       {tab === 'rx' && (rxs.loading ? <Spinner /> : !rxs.data?.length ? <p className="text-sm text-zinc-500">Bu parsele yazılmış reçete yok.</p> : (
         <Card className="divide-y divide-zinc-200 p-0">
           {rxs.data.map((p) => (

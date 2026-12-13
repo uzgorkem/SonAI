@@ -21,6 +21,7 @@ builder.Services.AddDataAccessServices(builder.Configuration.GetConnectionString
 builder.Services.AddBusinessServices(tokenOptions);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+builder.Services.AddSingleton<SonAI.Core.Utilities.Storage.IFileStorage, LocalFileStorage>();
 
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -61,6 +62,7 @@ using (var scope = app.Services.CreateScope())
     {
         await DataSeeder.SeedAsync(db);
         await PrescriptionSeeder.SeedAsync(db);
+        await UpgradeSeeder.SeedAsync(db);
     }
 }
 

@@ -10,7 +10,11 @@ namespace SonAI.WebAPI.Controllers;
 public class AuthController(IAuthService auth, IConfiguration config) : ApiControllerBase
 {
     [HttpPost("login")] public async Task<IActionResult> Login(LoginDto dto) => FromResult(await auth.LoginAsync(dto));
-    [HttpPost("register")] public async Task<IActionResult> Register(RegisterDto dto) => FromResult(await auth.RegisterAsync(dto));
+    /// <summary>Rol bazlı kayıt (multipart/form-data). Mühendis için "diploma" dosyası zorunlu (PDF/JPG/PNG, en çok 5 MB).</summary>
+    [HttpPost("register"), Consumes("multipart/form-data"), RequestSizeLimit(6_000_000)]
+    public async Task<IActionResult> Register([FromForm] RegisterDto dto, IFormFile? diploma) =>
+        FromResult(await auth.RegisterAsync(dto, diploma == null ? null
+            : new SonAI.Core.Utilities.Storage.UploadedFile(diploma.FileName, diploma.ContentType, diploma.Length, diploma.OpenReadStream)));
 
     /// <summary>Tek tıkla rol geçişi (sadece Demo:Enabled=true iken).</summary>
     [HttpPost("demo-login")]
@@ -23,9 +27,17 @@ public class AuthController(IAuthService auth, IConfiguration config) : ApiContr
 }
 
 [Authorize]
-public class UsersController(IUserService users) : ApiControllerBase
+public class UsersController(IUserService users, IAuthService auth) : ApiControllerBase
 {
     [HttpGet("me")] public async Task<IActionResult> Me() => FromResult(await users.GetMeAsync());
+
+    /// <summary>Mühendisin kendi diploma dosyası. Dosyalar wwwroot dışında tutulur, doğrudan URL ile erişilemez.</summary>
+    [HttpGet("me/diploma")]
+    public async Task<IActionResult> MyDiploma([FromServices] SonAI.Core.Utilities.ICurrentUser current)
+    {
+        var r = await auth.GetDiplomaAsync(current.Id);
+        return r.Success ? File(r.Data.Content, r.Data.ContentType, r.Data.FileName) : FromResult(r);
+    }
     [HttpGet("farmers"), Authorize(Roles = "Engineer")] public async Task<IActionResult> Farmers() => FromResult(await users.GetFarmersAsync());
 }
 

@@ -8,7 +8,9 @@ public interface IAuthService
 {
     Task<IDataResult<AuthResultDto>> LoginAsync(LoginDto dto);
     Task<IDataResult<AuthResultDto>> DemoLoginAsync(DemoLoginDto dto);
-    Task<IDataResult<AuthResultDto>> RegisterAsync(RegisterDto dto);
+    Task<IDataResult<AuthResultDto>> RegisterAsync(RegisterDto dto, SonAI.Core.Utilities.Storage.UploadedFile? diploma);
+    /// <summary>Diploma dosyası: yalnızca sahibi görebilir.</summary>
+    Task<IDataResult<(Stream Content, string FileName, string ContentType)>> GetDiplomaAsync(int userId);
     Task<IDataResult<List<UserDto>>> GetDemoUsersAsync();
 }
 
@@ -122,4 +124,20 @@ public interface ITemplateService
 public interface IAuditService
 {
     Task<IDataResult<List<AuditLogDto>>> GetListAsync(string? entity, int? entityId, int take);
+}
+
+public interface IActiveIngredientService
+{
+    Task<IDataResult<List<ActiveIngredientDto>>> GetListAsync();
+    Task<IDataResult<ActiveIngredientDto>> AddAsync(ActiveIngredientUpsertDto dto);
+    Task<IDataResult<ActiveIngredientDto>> UpdateAsync(int id, ActiveIngredientUpsertDto dto);
+    Task<IResult> DeleteAsync(int id);
+}
+
+public interface IFieldCropService
+{
+    Task<IDataResult<List<FieldCropDto>>> GetListAsync(int? fieldId);
+    Task<IDataResult<FieldCropDto>> AddAsync(FieldCropUpsertDto dto);
+    Task<IDataResult<FieldCropDto>> UpdateAsync(int id, FieldCropUpsertDto dto);
+    Task<IResult> DeleteAsync(int id);
 }

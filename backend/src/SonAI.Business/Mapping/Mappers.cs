@@ -9,11 +9,14 @@ public static class Mappers
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public static UserDto ToDto(this User u) => new(u.Id, u.FullName, u.Email, u.Role, u.Phone, u.Village, u.District, u.City);
+    /// <summary>includePrivate: sadece kullanıcının kendisine (maskeli T.C. no). Diğer kullanıcılara kimlik bilgisi dönmez.</summary>
+    public static UserDto ToDto(this User u, bool includePrivate = false) => new(u.Id, u.FullName, u.Email, u.Role, u.Phone, u.Village, u.District, u.City,
+        u.FirstName, u.LastName, u.CompanyName, includePrivate && u.NationalId != null ? SonAI.Core.Utilities.Validation.TurkishId.Mask(u.NationalId) : null, u.DiplomaPath != null);
 
     public static FieldDto ToDto(this Field f) => new(f.Id, f.UserId, f.User?.FullName ?? "", f.User?.Phone, f.Name, f.Village, f.Crop,
         f.PlantingDate, f.AreaDecare, f.IrrigationType, f.Note, f.Latitude, f.Longitude,
-        f.Activities.Count, f.Activities.Count == 0 ? null : f.Activities.Max(a => a.Date));
+        f.Activities.Count, f.Activities.Count == 0 ? null : f.Activities.Max(a => a.Date),
+        SonAI.Core.Utilities.Geo.GeoUtil.Parse(f.BoundaryJson), Math.Round((double)f.AreaDecare * 1000, 0));
 
     public static ActivityDto ToDto(this FieldActivity a) => new(a.Id, a.FieldId, a.Type, a.Date, a.Product, a.Dose, a.Note, a.PhotoUrl);
 

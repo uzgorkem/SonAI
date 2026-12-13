@@ -45,3 +45,21 @@ export const ISSUE = {
   Bilgi: { label: 'Bilgi', cls: 'border-zinc-200 bg-zinc-50 text-zinc-700', dot: 'bg-zinc-400' },
 }
 export const addDays = (n, from = new Date()) => { const x = new Date(from); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
+
+export const fmtPhone = (p) => (p && /^05\d{9}$/.test(p) ? `${p.slice(0, 4)} ${p.slice(4, 7)} ${p.slice(7, 9)} ${p.slice(9)}` : p || '—')
+/** T.C. kimlik no algoritması (backend TurkishId ile aynı). */
+export function isValidTc(v) {
+  if (!/^[1-9]\d{10}$/.test(v || '')) return false
+  const d = [...v].map(Number)
+  const d10 = ((((d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7])) % 10) + 10) % 10
+  return d[9] === d10 && d[10] === d.slice(0, 10).reduce((a, b) => a + b, 0) % 10
+}
+export const normalizePhone = (v) => {
+  let d = (v || '').replace(/\D/g, '')
+  if (d.startsWith('90') && d.length === 12) d = d.slice(2)
+  if (d.length === 10 && d[0] === '5') d = '0' + d
+  return /^05\d{9}$/.test(d) ? d : null
+}
+export const FERT_ORIGINS = ['Organik', 'Kimyasal', 'Organomineral']
+export const FERT_FORMS = ['Katı', 'Sıvı']
+export const INGREDIENT_UNITS = ['g/L', 'g/kg', '%']

@@ -3,12 +3,18 @@ using SonAI.Entities.Enums;
 
 namespace SonAI.Entities.DTOs;
 
-public record FieldUpsertDto(string Name, string? Village, string Crop, DateOnly? PlantingDate,
-    decimal AreaDecare, IrrigationType IrrigationType, string? Note, double Latitude, double Longitude) : IDto;
+/// <summary>Boundary verilirse alan ve merkez sunucuda poligondan hesaplanır (AreaDecare/Latitude/Longitude yok sayılır).
+/// Crop ve PlantingDate sadece yeni arazide ilk mahsul kaydını oluşturmak için kullanılır; sonrası Mahsul modülünden yönetilir.</summary>
+public record FieldUpsertDto(string Name, string? Village, string? Crop, DateOnly? PlantingDate,
+    decimal AreaDecare, IrrigationType IrrigationType, string? Note, double Latitude, double Longitude, List<double[]>? Boundary = null) : IDto;
 
 public record FieldDto(int Id, int UserId, string FarmerName, string? FarmerPhone, string Name, string? Village, string Crop,
     DateOnly? PlantingDate, decimal AreaDecare, IrrigationType IrrigationType, string? Note,
-    double Latitude, double Longitude, int ActivityCount, DateOnly? LastActivityDate) : IDto;
+    double Latitude, double Longitude, int ActivityCount, DateOnly? LastActivityDate, List<double[]>? Boundary, double AreaM2) : IDto;
+
+public record FieldCropDto(int Id, int FieldId, string FieldName, string FarmerName, string Name, string? Variety, DateOnly PlantingDate,
+    DateOnly? ExpectedHarvestDate, string? Note, bool IsCurrent) : IDto;
+public record FieldCropUpsertDto(int FieldId, string Name, string? Variety, DateOnly PlantingDate, DateOnly? ExpectedHarvestDate, string? Note) : IDto;
 
 public record ActivityCreateDto(ActivityType Type, DateOnly Date, string? Product, string? Dose, string? Note, string? PhotoUrl) : IDto;
 public record ActivityDto(int Id, int FieldId, ActivityType Type, DateOnly Date, string? Product, string? Dose, string? Note, string? PhotoUrl) : IDto;

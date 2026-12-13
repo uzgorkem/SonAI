@@ -20,3 +20,6 @@ public interface IPrescriptionDal : IEntityRepository<Prescription> { }
 public interface IPrescriptionTemplateDal : IEntityRepository<PrescriptionTemplate> { }
 public interface IPrescriptionApplicationDal : IEntityRepository<PrescriptionApplication> { }
 public interface IAuditLogDal : IEntityRepository<AuditLog> { }
+
+public interface IFieldCropDal : IEntityRepository<FieldCrop> { }
+public interface IActiveIngredientDal : IEntityRepository<ActiveIngredient> { }

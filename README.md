@@ -25,7 +25,7 @@ cd frontend && npm install && npm run dev    # http://localhost:5173 (/api istek
 
 ### Demo girişleri
 Giriş ekranında **Çiftçi olarak gir / Ziraat Mühendisi olarak gir** ile tek tıkla girilir; üst bardaki **Rol** düğmesi rolü anında değiştirir.
-E-posta ile giriş için tüm demo kullanıcıların şifresi `Demo123!` (ör. `mehmet@sonai.app`, `muhendis@sonai.app`).
+Telefon veya e-posta ile giriş için tüm demo kullanıcıların şifresi `Demo123!` (ör. `0532 111 11 11` / `mehmet@sonai.app`, `muhendis@sonai.app`).
 Demo girişi `appsettings.json` → `Demo:Enabled` ile kapatılır.
 
 ## Mimari
@@ -66,7 +66,7 @@ Hesaplamalar (fide, gübre) ve hava uyarı kuralları iş katmanındadır; web, 
 | 6 Gübre hesabı | `POST /calculators/fertilizer/area`, `POST /calculators/fertilizer/nutrient` |
 | 7 AI teşhis | `POST /aianalyses`, `GET /aianalyses` |
 | 8 Soru & topluluk | `GET/POST /questions`, `POST /questions/{id}/answer`, `GET/POST /community/posts`, `POST /community/posts/{id}/replies` |
-| Diğer | `POST /auth/login`, `POST /auth/demo-login`, `GET /dashboard`, `GET /users/farmers`, `POST /uploads` |
+| Diğer | `POST /auth/login`, `POST /auth/register`, `GET /users/me`, `GET /users/me/diploma`, `POST /auth/demo-login`, `GET /dashboard`, `GET /users/farmers`, `POST /uploads` |
 
 ## Reçete ve uygulama takibi
 
@@ -83,12 +83,26 @@ Mühendis (kontrol eden) reçete yazar, çiftçi sahadan uygulamayı bildirir; s
 | Parsel karnesi | Sezonluk reçete, uygulama, sapma ve etken madde toplamları; yazdırılabilir. | `/fields/{id}/scorecard` |
 
 > Demo ruhsat, doz ve PHI değerleri örnektir; Tarım ve Orman Bakanlığı BKÜ veri tabanından alınmamıştır. Gerçek kullanımda katalog bu kaynaktan beslenmelidir.
-> GPS kontrolü, parsel poligonu olmadığı için merkez noktası + alan yarıçapı + 75 m toleransla yaklaşık yapılır.
+> GPS kontrolü parsel poligonuyla yapılır (sınır dışına 75 m tolerans); poligonu olmayan eski kayıtlarda merkez + alan yarıçapına düşer.
+
+## Kayıt, poligon harita ve kütüphaneler
+
+| Bölüm | Ne yapar | API |
+|---|---|---|
+| Rol bazlı kayıt | Kayıt ekranı role göre değişir. Çiftçi: ad, soyad, telefon. Mühendis: ek olarak firma adı, T.C. kimlik no (11 hane + resmi sağlama algoritması) ve zorunlu diploma (PDF/JPG/PNG, en çok 5 MB, dosya imzası kontrol edilir). Telefon, e-posta ve T.C. tekildir. Giriş telefon veya e-posta ile. | `POST /auth/register` (multipart) |
+| Gizli veriler | Diploma `App_Data/private` altında, web kökü dışında saklanır; yalnızca sahibi indirebilir. T.C. yalnızca sahibine maskeli döner (`100******46`). | `GET /users/me/diploma` |
+| Yetki | Çiftçi yalnızca kendi arazi ve mahsullerini görür, ekler, düzenler, siler. Mühendis arazileri görüntüler (yazamaz, 403), ilaç / gübre / tohum / etken madde kütüphanesini yönetir. | |
+| Poligon arazi | Uydu görünümünde köşelere tıklanarak çizilir; köşe sürüklenir, kenar ortasından köşe eklenir, çift tıkla silinir. Alan küresel formülle dönüm ve m² olarak hesaplanır; merkez otomatik. Sınır `jsonb` saklanır. | `/fields` (`boundary: [[lat,lng],…]`) |
+| Mahsul | Mahsul adı, çeşit, ekim ve tahmini hasat tarihi, arazi. Arazinin güncel ürünü son mahsulden otomatik güncellenir. | `/api/v1/crops`, `/fields/{id}/...` |
+| Gübre | Ad, tip (Organik / Kimyasal / Organomineral), form (Katı / Sıvı), N-P-K, uygulama dozajı notları. | `/api/v1/products` |
+| Zirai ilaç + etken madde | Etken madde kütüphanesi (ad, IRAC/FRAC/HRAC grubu). Bir ilaca birden çok etken madde ve oranı (g/L, g/kg, %) dinamik eklenir / çıkarılır; ilaçtaki etken ve direnç grubu metni bunlardan türetilir, rotasyon kontrolü grup kümesiyle yapılır. Kullanımdaki etken madde silinemez. | `/api/v1/activeingredients` |
+
+Eski veritabanları için migration telefonları `05XXXXXXXXX` biçimine çevirir; `UpgradeSeeder` mevcut kullanıcıları ad/soyad olarak ayırır, eski ilaçları etken madde kütüphanesine bağlar ve poligonu olmayan arazilere aynı alanda örnek sınır çizer.
 
 ## Prototipteki bilinçli sınırlar (Faz 2)
 - **AI analizi demo:** `DemoDiseaseAnalyzer` fotoğrafı işlemez; ürün + belirti metnini hastalık rehberiyle eşleştirir ve sonuçta "Demo analiz" etiketi görünür. Gerçek görsel modele geçmek için `IDiseaseAnalyzer` uygulayan yeni bir sınıf yazıp `BusinessServiceRegistration` içinde kaydı değiştirmek yeterli.
 - **Hava durumu:** Open-Meteo'ya ulaşılamazsa servis açıkça "Örnek veri" etiketli veri döner (uygulama çökmez).
-- Poligon çizimi, sesli soru, çevrimdışı (PWA) kuyruk, bildirimler, kayıt ekranı arayüzü yok.
+- Sesli soru, çevrimdışı (PWA) kuyruk, bildirimler ve SMS ile telefon doğrulama yok. Mühendis diploması yüklenir ama elle onay akışı yok.
 - Fotoğraflar sunucu diskine (`wwwroot/uploads`) kaydedilir; üretimde nesne depolamaya taşınmalı.
 - Üretim öncesi: JWT anahtarını ortam değişkeninden verin, `Demo:Enabled=false` yapın.
 

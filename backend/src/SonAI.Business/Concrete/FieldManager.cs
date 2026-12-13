@@ -4,6 +4,7 @@ using SonAI.Business.Constants;
 using SonAI.Business.Mapping;
 using SonAI.Business.ValidationRules;
 using SonAI.Core.Utilities;
+using SonAI.Core.Utilities.Geo;
 using SonAI.Core.Utilities.Results;
 using SonAI.DataAccess.Abstract;
 using SonAI.Entities.Concrete;
@@ -29,8 +30,12 @@ public class FieldManager(IFieldDal fieldDal, ICurrentUser current, FieldUpsertV
     {
         var v = ValidationTool.Validate(validator, dto);
         if (!v.Success) return new ErrorDataResult<FieldDto>(v.Message);
-        var f = new Field { UserId = current.Id };
+        if (current.IsEngineer) return new ErrorDataResult<FieldDto>(Messages.Forbidden);
+        if (string.IsNullOrWhiteSpace(dto.Crop)) return new ErrorDataResult<FieldDto>("Ekili ürünü seçiniz.");
+        var f = new Field { UserId = current.Id, Crop = dto.Crop.Trim(), PlantingDate = dto.PlantingDate };
         Apply(f, dto);
+        // İlk mahsul kaydı: arazinin ürün geçmişi Mahsul modülünde başlar.
+        f.Crops.Add(new FieldCrop { Name = f.Crop, PlantingDate = dto.PlantingDate ?? DateOnly.FromDateTime(DateTime.UtcNow) });
         await fieldDal.AddAsync(f);
         return await GetAfterSave(f.Id, Messages.FieldAdded);
     }
@@ -41,7 +46,7 @@ public class FieldManager(IFieldDal fieldDal, ICurrentUser current, FieldUpsertV
         if (!v.Success) return new ErrorDataResult<FieldDto>(v.Message);
         var f = await fieldDal.GetAsync(x => x.Id == id);
         if (f == null) return new ErrorDataResult<FieldDto>(Messages.NotFound);
-        if (f.UserId != current.Id && !current.IsEngineer) return new ErrorDataResult<FieldDto>(Messages.Forbidden);
+        if (f.UserId != current.Id) return new ErrorDataResult<FieldDto>(Messages.Forbidden);
         Apply(f, dto);
         await fieldDal.UpdateAsync(f);
         return await GetAfterSave(f.Id, Messages.FieldUpdated);
@@ -73,9 +78,20 @@ public class FieldManager(IFieldDal fieldDal, ICurrentUser current, FieldUpsertV
         return new SuccessDataResult<FieldDto>(r.Data!, msg);
     }
 
+    /// <summary>Ad, mevki, sulama, not ve konum/sınır. Ürün bilgisi Mahsul modülünden yönetilir.
+    /// Sınır verilirse alan (dekar) ve merkez poligondan hesaplanır; istemcinin gönderdiği alana güvenilmez.</summary>
     private static void Apply(Field f, FieldUpsertDto d)
     {
-        f.Name = d.Name.Trim(); f.Village = d.Village; f.Crop = d.Crop; f.PlantingDate = d.PlantingDate; f.AreaDecare = d.AreaDecare;
-        f.IrrigationType = d.IrrigationType; f.Note = d.Note; f.Latitude = d.Latitude; f.Longitude = d.Longitude;
+        f.Name = d.Name.Trim(); f.Village = d.Village?.Trim(); f.IrrigationType = d.IrrigationType; f.Note = d.Note;
+        if (d.Boundary is { Count: >= 3 } ring)
+        {
+            f.BoundaryJson = GeoUtil.Serialize(ring);
+            f.AreaDecare = Math.Round((decimal)(GeoUtil.AreaM2(ring) / 1000.0), 2);
+            (f.Latitude, f.Longitude) = GeoUtil.Centroid(ring);
+        }
+        else
+        {
+            f.BoundaryJson = null; f.AreaDecare = d.AreaDecare; f.Latitude = d.Latitude; f.Longitude = d.Longitude;
+        }
     }
 }

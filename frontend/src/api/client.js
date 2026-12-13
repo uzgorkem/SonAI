@@ -16,6 +16,12 @@ export class ApiError extends Error {
 
 async function request(method, path, body, isForm = false) {
   if (DEMO) {
+    // Önizlemede FormData düz nesneye çevrilir; dosyalar için sadece ad/boyut/tür tutulur.
+    if (isForm && body instanceof FormData) {
+      const o = {}
+      for (const [k, v] of body.entries()) o[k] = v instanceof File ? { name: v.name, size: v.size, type: v.type } : v
+      body = o
+    }
     try { return await mockRequest(method, path, body) } catch (e) {
       if (e.status === 401) window.dispatchEvent(new Event('sonai:logout'))
       throw new ApiError(e.message, e.status)
@@ -43,6 +49,13 @@ export const http = {
   post: (p, b) => request('POST', p, b),
   put: (p, b) => request('PUT', p, b),
   del: (p) => request('DELETE', p),
+  form: (p, formData) => request('POST', p, formData, true),
+  /** Yetkili dosya indirme (ör. diploma). */
+  blob: async (p) => {
+    const res = await fetch(`${BASE}/api/v1${p}`, { headers: { Authorization: `Bearer ${tokenStore.get()}` } })
+    if (!res.ok) throw new ApiError('Dosya açılamadı.', res.status)
+    return res.blob()
+  },
   upload: (file) => { if (DEMO) return mockUpload(file); const f = new FormData(); f.append('file', file); return request('POST', '/uploads', f, true).then((r) => r.data) },
 }
 

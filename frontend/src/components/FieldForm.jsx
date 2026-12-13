@@ -1,35 +1,58 @@
 import { useState } from 'react'
-import { MapPin } from 'lucide-react'
-import { CROPS, IRRIGATION, today } from '../constants'
+import { CROPS, IRRIGATION, fmtNum, today } from '../constants'
+import { areaM2, centroid, selfIntersects } from '../lib/geo'
 import { Button, Input, Select, Textarea } from './ui'
+import PolygonEditor from './PolygonEditor'
 
-/** Modül 1: Arazi kayıt formu. */
-export default function FieldForm({ point, initial, onSubmit, saving }) {
-  const [f, setF] = useState(() => initial ?? {
-    name: '', village: '', crop: 'Buğday', plantingDate: today(), areaDecare: '', irrigationType: 'Kuru', note: '',
-  })
+/** Arazi formu: sınır poligonu çizilir, alan otomatik hesaplanır. Yeni arazide ilk mahsul de girilir. */
+export default function FieldForm({ initial, onSubmit, saving, center }) {
+  const isNew = !initial?.id
+  const [f, setF] = useState(() => ({
+    name: '', village: '', crop: 'Buğday', plantingDate: today(), irrigationType: 'Kuru', note: '', ...initial,
+  }))
+  const [ring, setRing] = useState(initial?.boundary ?? [])
+  const [err, setErr] = useState(null)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const m2 = areaM2(ring)
+
   const submit = (e) => {
     e.preventDefault()
-    onSubmit({ ...f, areaDecare: Number(f.areaDecare), plantingDate: f.plantingDate || null, latitude: point.lat, longitude: point.lng })
+    if (ring.length < 3) { setErr('Arazi sınırını haritada en az 3 köşe ile çizin.'); return }
+    if (selfIntersects(ring)) { setErr('Sınır kenarları kesişiyor. Köşeleri düzeltin.'); return }
+    if (m2 < 10) { setErr('Çizilen alan çok küçük.'); return }
+    setErr(null)
+    const [lat, lng] = centroid(ring)
+    onSubmit({
+      name: f.name, village: f.village || null, irrigationType: f.irrigationType, note: f.note || null,
+      crop: isNew ? f.crop : null, plantingDate: isNew ? f.plantingDate || null : null,
+      boundary: ring, areaDecare: +(m2 / 1000).toFixed(2), latitude: lat, longitude: lng,
+    })
   }
+
   return (
-    <form onSubmit={submit} className="space-y-3">
-      <p className="flex items-center gap-1 text-sm font-semibold text-zinc-700"><MapPin className="size-4" />{point.lat.toFixed(5)}, {point.lng.toFixed(5)}</p>
-      <Input label="Arazi adı" required value={f.name} onChange={set('name')} placeholder="Örn. Dere kenarı tarla" />
-      <Input label="Köy / Mevkii" value={f.village ?? ''} onChange={set('village')} placeholder="Örn. Yassıhüyük" />
-      <div className="grid grid-cols-2 gap-3">
-        <Select label="Ekili ürün" value={f.crop} onChange={set('crop')}>{CROPS.map((c) => <option key={c}>{c}</option>)}</Select>
-        <Input label="Alan" hint="(dekar)" type="number" inputMode="decimal" step="0.1" min="0.1" required value={f.areaDecare} onChange={set('areaDecare')} />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Input label="Ekim / dikim tarihi" type="date" value={f.plantingDate ?? ''} onChange={set('plantingDate')} />
+    <form onSubmit={submit} className="grid gap-5 lg:grid-cols-[1fr_340px]">
+      <PolygonEditor value={ring} onChange={setRing} center={center} height="62vh" />
+      <div className="space-y-3">
+        <Input label="Arazi adı" required maxLength={120} value={f.name} onChange={set('name')} placeholder="Örn. Dere kenarı tarla" />
+        <Input label="Köy / Mevkii" value={f.village ?? ''} onChange={set('village')} placeholder="Örn. Yassıhüyük" />
+        <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2">
+          <p className="text-xs text-zinc-500">Hesaplanan alan</p>
+          <p className="font-semibold tabular-nums">{fmtNum(m2 / 1000, 2)} dönüm · {fmtNum(m2, 0)} m²</p>
+        </div>
+        {isNew && (
+          <div className="grid grid-cols-2 gap-3">
+            <Select label="Ekili ürün" value={f.crop} onChange={set('crop')}>{CROPS.map((c) => <option key={c}>{c}</option>)}</Select>
+            <Input label="Ekim tarihi" type="date" value={f.plantingDate ?? ''} onChange={set('plantingDate')} />
+          </div>
+        )}
         <Select label="Sulama" value={f.irrigationType} onChange={set('irrigationType')}>
           {Object.entries(IRRIGATION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select>
+        <Textarea label="Not" value={f.note ?? ''} onChange={set('note')} />
+        {!isNew && <p className="text-xs text-zinc-500">Ekili ürün ve tarihleri “Mahsuller” bölümünden yönetilir.</p>}
+        {err && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{err}</p>}
+        <Button className="w-full" size="lg" loading={saving}>{isNew ? 'Araziyi kaydet' : 'Değişiklikleri kaydet'}</Button>
       </div>
-      <Textarea label="Not" value={f.note ?? ''} onChange={set('note')} />
-      <Button className="w-full" size="lg" loading={saving}>Araziyi kaydet</Button>
     </form>
   )
 }

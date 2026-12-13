@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronRight, GraduationCap, Sprout, Tractor } from 'lucide-react'
 import { authApi } from '../api/services'
 import { useAuth } from '../context/AuthContext'
+import Register from './Register'
 import { Button, Input, useToast } from '../components/ui'
 
 function RoleButton({ icon: Icon, title, sub, onClick }) {
@@ -21,7 +22,8 @@ export default function Login() {
   const navigate = useNavigate()
   const [users, setUsers] = useState([])
   const [busy, setBusy] = useState(null)
-  const [form, setForm] = useState({ email: '', password: '' })
+  const [form, setForm] = useState({ identifier: '', password: '' })
+  const [mode, setMode] = useState('login')
 
   useEffect(() => { authApi.demoUsers().then(setUsers).catch(() => {}) }, [])
   const go = async (key, fn) => {
@@ -29,6 +31,7 @@ export default function Login() {
     try { await fn(); navigate('/') } catch (e) { toast(e.message, 'error') } finally { setBusy(null) }
   }
   const farmers = users.filter((u) => u.role === 'Farmer')
+  if (mode === 'register') return <Register onBack={() => setMode('login')} />
 
   return (
     <div className="min-h-full bg-cream px-4 py-10 md:py-16">
@@ -61,11 +64,12 @@ export default function Login() {
 
         <div className="my-6 flex items-center gap-3 text-xs text-zinc-400"><span className="h-px flex-1 bg-zinc-200" />veya<span className="h-px flex-1 bg-zinc-200" /></div>
 
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); go('form', () => login(form.email, form.password)) }}>
-          <Input label="E-posta" type="email" autoComplete="username" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="mehmet@sonai.app" />
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); go('form', () => login(form.identifier, form.password)) }}>
+          <Input label="Telefon veya e-posta" autoComplete="username" value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} placeholder="05XX XXX XX XX" />
           <Input label="Şifre" type="password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Demo123!" />
           <Button className="w-full" loading={busy === 'form'}>Giriş yap</Button>
         </form>
+        <p className="mt-4 text-center text-sm text-zinc-600">Hesabınız yok mu? <button onClick={() => setMode('register')} className="font-medium text-forest-800 underline">Hesap oluştur</button></p>
       </div>
     </div>
   )

@@ -17,5 +17,8 @@ public class Field : BaseEntity
     public string? Note { get; set; }
     public double Latitude { get; set; }
     public double Longitude { get; set; }
+    /// <summary>Arazi sınırı: [[enlem, boylam], ...] JSON. Alan ve merkez bu poligondan hesaplanır.</summary>
+    public string? BoundaryJson { get; set; }
     public List<FieldActivity> Activities { get; set; } = new();
+    public List<FieldCrop> Crops { get; set; } = new();
 }

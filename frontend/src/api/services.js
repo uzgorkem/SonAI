@@ -4,7 +4,9 @@ import { http } from './client'
 export const authApi = {
   demoUsers: () => http.get('/auth/demo-users'),
   demoLogin: (role, userId) => http.post('/auth/demo-login', { role, userId }).then((r) => r.data),
-  login: (email, password) => http.post('/auth/login', { email, password }).then((r) => r.data),
+  login: (identifier, password) => http.post('/auth/login', { identifier, password }).then((r) => r.data),
+  /** Rol bazlı kayıt (multipart). Mühendis için "diploma" dosyası eklenir. */
+  register: (formData) => http.form('/auth/register', formData).then((r) => r.data),
 }
 
 export const fieldsApi = {
@@ -59,7 +61,7 @@ export const communityApi = {
   reply: (id, content) => http.post(`/community/posts/${id}/replies`, { content }),
 }
 
-export const usersApi = { farmers: () => http.get('/users/farmers') }
+export const usersApi = { farmers: () => http.get('/users/farmers'), me: () => http.get('/users/me'), diploma: () => http.blob('/users/me/diploma') }
 export const dashboardApi = { get: () => http.get('/dashboard') }
 export const uploadApi = { photo: (file) => http.upload(file) }
 
@@ -98,4 +100,17 @@ export const auditApi = { list: (p = {}) => http.get(`/audit${qs(p)}`) }
 export const complianceApi = {
   phi: (fieldId) => http.get(`/fields/${fieldId}/phi`),
   scorecard: (fieldId) => http.get(`/fields/${fieldId}/scorecard`),
+}
+
+export const cropsApi = {
+  list: (fieldId) => http.get(`/crops${qs({ fieldId })}`),
+  create: (dto) => http.post('/crops', dto),
+  update: (id, dto) => http.put(`/crops/${id}`, dto),
+  remove: (id) => http.del(`/crops/${id}`),
+}
+export const ingredientsApi = {
+  list: () => http.get('/activeingredients'),
+  create: (dto) => http.post('/activeingredients', dto),
+  update: (id, dto) => http.put(`/activeingredients/${id}`, dto),
+  remove: (id) => http.del(`/activeingredients/${id}`),
 }

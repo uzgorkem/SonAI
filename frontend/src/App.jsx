@@ -23,6 +23,9 @@ import Catalog from './pages/rx/Catalog'
 import Stock from './pages/rx/Stock'
 import Scorecard from './pages/rx/Scorecard'
 import AuditLog from './pages/rx/AuditLog'
+import FieldEditor from './pages/farmer/FieldEditor'
+import Crops from './pages/farmer/Crops'
+import Profile from './pages/shared/Profile'
 
 export default function App() {
   const { user, isEngineer } = useAuth()
@@ -47,6 +50,8 @@ export default function App() {
             <>
               <Route index element={<Dashboard />} />
               <Route path="araziler" element={<FarmerHome />} />
+              <Route path="araziler/yeni" element={<FieldEditor />} />
+              <Route path="arazi/:id/duzenle" element={<FieldEditor />} />
               <Route path="hava" element={<WeatherPage />} />
               <Route path="hesapla" element={<Calculators />} />
               <Route path="ai" element={<AiDiagnose />} />
@@ -59,6 +64,8 @@ export default function App() {
           <Route path="receteler/:id" element={<PrescriptionDetail />} />
           <Route path="katalog" element={<Catalog />} />
           <Route path="depo" element={<Stock />} />
+          <Route path="mahsuller" element={<Crops />} />
+          <Route path="profil" element={<Profile />} />
           <Route path="rehber" element={<Guide />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

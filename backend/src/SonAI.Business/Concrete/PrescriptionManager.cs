@@ -200,26 +200,27 @@ public class PrescriptionManager(
             }
         }
 
-        // Direnç yönetimi: aynı etki mekanizması grubunun art arda kullanımı
-        var groups = products.Where(p => p.Type == ProductType.Ilac && !string.IsNullOrWhiteSpace(p.ModeOfActionGroup))
-            .Select(p => (p.Name, Group: p.ModeOfActionGroup!)).ToList();
+        // Direnç yönetimi: aynı etki mekanizması grubunun art arda kullanımı (çok etken maddeli ilaçlarda her grup ayrı kontrol edilir)
+        static HashSet<string> Groups(string? g) => (g ?? "").Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+        var groups = products.Where(p => p.Type == ProductType.Ilac && !string.IsNullOrWhiteSpace(p.ModeOfActionGroup)).ToList();
         if (groups.Count > 0)
         {
             var since = DateTime.UtcNow.AddDays(-RotationLookbackDays);
             var last = await applicationDal.Query()
                 .Where(a => a.Prescription!.FieldId == field.Id && a.AppliedAt >= since)
-                .OrderByDescending(a => a.AppliedAt)
                 .SelectMany(a => a.Items.Where(i => i.Product!.Type == ProductType.Ilac && i.Product.ModeOfActionGroup != null)
                     .Select(i => new { a.AppliedAt, i.Product!.Name, i.Product.ModeOfActionGroup }))
                 .ToListAsync();
             if (last.Count > 0)
             {
                 var lastDate = last.Max(x => x.AppliedAt);
+                var recent = last.Where(x => x.AppliedAt == lastDate).ToList();
                 foreach (var g in groups)
+                foreach (var hit in recent)
                 {
-                    var hit = last.Where(x => x.AppliedAt == lastDate).FirstOrDefault(x => x.ModeOfActionGroup == g.Group);
-                    if (hit != null)
-                        Add(IssueLevel.Uyari, "ROTASYON", $"{g.Name} ({g.Group}) ile son uygulamadaki {hit.Name} aynı etki grubunda ({hit.AppliedAt:dd.MM.yyyy}). Direnç riski: farklı gruba geçin.");
+                    var common = Groups(g.ModeOfActionGroup).Intersect(Groups(hit.ModeOfActionGroup)).ToList();
+                    if (common.Count > 0)
+                        Add(IssueLevel.Uyari, "ROTASYON", $"{g.Name} ile son uygulamadaki {hit.Name} aynı etki grubunda ({string.Join(", ", common)}; {hit.AppliedAt:dd.MM.yyyy}). Direnç riski: farklı gruba geçin.");
                 }
             }
         }
@@ -340,14 +341,25 @@ public class PrescriptionManager(
         foreach (var missing in p.Items.Where(x => dto.Items.All(i => i.ProductId != x.ProductId)))
             Flag(IssueLevel.Uyari, "URUN_EKSIK", $"{missing.Product!.Name} bu uygulamada bildirilmedi.");
 
-        // GPS kanıtı (parsel poligonu henüz yok: merkez + alan yarıçapı + tolerans)
+        // GPS kanıtı: parsel sınırı çizilmişse poligon içi testi (+ tolerans), yoksa merkez + alan yarıçapı yaklaşımı
         double? distance = null; bool? inside = null;
+        var ring = SonAI.Core.Utilities.Geo.GeoUtil.Parse(field.BoundaryJson);
         if (dto.Latitude is double lat && dto.Longitude is double lon)
         {
-            distance = Math.Round(Haversine(lat, lon, field.Latitude, field.Longitude));
-            var radius = Math.Sqrt((double)field.AreaDecare * 1000 / Math.PI) + GpsToleranceM;
-            inside = distance <= radius;
-            if (inside == false) Flag(IssueLevel.Uyari, "GPS_DISI", $"Konum parselden yaklaşık {distance:0} m uzakta (izin verilen ~{radius:0} m).");
+            if (ring is { Count: >= 3 })
+            {
+                var within = SonAI.Core.Utilities.Geo.GeoUtil.Contains(ring, lat, lon);
+                distance = within ? 0 : Math.Round(SonAI.Core.Utilities.Geo.GeoUtil.DistanceToRingM(ring, lat, lon));
+                inside = within || distance <= GpsToleranceM;
+                if (inside == false) Flag(IssueLevel.Uyari, "GPS_DISI", $"Konum parsel sınırının yaklaşık {distance:0} m dışında.");
+            }
+            else
+            {
+                distance = Math.Round(Haversine(lat, lon, field.Latitude, field.Longitude));
+                var radius = Math.Sqrt((double)field.AreaDecare * 1000 / Math.PI) + GpsToleranceM;
+                inside = distance <= radius;
+                if (inside == false) Flag(IssueLevel.Uyari, "GPS_DISI", $"Konum parselden yaklaşık {distance:0} m uzakta (izin verilen ~{radius:0} m).");
+            }
         }
         else Flag(IssueLevel.Uyari, "GPS_YOK", "Uygulama konumu alınmadı.");
         if (string.IsNullOrWhiteSpace(dto.PhotoUrl)) Flag(IssueLevel.Bilgi, "FOTO_YOK", "Uygulama fotoğrafı eklenmedi.");

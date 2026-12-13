@@ -15,7 +15,7 @@ public class UserManager(IUserDal userDal, ICurrentUser current) : IUserService
     public async Task<IDataResult<UserDto>> GetMeAsync()
     {
         var u = await userDal.GetAsync(x => x.Id == current.Id);
-        return u == null ? new ErrorDataResult<UserDto>(Messages.NotFound) : new SuccessDataResult<UserDto>(u.ToDto());
+        return u == null ? new ErrorDataResult<UserDto>(Messages.NotFound) : new SuccessDataResult<UserDto>(u.ToDto(includePrivate: true));
     }
 
     public async Task<IDataResult<List<FarmerSummaryDto>>> GetFarmersAsync()

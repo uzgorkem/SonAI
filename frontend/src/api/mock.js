@@ -2,6 +2,8 @@
 // Sadece önizleme içindir (VITE_DEMO=1). Gerçek kurulumda istekler backend'e gider.
 
 import { prescriptionRoutes, seedPrescriptions } from './mockPrescriptions'
+import { libraryRoutes, upgradeDb } from './mockLibrary'
+import { areaM2 } from '../lib/geo'
 
 const KEY = 'sonai.demo.v1'
 const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
@@ -88,7 +90,9 @@ function seed() {
 let db
 try { db = JSON.parse(localStorage.getItem(KEY)) } catch { db = null }
 if (!db) db = seed()
-if (!db.products) { seedPrescriptions(db, d, h); try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* yok */ } }
+if (!db.products) seedPrescriptions(db, d, h)
+upgradeDb(db)
+try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* yok */ }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* kota dolarsa bellekte devam */ } }
 const nextId = () => ++db.seq
 
@@ -103,7 +107,7 @@ const r2 = (n) => Math.round(n * 100) / 100
 const fieldDto = (f) => {
   const acts = db.activities.filter((a) => a.fieldId === f.id)
   const u = user(f.userId)
-  return { ...f, farmerName: u.fullName, farmerPhone: u.phone, activityCount: acts.length, lastActivityDate: acts.length ? acts.map((a) => a.date).sort().at(-1) : null }
+  return { ...f, farmerName: u.fullName, farmerPhone: u.phone, activityCount: acts.length, lastActivityDate: acts.length ? acts.map((a) => a.date).sort().at(-1) : null, areaM2: Math.round(f.boundary ? areaM2(f.boundary) : f.areaDecare * 1000) }
 }
 const visibleFields = () => db.fields.filter((f) => isEng() || f.userId === db.me)
 const getField = (id) => visibleFields().find((f) => f.id === +id) || fail('Kayıt bulunamadı.', 404)
@@ -118,7 +122,7 @@ const postDto = (p) => ({
   replies: [...p.replies].sort((a, b) => (b.isEngineerApproved - a.isEngineerApproved) || a.createdAt.localeCompare(b.createdAt))
     .map((r) => ({ ...r, authorName: user(r.userId)?.fullName, authorRole: user(r.userId)?.role })),
 })
-const auth = (u) => { db.me = u.id; persist(); return ok({ token: `demo-${u.id}`, expiresAt: h(12), user: u }) }
+const auth = (u) => { db.me = u.id; persist(); const { password: _p, nationalId, ...rest } = u; return ok({ token: `demo-${u.id}`, expiresAt: h(12), user: { ...rest, nationalIdMasked: nationalId ? `${nationalId.slice(0, 3)}******${nationalId.slice(-2)}` : null, hasDiploma: !!u.diploma } }) }
 
 // --- Hava durumu (demo): koordinata göre tutarlı örnek veri + backend ile aynı uyarı kuralları ---
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) }
@@ -171,9 +175,8 @@ function analyze(crop, symptoms) {
 }
 
 const routes = [
-  ['GET', /^\/auth\/demo-users$/, () => ok([...db.users].sort((a, b) => a.role.localeCompare(b.role) * -1 || a.id - b.id))],
+  ['GET', /^\/auth\/demo-users$/, () => ok(db.users.filter((u) => u.email?.endsWith('@sonai.app')).sort((a, b) => a.role.localeCompare(b.role) * -1 || a.id - b.id).map(({ password: _p, nationalId: _n, ...u }) => u))],
   ['POST', /^\/auth\/demo-login$/, (_, b) => auth((b.userId ? db.users.find((u) => u.id === b.userId && u.role === b.role) : db.users.find((u) => u.role === b.role)) || fail('Kayıt bulunamadı.', 404))],
-  ['POST', /^\/auth\/login$/, (_, b) => { const u = db.users.find((x) => x.email === (b.email || '').trim().toLowerCase()); return u && b.password === 'Demo123!' ? auth(u) : fail('E-posta veya şifre hatalı.') }],
   ['GET', /^\/users\/farmers$/, () => ok(db.users.filter((u) => u.role === 'Farmer').map((u) => {
     const fs = db.fields.filter((f) => f.userId === u.id)
     return { ...u, fieldCount: fs.length, totalDecare: fs.reduce((a, f) => a + f.areaDecare, 0), crops: [...new Set(fs.map((f) => f.crop))] }
@@ -200,10 +203,6 @@ const routes = [
   }],
   ['GET', /^\/fields$/, () => ok(visibleFields().map(fieldDto).sort((a, b) => a.name.localeCompare(b.name, 'tr')))],
   ['GET', /^\/fields\/(\d+)$/, ([id]) => ok(fieldDto(getField(id)))],
-  ['POST', /^\/fields$/, (_, b) => {
-    if (!b.name?.trim()) fail('Arazi adı zorunludur.'); if (!(b.areaDecare > 0)) fail("Alan 0'dan büyük olmalıdır.")
-    const f = { ...b, id: nextId(), userId: db.me }; db.fields.push(f); persist(); return ok(fieldDto(f), 'Arazi kaydedildi.')
-  }],
   ['GET', /^\/fields\/(\d+)\/activities$/, ([id]) => { getField(id); return ok(db.activities.filter((a) => a.fieldId === +id).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)) }],
   ['POST', /^\/fields\/(\d+)\/activities$/, ([id], b) => {
     const f = getField(id); if (f.userId !== db.me) fail('Bu kayıt üzerinde yetkiniz yok.', 403)
@@ -278,6 +277,8 @@ const routes = [
 
 const rxRoutes = prescriptionRoutes({ db: () => db, ok, fail, me, isEng, user, nextId, persist, d, weather, getField, fieldDto })
 const rx = rxRoutes.pop()
+// Kütüphane/kayıt rotaları önce eşleşsin (login gibi aynı yolu ezenler dahil)
+routes.unshift(...libraryRoutes({ db: () => db, ok, fail, me, isEng, user, nextId, persist, getField, fieldDto, refreshDerived: rx.refreshDerived }))
 routes.push(...rxRoutes)
 
 export async function mockRequest(method, path, body) {

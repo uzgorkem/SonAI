@@ -22,6 +22,40 @@ namespace SonAI.DataAccess.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("SonAI.Entities.Concrete.ActiveIngredient", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ChemicalGroup")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ModeOfActionGroup")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ActiveIngredient");
+                });
+
             modelBuilder.Entity("SonAI.Entities.Concrete.AiAnalysis", b =>
                 {
                     b.Property<int>("Id")
@@ -315,6 +349,9 @@ namespace SonAI.DataAccess.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)");
 
+                    b.Property<string>("BoundaryJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -395,6 +432,45 @@ namespace SonAI.DataAccess.Migrations
                     b.HasIndex("FieldId");
 
                     b.ToTable("FieldActivity");
+                });
+
+            modelBuilder.Entity("SonAI.Entities.Concrete.FieldCrop", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("ExpectedHarvestDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("FieldId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("PlantingDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Variety")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FieldId", "PlantingDate");
+
+                    b.ToTable("FieldCrop");
                 });
 
             modelBuilder.Entity("SonAI.Entities.Concrete.Prescription", b =>
@@ -655,6 +731,9 @@ namespace SonAI.DataAccess.Migrations
                     b.Property<string>("Crop")
                         .HasColumnType("text");
 
+                    b.Property<string>("DosageNotes")
+                        .HasColumnType("text");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -673,9 +752,15 @@ namespace SonAI.DataAccess.Migrations
                         .HasPrecision(14, 3)
                         .HasColumnType("numeric(14,3)");
 
+                    b.Property<string>("Origin")
+                        .HasColumnType("text");
+
                     b.Property<decimal?>("PhosphorusPercent")
                         .HasPrecision(14, 3)
                         .HasColumnType("numeric(14,3)");
+
+                    b.Property<string>("PhysicalForm")
+                        .HasColumnType("text");
 
                     b.Property<decimal?>("PotassiumPercent")
                         .HasPrecision(14, 3)
@@ -695,6 +780,42 @@ namespace SonAI.DataAccess.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Product");
+                });
+
+            modelBuilder.Entity("SonAI.Entities.Concrete.ProductIngredient", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActiveIngredientId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActiveIngredientId");
+
+                    b.HasIndex("ProductId", "ActiveIngredientId")
+                        .IsUnique();
+
+                    b.ToTable("ProductIngredient");
                 });
 
             modelBuilder.Entity("SonAI.Entities.Concrete.ProductRegistration", b =>
@@ -841,28 +962,52 @@ namespace SonAI.DataAccess.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("CompanyName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DiplomaFileName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DiplomaPath")
+                        .HasColumnType("text");
 
                     b.Property<string>("District")
                         .HasColumnType("text");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
 
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("NationalId")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("Phone")
-                        .HasColumnType("text");
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)");
 
                     b.Property<string>("Role")
                         .IsRequired()
@@ -874,7 +1019,16 @@ namespace SonAI.DataAccess.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"Email\" IS NOT NULL");
+
+                    b.HasIndex("NationalId")
+                        .IsUnique()
+                        .HasFilter("\"NationalId\" IS NOT NULL");
+
+                    b.HasIndex("Phone")
+                        .IsUnique()
+                        .HasFilter("\"Phone\" IS NOT NULL");
 
                     b.ToTable("User");
                 });
@@ -979,6 +1133,17 @@ namespace SonAI.DataAccess.Migrations
                     b.Navigation("Field");
                 });
 
+            modelBuilder.Entity("SonAI.Entities.Concrete.FieldCrop", b =>
+                {
+                    b.HasOne("SonAI.Entities.Concrete.Field", "Field")
+                        .WithMany("Crops")
+                        .HasForeignKey("FieldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Field");
+                });
+
             modelBuilder.Entity("SonAI.Entities.Concrete.Prescription", b =>
                 {
                     b.HasOne("SonAI.Entities.Concrete.User", "ApprovedBy")
@@ -1062,6 +1227,25 @@ namespace SonAI.DataAccess.Migrations
                     b.Navigation("Template");
                 });
 
+            modelBuilder.Entity("SonAI.Entities.Concrete.ProductIngredient", b =>
+                {
+                    b.HasOne("SonAI.Entities.Concrete.ActiveIngredient", "ActiveIngredient")
+                        .WithMany()
+                        .HasForeignKey("ActiveIngredientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SonAI.Entities.Concrete.Product", "Product")
+                        .WithMany("Ingredients")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ActiveIngredient");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("SonAI.Entities.Concrete.ProductRegistration", b =>
                 {
                     b.HasOne("SonAI.Entities.Concrete.Product", "Product")
@@ -1132,6 +1316,8 @@ namespace SonAI.DataAccess.Migrations
             modelBuilder.Entity("SonAI.Entities.Concrete.Field", b =>
                 {
                     b.Navigation("Activities");
+
+                    b.Navigation("Crops");
                 });
 
             modelBuilder.Entity("SonAI.Entities.Concrete.Prescription", b =>
@@ -1153,6 +1339,8 @@ namespace SonAI.DataAccess.Migrations
 
             modelBuilder.Entity("SonAI.Entities.Concrete.Product", b =>
                 {
+                    b.Navigation("Ingredients");
+
                     b.Navigation("Registrations");
                 });
 

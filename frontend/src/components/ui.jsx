@@ -74,10 +74,10 @@ export const SectionTitle = ({ children, action }) => (
 
 export function Tabs({ tabs, value, onChange }) {
   return (
-    <div className="mb-4 flex border-b border-zinc-200">
+    <div className="mb-4 flex overflow-x-auto border-b border-zinc-200">
       {tabs.map((t) => (
         <button key={t.value} onClick={() => onChange(t.value)}
-          className={cx('-mb-px h-11 flex-1 border-b-2 px-3 text-sm font-medium transition-colors md:flex-none',
+          className={cx('-mb-px h-11 flex-1 shrink-0 whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors md:flex-none',
             value === t.value ? 'border-forest-800 text-zinc-900' : 'border-transparent text-zinc-500 hover:text-zinc-800')}>
           {t.label}
         </button>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { BookOpen, Bot, Calculator, ChevronRight, ClipboardList, CloudSun, Droplets, History, Map, Megaphone, MessagesSquare, Package, Users, Warehouse, Wind } from 'lucide-react'
+import { BookOpen, Bot, Calculator, ChevronRight, ClipboardList, CloudSun, Droplets, History, Map, Megaphone, MessagesSquare, Package, Users, Warehouse, Wheat, Wind } from 'lucide-react'
 import { aiApi, alertsApi, dashboardApi, fieldsApi, questionsApi, weatherApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
 import { ACTIVITY, fmtDate, fmtNum } from '../../constants'
@@ -131,7 +131,8 @@ function FarmerDashboard({ d }) {
 
       <SectionTitle>Modüller</SectionTitle>
       <Modules items={[
-        { to: '/araziler', icon: Map, label: 'Arazilerim', sub: 'Harita ve kayıt' },
+        { to: '/araziler', icon: Map, label: 'Arazilerim', sub: 'Sınır çizimi ve alan' },
+        { to: '/mahsuller', icon: Wheat, label: 'Mahsuller', sub: 'Ekim ve hasat' },
         { to: '/receteler', icon: ClipboardList, label: 'Reçetelerim', sub: 'Uygulama bildir' },
         { to: '/depo', icon: Warehouse, label: 'Depo', sub: 'Stok ve son kullanma' },
         { to: '/hava', icon: CloudSun, label: 'Hava durumu', sub: '14 gün + 7 gün tahmin' },
@@ -199,7 +200,8 @@ function EngineerDashboard({ d }) {
       <Modules items={[
         { to: '/harita', icon: Map, label: 'Bölge haritası', sub: 'Tüm araziler' },
         { to: '/receteler', icon: ClipboardList, label: 'Reçeteler', sub: 'Yaz, onayla, takip et' },
-        { to: '/katalog', icon: Package, label: 'Ürün kataloğu', sub: 'İlaç, gübre, tohum' },
+        { to: '/katalog', icon: Package, label: 'Kütüphane', sub: 'İlaç, etken madde, gübre, tohum' },
+        { to: '/mahsuller', icon: Wheat, label: 'Mahsuller', sub: 'Ekili ürünler' },
         { to: '/depo', icon: Warehouse, label: 'Depolar', sub: 'Stok ve SKT' },
         { to: '/denetim', icon: History, label: 'Değişiklik geçmişi', sub: 'Denetim izi' },
         { to: '/sorular', icon: MessagesSquare, label: 'Sorular', sub: 'Çiftçi soruları' },

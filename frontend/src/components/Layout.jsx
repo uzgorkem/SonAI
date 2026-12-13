@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { BookOpen, Bot, LayoutGrid, Calculator, ClipboardList, CloudSun, History, LogOut, Map, Megaphone, MessagesSquare, Package, Repeat, Sprout, Users, Warehouse } from 'lucide-react'
+import { BookOpen, Bot, LayoutGrid, Wheat, Calculator, ClipboardList, CloudSun, History, LogOut, Map, Megaphone, MessagesSquare, Package, Repeat, Sprout, Users, Warehouse } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { cx } from './ui'
 import { DEMO } from '../api/client'
@@ -9,6 +9,7 @@ import { resetDemo } from '../api/mock'
 const FARMER_NAV = [
   { to: '/', label: 'Özet', icon: LayoutGrid, end: true },
   { to: '/araziler', label: 'Araziler', icon: Map },
+  { to: '/mahsuller', label: 'Mahsuller', icon: Wheat, mobile: false },
   { to: '/receteler', label: 'Reçeteler', icon: ClipboardList },
   { to: '/depo', label: 'Depo', icon: Warehouse, mobile: false },
   { to: '/hava', label: 'Hava', icon: CloudSun, mobile: false },
@@ -20,7 +21,7 @@ const ENGINEER_NAV = [
   { to: '/', label: 'Özet', icon: LayoutGrid, end: true },
   { to: '/harita', label: 'Harita', icon: Map },
   { to: '/receteler', label: 'Reçeteler', icon: ClipboardList },
-  { to: '/katalog', label: 'Ürün kataloğu', icon: Package, mobile: false },
+  { to: '/katalog', label: 'Kütüphane', icon: Package, mobile: false },
   { to: '/depo', label: 'Depolar', icon: Warehouse, mobile: false },
   { to: '/denetim', label: 'Değişiklik geçmişi', icon: History, mobile: false },
   { to: '/sorular', label: 'Sorular', icon: MessagesSquare },
@@ -39,7 +40,7 @@ export default function Layout() {
   const { user, isEngineer, switchRole, logout } = useAuth()
   const nav = isEngineer ? ENGINEER_NAV : FARMER_NAV
   const navigate = useNavigate()
-  const roleLabel = isEngineer ? 'Ziraat mühendisi' : `Çiftçi · ${user.district ?? ''}`
+  const roleLabel = isEngineer ? `Ziraat mühendisi${user.companyName ? ` · ${user.companyName}` : ''}` : `Çiftçi${user.district ? ` · ${user.district}` : ''}`
   const doSwitch = async () => { await switchRole(); navigate('/') }
 
   return (
@@ -57,8 +58,10 @@ export default function Layout() {
           ))}
         </nav>
         <div className="mt-auto border-t border-zinc-200 pt-3">
-          <p className="truncate px-2 text-sm font-medium">{user.fullName}</p>
-          <p className="truncate px-2 text-xs text-zinc-500">{roleLabel}</p>
+          <NavLink to="/profil" className="block rounded-lg px-2 py-1 hover:bg-zinc-50">
+            <p className="truncate text-sm font-medium">{user.fullName}</p>
+            <p className="truncate text-xs text-zinc-500">{roleLabel}</p>
+          </NavLink>
           <button onClick={doSwitch} className="mt-3 flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-zinc-600 hover:bg-zinc-50">
             <Repeat className="size-[18px]" />{isEngineer ? 'Çiftçi görünümü' : 'Mühendis görünümü'}
           </button>
@@ -71,7 +74,7 @@ export default function Layout() {
       {/* Mobil: üst çubuk */}
       <header className="sticky top-0 z-[1500] flex h-14 print:hidden items-center gap-2 border-b border-zinc-200 bg-white/95 px-4 backdrop-blur md:hidden">
         <Logo />
-        <span className="ml-1 truncate text-xs text-zinc-500">{roleLabel}</span>
+        <NavLink to="/profil" className="ml-1 truncate text-xs text-zinc-500">{roleLabel}</NavLink>
         <div className="ml-auto flex items-center">
           <NavLink to="/rehber" className="grid size-10 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100" aria-label="Hastalık rehberi"><BookOpen className="size-5" /></NavLink>
           <button onClick={doSwitch} className="grid size-10 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100" aria-label="Rolü değiştir" title="Rolü değiştir"><Repeat className="size-5" /></button>

@@ -8,9 +8,16 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> b)
     {
-        b.HasIndex(x => x.Email).IsUnique();
+        b.HasIndex(x => x.Email).IsUnique().HasFilter("\"Email\" IS NOT NULL");
+        b.HasIndex(x => x.Phone).IsUnique().HasFilter("\"Phone\" IS NOT NULL");
+        b.HasIndex(x => x.NationalId).IsUnique().HasFilter("\"NationalId\" IS NOT NULL");
+        b.Property(x => x.FirstName).HasMaxLength(60).IsRequired();
+        b.Property(x => x.LastName).HasMaxLength(60).IsRequired();
         b.Property(x => x.FullName).HasMaxLength(120).IsRequired();
-        b.Property(x => x.Email).HasMaxLength(160).IsRequired();
+        b.Property(x => x.Email).HasMaxLength(160);
+        b.Property(x => x.Phone).HasMaxLength(11);
+        b.Property(x => x.NationalId).HasMaxLength(11);
+        b.Property(x => x.CompanyName).HasMaxLength(150);
     }
 }
 
@@ -23,6 +30,38 @@ public class FieldConfiguration : IEntityTypeConfiguration<Field>
         b.Property(x => x.AreaDecare).HasPrecision(10, 2);
         b.HasOne(x => x.User).WithMany(u => u.Fields).HasForeignKey(x => x.UserId);
         b.HasMany(x => x.Activities).WithOne(a => a.Field).HasForeignKey(a => a.FieldId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(x => x.Crops).WithOne(c => c.Field).HasForeignKey(c => c.FieldId).OnDelete(DeleteBehavior.Cascade);
+        b.Property(x => x.BoundaryJson).HasColumnType("jsonb");
+    }
+}
+
+public class FieldCropConfiguration : IEntityTypeConfiguration<FieldCrop>
+{
+    public void Configure(EntityTypeBuilder<FieldCrop> b)
+    {
+        b.Property(x => x.Name).HasMaxLength(60).IsRequired();
+        b.Property(x => x.Variety).HasMaxLength(80);
+        b.HasIndex(x => new { x.FieldId, x.PlantingDate });
+    }
+}
+
+public class ActiveIngredientConfiguration : IEntityTypeConfiguration<ActiveIngredient>
+{
+    public void Configure(EntityTypeBuilder<ActiveIngredient> b)
+    {
+        b.Property(x => x.Name).HasMaxLength(120).IsRequired();
+        b.HasIndex(x => x.Name).IsUnique();
+        b.Property(x => x.ModeOfActionGroup).HasMaxLength(40);
+    }
+}
+
+public class ProductIngredientConfiguration : IEntityTypeConfiguration<ProductIngredient>
+{
+    public void Configure(EntityTypeBuilder<ProductIngredient> b)
+    {
+        b.HasOne(x => x.ActiveIngredient).WithMany().HasForeignKey(x => x.ActiveIngredientId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.ProductId, x.ActiveIngredientId }).IsUnique();
+        b.Property(x => x.Unit).HasMaxLength(10);
     }
 }
 
@@ -89,6 +128,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
     {
         b.Property(x => x.Name).HasMaxLength(150).IsRequired();
         b.HasMany(x => x.Registrations).WithOne(r => r.Product).HasForeignKey(r => r.ProductId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(x => x.Ingredients).WithOne(i => i.Product).HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
