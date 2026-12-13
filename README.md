@@ -146,6 +146,12 @@ Yeni arazi formunda il → ilçe → mahalle/köy seçilir; her seçimde harita 
 - **Çiftçi:** 1) acil uyarılar (don, yoğun yağış, kritik mühendis uyarısı, hasat yasağı, yeni reçete; yalnızca varsa) 2) hava durumu: arazi seçici, 7 günlük sıcaklık grafiği, yağış ve rüzgâr 3) mühendisten okunmamış mesajlar 4) sayılar ve son uygulamalar 5) modüller (simge satırı) 6) bugünün işleri (uygulanacak reçeteler, ilaçlamaya uygun saatler).
 - **Mühendis:** 1) acil uyarılar (bağlı arazilerdeki hava riskleri, hasat yasakları, süresi dolmak üzere olan reçeteler) 2) riskli araziler önde olacak şekilde hava ve grafik 3) takip istekleri ve cevap bekleyen mesajlar 4) reçete durumu (onay bekleyen, uygulanmayan, süresi dolan) 5) son teşhisler 6) istatistikler ve modüller.
 
+### Hal fiyatları
+Özette il seçmeli "Hal fiyatları" kartı: en son bültenin ürün, birim, en düşük / en yüksek / ortalama fiyatı; bülten tarihi ve kaynak her zaman yazılır.
+- Kaynaklar "sök-tak": `IMarketPriceProvider` uygulayan her sınıf otomatik kaydedilir ve il listesine eklenir (`SonAI.Business/Market`). Şu an: **İzmir Büyükşehir Belediyesi açık verisi** (anahtarsız JSON, iş günleri yayımlanır; hafta sonunda son iş günü gösterilir). Sonuçlar `Market:CacheMinutes` kadar bellekte tutulur.
+- Ülke genelini tek yerden veren ücretsiz resmî bir API yok: Ticaret Bakanlığı Hal Kayıt Sistemi fiyatları dışarıya API olarak açmıyor. İstanbul, Konya, Balıkesir gibi belediyelerin verileri güncel/erişilebilir olduğunda ya da ücretli bir toplayıcı (CollectAPI vb.) seçildiğinde yeni sağlayıcı olarak eklenir.
+- API: `GET /marketprices/sources`, `GET /marketprices/{ilKodu}`.
+
 ## Prototipteki bilinçli sınırlar (Faz 2)
 - **AI analizi demo:** `DemoDiseaseAnalyzer` fotoğrafı işlemez; ürün + belirti metnini hastalık rehberiyle eşleştirir ve sonuçta "Demo analiz" etiketi görünür. Gerçek görsel modele geçmek için `IDiseaseAnalyzer` uygulayan yeni bir sınıf yazıp `BusinessServiceRegistration` içinde kaydı değiştirmek yeterli.
 - **Hava durumu:** Open-Meteo'ya ulaşılamazsa servis açıkça "Örnek veri" etiketli veri döner (uygulama çökmez).

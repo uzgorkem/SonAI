@@ -8,7 +8,7 @@ namespace SonAI.Business;
 
 public static class BusinessServiceRegistration
 {
-    public static IServiceCollection AddBusinessServices(this IServiceCollection services, TokenOptions tokenOptions, SonAI.Business.Geo.GeoOptions? geoOptions = null)
+    public static IServiceCollection AddBusinessServices(this IServiceCollection services, TokenOptions tokenOptions, SonAI.Business.Geo.GeoOptions? geoOptions = null, SonAI.Business.Market.MarketOptions? marketOptions = null)
     {
         var asm = typeof(BusinessServiceRegistration).Assembly;
 
@@ -38,6 +38,15 @@ public static class BusinessServiceRegistration
             c.Timeout = TimeSpan.FromSeconds(6);
             c.DefaultRequestHeaders.UserAgent.ParseAdd(geo.UserAgent);
         });
+        // Hal fiyatları: IMarketPriceProvider uygulayan her sınıf (sök-tak) kaydedilir.
+        services.AddSingleton(marketOptions ?? new SonAI.Business.Market.MarketOptions());
+        services.AddHttpClient("market", c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(10);
+            c.DefaultRequestHeaders.UserAgent.ParseAdd(geo.UserAgent);
+        });
+        foreach (var prov in asm.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false } && typeof(SonAI.Business.Market.IMarketPriceProvider).IsAssignableFrom(t)))
+            services.AddTransient(typeof(SonAI.Business.Market.IMarketPriceProvider), prov);
         return services;
     }
 }

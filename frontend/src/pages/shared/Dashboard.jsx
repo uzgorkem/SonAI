@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, Bot, Calculator, ChevronRight, ClipboardList, CloudSun, History, Map, Megaphone, MessageCircle, Package, Plus, UserCheck, Users, Warehouse, Wheat } from 'lucide-react'
 import { aiApi, alertsApi, chatApi, dashboardApi, fieldsApi, followsApi, prescriptionsApi } from '../../api/services'
-import { ModuleRow, TodayTasks, UrgentList, WeatherSection, buildUrgent, useFieldWeather } from './dashboardParts'
+import { MarketPrices, ModuleRow, TodayTasks, UrgentList, WeatherSection, buildUrgent, useFieldWeather } from './dashboardParts'
 import { useChat } from '../../context/ChatContext'
 import { useAuth } from '../../context/AuthContext'
 import { ACTIVITY, fmtDate, fmtNum } from '../../constants'
@@ -132,6 +132,7 @@ const ENGINEER_MODULES = [
  * 4) özet sayılar 5) modüller 6) bugünün işleri (en altta).
  */
 function FarmerDashboard({ d }) {
+  const { user } = useAuth()
   const { unread, followPending } = useChat()
   const fields = useLoad(fieldsApi.list)
   const alerts = useLoad(alertsApi.active)
@@ -147,6 +148,7 @@ function FarmerDashboard({ d }) {
         </Link>
       ) : <WeatherSection fields={fields.data} weather={wx.map} loading={!fields.data || wx.loading} title="Hava durumu" />}
       {unread > 0 && <div className="mb-6"><ConversationsPanel title={`Mühendisten okunmamış mesaj (${unread})`} onlyUnread /></div>}
+      <MarketPrices defaultCity={user.city} />
 
       <SectionTitle>Özet</SectionTitle>
       <StatGrid>
@@ -220,6 +222,7 @@ function FollowRequestsPanel() {
  * 4) reçete durumu 5) son teşhisler 6) istatistikler ve modüller (altta).
  */
 function EngineerDashboard({ d }) {
+  const { user } = useAuth()
   const fields = useLoad(fieldsApi.list)
   const ai = useLoad(aiApi.list)
   const rx = useLoad(() => prescriptionsApi.list())
@@ -251,6 +254,7 @@ function EngineerDashboard({ d }) {
         </Panel>
       </div>
 
+      <div className="mt-6"><MarketPrices defaultCity={user.city} /></div>
       <SectionTitle>İstatistikler</SectionTitle>
       <StatGrid>
         <Stat label="Bağlı çiftçi" value={d.farmerCount} to="/ciftcilerim" />

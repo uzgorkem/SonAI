@@ -170,3 +170,9 @@ export const adminApi = {
   stats: () => http.get('/admin/stats'),
   users: (q) => http.get(`/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`),
 }
+
+/** Hal (toptancı) sebze-meyve fiyatları. */
+export const marketApi = {
+  sources: () => http.get('/marketprices/sources'),
+  latest: (city) => http.get(`/marketprices/${city}`),
+}

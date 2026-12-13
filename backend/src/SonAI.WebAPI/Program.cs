@@ -18,7 +18,8 @@ var tokenOptions = builder.Configuration.GetSection("TokenOptions").Get<TokenOpt
 
 // Katmanların DI kayıtları
 builder.Services.AddDataAccessServices(builder.Configuration.GetConnectionString("Postgres")!);
-builder.Services.AddBusinessServices(tokenOptions, builder.Configuration.GetSection("Geo").Get<SonAI.Business.Geo.GeoOptions>());
+builder.Services.AddBusinessServices(tokenOptions, builder.Configuration.GetSection("Geo").Get<SonAI.Business.Geo.GeoOptions>(),
+    builder.Configuration.GetSection("Market").Get<SonAI.Business.Market.MarketOptions>());
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddSingleton<SonAI.Core.Utilities.Storage.IFileStorage, LocalFileStorage>();

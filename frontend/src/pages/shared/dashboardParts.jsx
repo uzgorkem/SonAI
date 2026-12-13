@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { AlertTriangle, ChevronRight, ClipboardList, CloudRain, Droplets, Megaphone, ShieldAlert, Snowflake, SprayCan, Wind } from 'lucide-react'
-import { weatherApi } from '../../api/services'
+import { marketApi, weatherApi } from '../../api/services'
 import { fmtDate, fmtNum } from '../../constants'
 import { Spinner, cx } from '../../components/ui'
 
@@ -231,6 +231,89 @@ export function ModuleRow({ items, badges = {} }) {
             {badges[m.to] > 0 && <span className="absolute right-[calc(50%-1.6rem)] top-1 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-semibold text-white" aria-label={`${badges[m.to]} yeni`}>{badges[m.to]}</span>}
           </Link>
         ))}
+      </div>
+    </section>
+  )
+}
+
+/** Hal fiyatları: kaynağı olan il seçilir, en son bülten gösterilir (kaynak ve tarih her zaman yazılır). */
+export function MarketPrices({ defaultCity }) {
+  const [sources, setSources] = useState(null)
+  const [city, setCity] = useState(null)
+  const [rep, setRep] = useState({ loading: true })
+  const [type, setType] = useState('Tümü')
+  const [q, setQ] = useState('')
+  const [all, setAll] = useState(false)
+  useEffect(() => {
+    marketApi.sources().then((s) => {
+      setSources(s)
+      const pick = s.find((x) => x.cityName.toLocaleLowerCase('tr') === (defaultCity ?? '').toLocaleLowerCase('tr')) ?? s[0]
+      setCity(pick?.cityCode ?? null)
+      if (!pick) setRep({ loading: false })
+    }).catch(() => { setSources([]); setRep({ loading: false }) })
+  }, [defaultCity])
+  useEffect(() => {
+    if (!city) return
+    let live = true
+    setRep({ loading: true })
+    marketApi.latest(city).then((d) => live && setRep({ data: d })).catch((e) => live && setRep({ error: e.message }))
+    return () => { live = false }
+  }, [city])
+  if (sources && !sources.length) return null
+  const d = rep.data
+  const ORDER = ['Sebze', 'Meyve', 'İthal']
+  const types = d ? ['Tümü', ...[...new Set(d.items.map((i) => i.type))].sort((a, b) => (ORDER.indexOf(a) + 1 || 9) - (ORDER.indexOf(b) + 1 || 9))] : []
+  const term = q.trim().toLocaleLowerCase('tr')
+  const items = (d?.items ?? []).filter((i) => (type === 'Tümü' || i.type === type) && (!term || i.name.toLocaleLowerCase('tr').includes(term)))
+  const shown = all || term ? items : items.slice(0, 8)
+  const old = d && daysTo(d.date) < 0
+  return (
+    <section className="mb-6">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-zinc-500">Hal fiyatları</h2>
+        {sources?.length > 0 && (
+          <select value={city ?? ''} onChange={(e) => { setCity(e.target.value); setAll(false) }} aria-label="Hal ili"
+            className="h-8 rounded-lg border border-zinc-300 bg-white px-2 text-sm">
+            {sources.map((s) => <option key={s.cityCode} value={s.cityCode}>{s.cityName} hali</option>)}
+          </select>
+        )}
+      </div>
+      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+        {rep.loading ? <div className="p-4"><Spinner label="Hal bülteni alınıyor…" /></div> : rep.error ? <p className="p-4 text-sm text-amber-800">{rep.error}</p> : d && (
+          <>
+            <div className="flex flex-wrap items-center gap-2 border-b border-zinc-100 p-3">
+              <div className="flex gap-1" role="tablist" aria-label="Ürün türü">
+                {types.map((t) => (
+                  <button key={t} role="tab" aria-selected={type === t} onClick={() => setType(t)}
+                    className={cx('h-8 rounded-lg px-2.5 text-sm', type === t ? 'bg-forest-50 font-medium text-forest-800' : 'text-zinc-600 hover:bg-zinc-50')}>{t}</button>
+                ))}
+              </div>
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ürün ara" aria-label="Ürün ara"
+                className="ml-auto h-8 w-36 rounded-lg border border-zinc-300 px-2 text-sm focus:border-forest-700 focus:outline-none" />
+            </div>
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-xs text-zinc-500"><th className="px-4 py-2 font-medium">Ürün</th><th className="px-2 py-2 text-right font-medium">En düşük</th><th className="px-2 py-2 text-right font-medium">En yüksek</th><th className="px-4 py-2 text-right font-medium">Ortalama</th></tr></thead>
+              <tbody className="divide-y divide-zinc-100">
+                {shown.map((i) => (
+                  <tr key={`${i.name}-${i.unit}`}>
+                    <td className="px-4 py-2"><span className="font-medium">{i.name}</span> <span className="text-xs text-zinc-400">/ {i.unit}</span></td>
+                    <td className="px-2 py-2 text-right tabular-nums text-zinc-600">{i.min != null ? `${fmtNum(i.min, 2)} ₺` : '–'}</td>
+                    <td className="px-2 py-2 text-right tabular-nums text-zinc-600">{i.max != null ? `${fmtNum(i.max, 2)} ₺` : '–'}</td>
+                    <td className="px-4 py-2 text-right font-medium tabular-nums">{i.average != null ? `${fmtNum(i.average, 2)} ₺` : '–'}</td>
+                  </tr>
+                ))}
+                {!shown.length && <tr><td colSpan={4} className="px-4 py-3 text-zinc-500">Ürün bulunamadı</td></tr>}
+              </tbody>
+            </table>
+            {!term && items.length > 8 && (
+              <button onClick={() => setAll(!all)} className="w-full border-t border-zinc-100 py-2 text-sm font-medium text-forest-800 hover:bg-zinc-50">{all ? 'Daha az göster' : `Tümünü göster (${items.length})`}</button>
+            )}
+            <p className="border-t border-zinc-100 px-4 py-2 text-xs text-zinc-500">
+              Bülten: {new Date(d.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}{old && ' (hafta sonu ve tatillerde bülten yayımlanmaz)'} · Kaynak: <a href={d.sourceUrl} target="_blank" rel="noreferrer" className="underline">{d.source}</a>
+              {sources?.length === 1 && ' · Diğer iller, açık veri yayınlayan belediyeler eklendikçe gelecek.'}
+            </p>
+          </>
+        )}
       </div>
     </section>
   )

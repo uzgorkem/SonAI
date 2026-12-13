@@ -52,6 +52,16 @@ export function seedSocial(db) {
   return changed
 }
 
+// Önizleme: İzmir hal bülteninden örnek satırlar (gerçek kurulumda İzmir Büyükşehir açık verisinden canlı gelir).
+const HAL = [
+  ['Armut Deveci', 'Meyve', 'kg', 35, 70], ['Elma Starking', 'Meyve', 'kg', 20, 40], ['Mandalina', 'Meyve', 'kg', 12, 25], ['Portakal', 'Meyve', 'kg', 15, 28],
+  ['Limon', 'Meyve', 'kg', 18, 35], ['Muz Yerli', 'Meyve', 'kg', 45, 75], ['Nar', 'Meyve', 'kg', 25, 45], ['Kivi', 'Meyve', 'kg', 40, 70], ['Ayva', 'Meyve', 'kg', 25, 45],
+  ['Domates', 'Sebze', 'kg', 20, 40], ['Salatalık', 'Sebze', 'kg', 25, 50], ['Biber Sivri', 'Sebze', 'kg', 40, 80], ['Patlıcan', 'Sebze', 'kg', 30, 55], ['Patates', 'Sebze', 'kg', 12, 22],
+  ['Soğan Kuru', 'Sebze', 'kg', 10, 18], ['Havuç', 'Sebze', 'kg', 12, 22], ['Ispanak', 'Sebze', 'kg', 20, 35], ['Pırasa', 'Sebze', 'kg', 15, 28], ['Karnabahar', 'Sebze', 'adet', 30, 60],
+  ['Lahana Beyaz', 'Sebze', 'kg', 8, 15], ['Marul', 'Sebze', 'adet', 15, 30], ['Maydanoz', 'Sebze', 'bağ', 5, 10], ['Ananas', 'İthal', 'adet', 120, 180], ['Avokado', 'İthal', 'kg', 150, 260],
+]
+const lastWorkday = () => { const d = new Date(); do d.setDate(d.getDate() - 1); while (d.getDay() === 0 || d.getDay() === 6); return d.toISOString().slice(0, 10) }
+
 export function socialRoutes(c) {
   const { ok, fail, me, user, persist, canSee } = c
   const db = () => c.db()
@@ -117,6 +127,13 @@ export function socialRoutes(c) {
   const adminOnly = () => { if (!isAdmin()) fail('Bu kayıt üzerinde yetkiniz yok.', 403) }
 
   return [
+    // hal fiyatları
+    ['GET', /^\/marketprices\/sources$/, () => ok([{ cityCode: '35', cityName: 'İzmir', source: 'İzmir Büyükşehir Belediyesi Açık Veri (önizlemede örnek)', sourceUrl: 'https://acikveri.bizizmir.com/tr/dataset/sebze-ve-meyve-hal-fiyatlari' }])],
+    ['GET', /^\/marketprices\/(\w+)$/, ([city]) => {
+      if (city !== '35') fail('Bu il için hal fiyatı kaynağı yok.')
+      return ok({ cityCode: '35', cityName: 'İzmir', date: lastWorkday(), source: 'İzmir Büyükşehir Belediyesi Açık Veri (önizlemede örnek)', sourceUrl: 'https://acikveri.bizizmir.com/tr/dataset/sebze-ve-meyve-hal-fiyatlari', fetchedAt: now(),
+        items: HAL.map(([name, type, unit, min, max]) => ({ name, type, unit, min, max, average: (min + max) / 2 })).sort((a, b) => a.name.localeCompare(b.name, 'tr')) })
+    }],
     // takip
     ['GET', /^\/follows\/engineers$/, () => ok(db().users.filter((u) => u.role === 'Engineer').sort((a, b) => a.fullName.localeCompare(b.fullName, 'tr')).map((e) => {
       const l = role() === 'Farmer' ? db().follows.find((x) => x.farmerId === me().id && x.engineerId === e.id) : null
