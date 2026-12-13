@@ -220,10 +220,10 @@ export function TodayTasks({ fields, weather, rx }) {
 }
 
 /** Modüller: altta, küçük simge satırı. */
-export function ModuleRow({ items, badges = {} }) {
+export function ModuleRow({ items, badges = {}, title = 'Modüller' }) {
   return (
     <section className="mt-8">
-      <h2 className="mb-2 text-sm font-semibold text-zinc-500">Modüller</h2>
+      <h2 className="mb-2 text-sm font-semibold text-zinc-500">{title}</h2>
       <div className="grid grid-cols-4 gap-1 sm:grid-cols-6 lg:grid-cols-7">
         {items.map((m) => (
           <Link key={m.to} to={m.to} className="relative flex flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-center hover:bg-white">

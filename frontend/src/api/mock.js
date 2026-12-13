@@ -194,6 +194,7 @@ const routes = [
   ['GET', /^\/dashboard$/, () => {
     const eng = isEng(), fs = visibleFields(), ids = fs.map((f) => f.id)
     const acts = db.activities.filter((a) => ids.includes(a.fieldId)), qs = db.questions.filter((q) => eng || q.userId === db.me)
+    const row = (a) => { const f = db.fields.find((x) => x.id === a.fieldId); return { id: a.id, fieldId: f.id, fieldName: f.name, crop: f.crop, farmerName: user(f.userId).fullName, type: a.type, date: a.date, product: a.product, quantity: a.quantity ?? null, unit: a.unit ?? null, reviewStatus: a.reviewStatus ?? null } }
     const sum = (arr, k) => arr.reduce((a, x) => a + x[k], 0), group = (arr, key, val) => {
       const o = {}; arr.forEach((x) => (o[key(x)] = (o[key(x)] || 0) + val(x))); return Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]))
     }
@@ -205,10 +206,8 @@ const routes = [
       activeAlerts: alerts.length, aiAnalysesLast7Days: db.analyses.filter((a) => canSee(a.userId) && a.createdAt >= h(-168)).length,
       activitiesLast30Days: acts.filter((a) => a.date >= d(-30)).length,
       decareByCrop: group(fs, (f) => f.crop, (f) => f.areaDecare), activitiesByType: group(acts.filter((a) => a.date >= d(-90)), (a) => a.type, () => 1),
-      recentActivities: [...acts].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 6).map((a) => {
-        const f = db.fields.find((x) => x.id === a.fieldId)
-        return { id: a.id, fieldId: f.id, fieldName: f.name, crop: f.crop, farmerName: user(f.userId).fullName, type: a.type, date: a.date, product: a.product }
-      }),
+      recentActivities: [...acts].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 6).map(row),
+      ...(() => { const w = eng ? acts.filter((a) => !a.reviewStatus && a.date >= d(-30) && db.fields.find((x) => x.id === a.fieldId).userId !== db.me).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id) : []; return { awaitingReviewCount: w.length, awaitingReview: w.slice(0, 5).map(row) } })(),
     })
   }],
   ['GET', /^\/fields$/, () => ok(visibleFields().map(fieldDto).sort((a, b) => a.name.localeCompare(b.name, 'tr')))],

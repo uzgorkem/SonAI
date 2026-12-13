@@ -3,6 +3,7 @@ using SonAI.Business.Abstract;
 using SonAI.Core.Utilities;
 using SonAI.Core.Utilities.Results;
 using SonAI.DataAccess.Abstract;
+using SonAI.Entities.Concrete;
 using SonAI.Entities.DTOs;
 using SonAI.Entities.Enums;
 
@@ -26,8 +27,11 @@ public class DashboardManager(IUserDal userDal, IFieldDal fieldDal, IFieldActivi
         var questions = questionDal.Query().Where(q => eng || q.UserId == me);
         var alerts = await alertService.GetActiveAsync();
 
-        var recent = activities.OrderByDescending(a => a.Date).ThenByDescending(a => a.Id).Take(6)
-            .Select(a => new RecentActivityDto(a.Id, a.FieldId, a.Field!.Name, a.Field.Crop, a.Field.User?.FullName ?? "", a.Type, a.Date, a.Product)).ToList();
+        static RecentActivityDto Row(FieldActivity a) => new(a.Id, a.FieldId, a.Field!.Name, a.Field.Crop, a.Field.User?.FullName ?? "", a.Type, a.Date, a.Product, a.Quantity, a.Unit, a.ReviewStatus);
+        var recent = activities.OrderByDescending(a => a.Date).ThenByDescending(a => a.Id).Take(6).Select(Row).ToList();
+        // Mühendis: bağlı çiftçilerin son 30 günde kaydettiği, henüz "Görüldü/Onaylandı" işaretlenmemiş uygulamalar.
+        var waiting = eng ? activities.Where(a => a.ReviewStatus == null && a.Date >= since30 && a.Field!.UserId != me)
+            .OrderByDescending(a => a.Date).ThenByDescending(a => a.Id).ToList() : [];
 
         return new SuccessDataResult<DashboardDto>(new DashboardDto(
             eng ? UserRole.Engineer : UserRole.Farmer,
@@ -40,6 +44,6 @@ public class DashboardManager(IUserDal userDal, IFieldDal fieldDal, IFieldActivi
             activities.Count(a => a.Date >= since30),
             fields.GroupBy(f => f.Crop).OrderByDescending(g => g.Sum(f => f.AreaDecare)).ToDictionary(g => g.Key, g => g.Sum(f => f.AreaDecare)),
             activities.Where(a => a.Date >= since30.AddDays(-60)).GroupBy(a => a.Type.ToString()).OrderByDescending(g => g.Count()).ToDictionary(g => g.Key, g => g.Count()),
-            recent));
+            recent, waiting.Count, waiting.Take(5).Select(Row).ToList()));
     }
 }

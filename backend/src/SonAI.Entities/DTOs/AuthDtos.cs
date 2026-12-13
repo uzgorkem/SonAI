@@ -17,5 +17,7 @@ public record FarmerSummaryDto(int Id, string FullName, string? Phone, string? V
 /// <summary>Rol bazlı özet. Çiftçi için sadece kendi verisi, mühendis için tüm bölge.</summary>
 public record DashboardDto(UserRole Role, int FarmerCount, int FieldCount, decimal TotalDecare, int PendingQuestions, int AnsweredQuestions,
     int ActiveAlerts, int AiAnalysesLast7Days, int ActivitiesLast30Days, Dictionary<string, decimal> DecareByCrop,
-    Dictionary<string, int> ActivitiesByType, List<RecentActivityDto> RecentActivities) : IDto;
-public record RecentActivityDto(int Id, int FieldId, string FieldName, string Crop, string FarmerName, ActivityType Type, DateOnly Date, string? Product) : IDto;
+    Dictionary<string, int> ActivitiesByType, List<RecentActivityDto> RecentActivities,
+    int AwaitingReviewCount = 0, List<RecentActivityDto>? AwaitingReview = null) : IDto;
+public record RecentActivityDto(int Id, int FieldId, string FieldName, string Crop, string FarmerName, ActivityType Type, DateOnly Date, string? Product,
+    decimal? Quantity = null, string? Unit = null, ActivityReview? ReviewStatus = null) : IDto;

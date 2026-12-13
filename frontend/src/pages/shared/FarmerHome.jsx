@@ -6,10 +6,10 @@ import {
   BookOpen, Calculator, Camera, ChevronRight, ClipboardCheck, ClipboardList, Cloud, CloudRain, CloudSun, LayoutGrid,
   Map, MessageCircle, Plus, Snowflake, Sun, Tag, UserCheck, Users, Warehouse, Wheat, Wind,
 } from 'lucide-react'
-import { alertsApi, chatApi, fieldsApi, followsApi, prescriptionsApi } from '../../api/services'
+import { alertsApi, chatApi, dashboardApi, fieldsApi, followsApi, prescriptionsApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
 import { useChat } from '../../context/ChatContext'
-import { fmtDate, fmtNum } from '../../constants'
+import { ACTIVITY, REVIEW, fmtDate, fmtNum } from '../../constants'
 import { Button, Sheet, Spinner, Textarea, cx, useLoad, useToast } from '../../components/ui'
 import { LOC } from '../../i18n/core'
 import { MarketPrices, buildUrgent, useFieldWeather } from './dashboardParts'
@@ -80,12 +80,12 @@ function WeatherHero({ fields, weather, loading }) {
 }
 
 /** "Dikkat": en önemli 3 uyarı, sade bir dille, varsa tek düğmeyle. */
-function Attention({ items }) {
+function Attention({ items, first }) {
   const [all, setAll] = useState(false)
   if (!items.length) return null
   const shown = all ? items : items.slice(0, 3)
   return (
-    <section className="mt-6" aria-label="Dikkat">
+    <section className={first ? 'mb-6' : 'mt-6'} aria-label="Dikkat">
       <h2 className="mb-2 text-lg font-semibold">Dikkat edin</h2>
       <ul className="space-y-2">
         {shown.map((u) => (
@@ -182,16 +182,68 @@ function QuickMessage({ open, onClose }) {
   )
 }
 
-const MORE = [
+const ALL_MODULES = [
+  { to: '/araziler', icon: Map, label: 'Arazilerim' },
+  { to: '/mesajlar', icon: MessageCircle, label: 'Mesajlar' },
+  { to: '/receteler', icon: ClipboardList, label: 'Reçetelerim' },
+  { to: '/ai', icon: Camera, label: 'Hastalık sor' },
+  { to: '/hava', icon: CloudSun, label: 'Hava durumu' },
+  { to: '/muhendisler', icon: UserCheck, label: 'Mühendisler' },
   { to: '/mahsuller', icon: Wheat, label: 'Ekinlerim' },
   { to: '/hesapla', icon: Calculator, label: 'Gübre ve ilaç hesapla' },
   { to: '/depo', icon: Warehouse, label: 'Depom' },
-  { to: '/muhendisler', icon: UserCheck, label: 'Mühendisler' },
-  { to: '/topluluk', icon: Users, label: 'Çiftçi sohbeti' },
+  { to: '/topluluk', icon: Users, label: 'Topluluk (forum)' },
   { to: '/rehber', icon: BookOpen, label: 'Hastalık rehberi' },
-  { to: '/mesajlar', icon: MessageCircle, label: 'Tüm mesajlar' },
   { to: '/profil', icon: LayoutGrid, label: 'Hesabım' },
 ]
+
+/** Mühendisten gelen okunmamış mesajlar. */
+function EngineerMessages() {
+  const { unread } = useChat()
+  const convs = useLoad(chatApi.conversations, [unread])
+  const list = (convs.data ?? []).filter((c) => c.unreadCount > 0)
+  if (!list.length) return null
+  return (
+    <section className="mt-6">
+      <h2 className="mb-2 text-lg font-semibold">Mühendisten mesaj var</h2>
+      <ul className="space-y-2">
+        {list.slice(0, 3).map((c) => (
+          <li key={c.id}>
+            <Link to={`/mesajlar/${c.id}`} className="flex items-center gap-3 rounded-2xl bg-white p-4 ring-2 ring-sky-200">
+              <MessageCircle className="size-7 shrink-0 text-sky-800" />
+              <span className="min-w-0 flex-1"><span className="block truncate text-base font-bold">{c.otherName}</span><span className="block truncate text-[15px] text-zinc-700">{c.lastMessagePreview ?? 'Yeni mesaj'}</span></span>
+              <span className="grid h-7 min-w-7 place-items-center rounded-full bg-red-600 px-2 text-sm font-bold text-white">{c.unreadCount}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Son yapılan uygulamalar (tüm araziler). */
+function RecentApplications() {
+  const dash = useLoad(dashboardApi.get)
+  const list = dash.data?.recentActivities ?? []
+  if (!list.length) return null
+  return (
+    <div className="mt-3 rounded-2xl bg-white ring-1 ring-zinc-200">
+      <p className="px-4 pt-3 text-base font-semibold">Son yaptıklarım</p>
+      <ul className="divide-y divide-zinc-100">
+        {list.slice(0, 5).map((a) => (
+          <li key={a.id}><Link to={`/arazi/${a.fieldId}`} className="flex items-center gap-3 px-4 py-3">
+            <span className="size-3 shrink-0 rounded-full" style={{ background: ACTIVITY[a.type]?.color }} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold">{ACTIVITY[a.type]?.label}{a.product && <span className="font-normal text-zinc-700"> · {a.product}</span>}</span>
+              <span className="block truncate text-sm text-zinc-600">{a.fieldName}{a.reviewStatus && ` · ${REVIEW[a.reviewStatus].label}`}</span>
+            </span>
+            <span className="shrink-0 text-sm text-zinc-600">{fmtDate(a.date)}</span>
+          </Link></li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 /** Yapılacaklar: uygulanacak reçeteler, sade dille ve "Yaptım" düğmesiyle. */
 function ToDo({ rx }) {
@@ -259,7 +311,6 @@ export default function FarmerHome() {
   const wx = useFieldWeather(fields.data)
   const [log, setLog] = useState({ open: false, preset: null })
   const [msg, setMsg] = useState(false)
-  const [more, setMore] = useState(false)
   const list = fields.data ?? []
   const urgent = useMemo(() => buildUrgent({ fields: list, weather: wx.map, alerts: alerts.data ?? [], rx: rx.data ?? [] }), [list, wx.map, alerts.data, rx.data])
   const activeRx = (rx.data ?? []).filter((p) => p.status === 'Onaylandi' || p.status === 'KismenUygulandi').length
@@ -277,8 +328,8 @@ export default function FarmerHome() {
   }
   return (
     <div className="text-[15px]">
+      <Attention items={urgent} first />
       <WeatherHero fields={list} weather={wx.map} loading={wx.loading} />
-      <Attention items={urgent} />
 
       <section className="mt-6" aria-label="Ne yapmak istiyorsunuz?">
         <h2 className="mb-2 text-lg font-semibold">Ne yapmak istiyorsunuz?</h2>
@@ -290,25 +341,29 @@ export default function FarmerHome() {
           <Tile icon={Map} label="Arazilerim" sub="Tarlalarım, bahçelerim" to="/araziler" />
           <Tile icon={CloudSun} label="Hava durumu" sub="7 günlük, don ve yağmur" tone="sky" to="/hava" />
           <Tile icon={Tag} label="Hal fiyatları" sub="Bugün sebze meyve kaç para" tone="amber" onClick={() => document.getElementById('hal')?.scrollIntoView({ behavior: 'smooth' })} />
-          <Tile icon={LayoutGrid} label="Diğer" sub="Hesaplama, depo, rehber…" tone="zinc" onClick={() => setMore(true)} />
+          <Tile icon={LayoutGrid} label="Diğer" sub="Forum, hesaplama, depo, rehber…" tone="zinc" onClick={() => document.getElementById('moduller')?.scrollIntoView({ behavior: 'smooth' })} />
         </div>
       </section>
 
+      <EngineerMessages />
       {rx.data && <ToDo rx={rx.data} />}
       <MyFields fields={list} weather={wx.map} onLog={(id) => setLog({ open: true, preset: id })} />
+      <RecentApplications />
       <div id="hal" className="mt-6 scroll-mt-4"><MarketPrices defaultCity={user.city} /></div>
 
-      <QuickLog open={log.open} preset={log.preset} fields={list} onClose={() => setLog({ open: false, preset: null })} />
-      <QuickMessage open={msg} onClose={() => setMsg(false)} />
-      <Sheet open={more} onClose={() => setMore(false)} title="Diğer">
-        <div className="grid grid-cols-2 gap-2">
-          {MORE.map((m) => (
-            <Link key={m.to} to={m.to} onClick={() => setMore(false)} className="flex min-h-16 items-center gap-3 rounded-xl bg-white px-3 text-base font-medium ring-1 ring-zinc-200">
+      <section id="moduller" className="mt-8 scroll-mt-4" aria-label="Tüm modüller">
+        <h2 className="mb-2 text-lg font-semibold">Tüm modüller</h2>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          {ALL_MODULES.map((m) => (
+            <Link key={m.to} to={m.to} className="flex min-h-16 items-center gap-3 rounded-xl bg-white px-3 text-base font-medium ring-1 ring-zinc-200 hover:ring-forest-700">
               <m.icon className="size-6 shrink-0 text-forest-800" />{m.label}
             </Link>
           ))}
         </div>
-      </Sheet>
+      </section>
+
+      <QuickLog open={log.open} preset={log.preset} fields={list} onClose={() => setLog({ open: false, preset: null })} />
+      <QuickMessage open={msg} onClose={() => setMsg(false)} />
     </div>
   )
 }

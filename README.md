@@ -142,9 +142,10 @@ Yeni arazi formunda il → ilçe → mahalle/köy seçilir; her seçimde harita 
 - Konum: OpenStreetMap Nominatim (saniyede en çok 1 istek, sonuçlar `GeoPlace` tablosunda önbelleklenir). Ulaşılamazsa ilçe, o da yoksa il merkezine düşer ve arayüz bunu söyler. Ayarlar `appsettings.json` → `Geo` (`Enabled`, `NominatimUrl`, `UserAgent`).
 - API: `GET /geo/cities`, `GET /geo/cities/{code}/districts`, `GET /geo/cities/{code}/districts/{ilçe}/neighbourhoods`, `GET /geo/locate?city=&district=&neighbourhood=`.
 
-### Özet ekranı (önem sırası)
-- **Çiftçi:** 1) acil uyarılar (don, yoğun yağış, kritik mühendis uyarısı, hasat yasağı, yeni reçete; yalnızca varsa) 2) hava durumu: arazi seçici, 7 günlük sıcaklık grafiği, yağış ve rüzgâr 3) mühendisten okunmamış mesajlar 4) sayılar ve son uygulamalar 5) modüller (simge satırı) 6) bugünün işleri (uygulanacak reçeteler, ilaçlamaya uygun saatler).
-- **Mühendis:** 1) acil uyarılar (bağlı arazilerdeki hava riskleri, hasat yasakları, süresi dolmak üzere olan reçeteler) 2) riskli araziler önde olacak şekilde hava ve grafik 3) takip istekleri ve cevap bekleyen mesajlar 4) reçete durumu (onay bekleyen, uygulanmayan, süresi dolan) 5) son teşhisler 6) istatistikler ve modüller.
+### Özet ekranı (önem sırası, tüm modüller tek sayfada)
+
+- **Çiftçi:** 1) acil uyarılar 2) bugünün havası + 5 gün 3) "Ne yapmak istiyorsunuz?" büyük düğmeler 4) mühendisten gelen mesajlar 5) yapmanız gerekenler (reçeteler) 6) arazilerim + son yaptıklarım 7) hal fiyatları 8) tüm modüller.
+- **Mühendis:** 1) acil uyarılar 2) bekleyen işler: takip istekleri, cevap bekleyen mesajlar, onay bekleyen uygulamalar 3) riskli araziler ve hava 4) reçete durumu 5) çiftçilerim + mini harita 6) son teşhisler 7) istatistikler ve hal fiyatları 8) tüm modüller.
 
 ### Hal fiyatları
 Özette il seçmeli "Hal fiyatları" kartı: en son bültenin ürün, birim, en düşük / en yüksek / ortalama fiyatı; bülten tarihi ve kaynak her zaman yazılır.

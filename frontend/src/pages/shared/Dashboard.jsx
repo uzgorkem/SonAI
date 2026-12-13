@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, Bot, ListChecks, ChevronRight, ClipboardList, History, Map, Megaphone, MessageCircle, Package, UserCheck, Users, Warehouse, Wheat } from 'lucide-react'
-import { aiApi, alertsApi, chatApi, dashboardApi, fieldsApi, followsApi, prescriptionsApi } from '../../api/services'
+import { aiApi, alertsApi, chatApi, dashboardApi, fieldsApi, followsApi, prescriptionsApi, usersApi } from '../../api/services'
+import FieldMap from '../../components/FieldMap'
 import FarmerHome from './FarmerHome'
 import { MarketPrices, ModuleRow, UrgentList, WeatherSection, buildUrgent, useFieldWeather } from './dashboardParts'
 import { useChat } from '../../context/ChatContext'
@@ -171,9 +172,54 @@ function FollowRequestsPanel() {
   )
 }
 
+/** Mühendis: çiftçilerin kaydettiği, henüz Görüldü/Onaylandı işaretlenmemiş uygulamalar. */
+function AwaitingReviewPanel({ d }) {
+  const list = d.awaitingReview ?? []
+  return (
+    <Panel title={`Onay bekleyen uygulamalar${d.awaitingReviewCount ? ` (${d.awaitingReviewCount})` : ''}`} to="/uygulamalar">
+      {list.length === 0 ? <p className="text-sm text-zinc-500">Bekleyen uygulama yok</p> : (
+        <ul className="-mx-4 -mb-4 divide-y divide-zinc-100 border-t border-zinc-100">
+          {list.map((a) => (
+            <li key={a.id}><Link to={`/uygulamalar?arazi=${a.fieldId}`} className="flex items-center gap-2 px-4 py-2.5 hover:bg-zinc-50">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{ACTIVITY[a.type]?.label}{a.product && <span className="font-normal text-zinc-500"> · {a.product}</span>}</span>
+                <span className="block truncate text-xs text-zinc-500">{a.farmerName} · {a.fieldName} · {fmtDate(a.date)}</span>
+              </span>
+              <span className="shrink-0 text-xs font-medium text-forest-800">İncele</span>
+            </Link></li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  )
+}
+
+/** Mühendis: bağlı çiftçiler ve arazilerinin küçük haritası. */
+function MyFarmersPanel({ fields }) {
+  const farmers = useLoad(usersApi.farmers)
+  return (
+    <Panel title={`Çiftçilerim${farmers.data ? ` (${farmers.data.length})` : ''}`} to="/ciftcilerim">
+      {!farmers.data ? <Spinner /> : farmers.data.length === 0 ? <p className="text-sm text-zinc-500">Henüz bağlı çiftçi yok</p> : (
+        <div className="grid gap-3 md:grid-cols-2">
+          <ul className="-mx-4 divide-y divide-zinc-100 border-y border-zinc-100 md:mx-0 md:rounded-lg md:border">
+            {farmers.data.slice(0, 5).map((f) => (
+              <li key={f.id}><Link to={`/uygulamalar?ciftci=${f.id}`} className="flex items-center gap-2 px-4 py-2.5 hover:bg-zinc-50">
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{f.fullName}</span><span className="block truncate text-xs text-zinc-500">{[f.district, `${f.fieldCount} arazi`, f.crops?.join(', ')].filter(Boolean).join(' · ')}</span></span>
+                <ChevronRight className="size-4 text-zinc-400" />
+              </Link></li>
+            ))}
+          </ul>
+          <Link to="/harita" aria-label="Haritayı aç" className="block"><FieldMap fields={fields ?? []} height="220px" locate={false} /></Link>
+        </div>
+      )}
+    </Panel>
+  )
+}
+
 /**
- * Mühendis özeti: 1) acil uyarılar 2) riskli araziler ve hava 3) takip istekleri ve cevap bekleyen mesajlar
- * 4) reçete durumu 5) son teşhisler 6) istatistikler ve modüller (altta).
+ * Mühendis özeti (önem sırası): 1) acil uyarılar 2) bekleyen işler (takip istekleri, cevap bekleyen mesajlar,
+ * onay bekleyen uygulamalar) 3) riskli araziler ve hava 4) reçete durumu 5) çiftçilerim + mini harita
+ * 6) son teşhisler 7) istatistikler ve hal fiyatları 8) tüm modüller.
  */
 function EngineerDashboard({ d }) {
   const { user } = useAuth()
@@ -187,13 +233,23 @@ function EngineerDashboard({ d }) {
   return (
     <>
       <UrgentList items={urgent} />
-      {fields.data?.length === 0
-        ? <div className="mb-6"><Empty icon={UserCheck} title="Henüz bağlı çiftçiniz yok">Çiftçiler sizi takip edip siz onayladığınızda arazileri ve hava riskleri burada görünür. <Link to="/ciftcilerim" className="font-medium text-forest-800 underline">Çiftçilerim</Link></Empty></div>
-        : <WeatherSection fields={fields.data} weather={wx.map} loading={!fields.data || wx.loading} engineer title="Riskli araziler ve hava durumu" />}
-      <div className="grid gap-3 md:grid-cols-2">
+
+      <SectionTitle>Bekleyen işler</SectionTitle>
+      <div className="grid gap-3 md:grid-cols-3">
         <FollowRequestsPanel />
         <ConversationsPanel title={`Cevap bekleyen mesajlar${unread ? ` (${unread})` : ''}`} onlyUnread />
+        <AwaitingReviewPanel d={d} />
+      </div>
+
+      <div className="mt-6">
+        {fields.data?.length === 0
+          ? <Empty icon={UserCheck} title="Henüz bağlı çiftçiniz yok">Çiftçiler sizi takip edip siz onayladığınızda arazileri ve hava riskleri burada görünür. <Link to="/ciftcilerim" className="font-medium text-forest-800 underline">Çiftçilerim</Link></Empty>
+          : <WeatherSection fields={fields.data} weather={wx.map} loading={!fields.data || wx.loading} engineer title="Riskli araziler ve hava durumu" />}
+      </div>
+
+      <div className="grid gap-3">
         {rx.data ? <RxStatusPanel rx={rx.data} /> : <Panel title="Reçete durumu"><Spinner /></Panel>}
+        <MyFarmersPanel fields={fields.data} />
         <Panel title="Son teşhisler" to="/ai">
           {!ai.data?.length ? <p className="text-sm text-zinc-500">Henüz teşhis yok</p> : (
             <ul className="-mx-4 -mb-4 divide-y divide-zinc-100 border-t border-zinc-100">
@@ -208,19 +264,19 @@ function EngineerDashboard({ d }) {
         </Panel>
       </div>
 
-      <div className="mt-6"><MarketPrices defaultCity={user.city} /></div>
       <SectionTitle>İstatistikler</SectionTitle>
       <StatGrid>
         <Stat label="Bağlı çiftçi" value={d.farmerCount} to="/ciftcilerim" />
-        <Stat label="Arazi" value={d.fieldCount} sub={`${fmtNum(d.totalDecare)} dekar`} to="/harita" />
+        <Stat label="Arazi" value={d.fieldCount} sub={`${fmtNum(d.totalDecare)} dönüm`} to="/harita" />
         <Stat label="Teşhis (7 gün)" value={d.aiAnalysesLast7Days} to="/ai" />
-        <Stat label="Uygulama (30 gün)" value={d.activitiesLast30Days} />
+        <Stat label="Uygulama (30 gün)" value={d.activitiesLast30Days} to="/uygulamalar" />
       </StatGrid>
       <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <Panel title="Ürün dağılımı (dekar)"><Bars data={d.decareByCrop} unit="da" /></Panel>
-        <Panel title="Son uygulamalar"><RecentActivities items={d.recentActivities} showFarmer /></Panel>
+        <Panel title="Ürün dağılımı (dönüm)"><Bars data={d.decareByCrop} unit="da" /></Panel>
+        <Panel title="Son uygulamalar" to="/uygulamalar"><RecentActivities items={d.recentActivities} showFarmer /></Panel>
       </div>
-      <ModuleRow items={ENGINEER_MODULES} badges={{ '/mesajlar': unread, '/ciftcilerim': followPending }} />
+      <div className="mt-6"><MarketPrices defaultCity={user.city} /></div>
+      <ModuleRow title="Tüm modüller" items={ENGINEER_MODULES} badges={{ '/mesajlar': unread, '/ciftcilerim': followPending, '/uygulamalar': d.awaitingReviewCount }} />
     </>
   )
 }

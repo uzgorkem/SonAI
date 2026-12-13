@@ -48,10 +48,11 @@ function FarmerPicker({ farmers, value, onChange }) {
 export default function Applications() {
   const toast = useToast()
   const [params, setParams] = useSearchParams()
-  const farmerId = Number(params.get('ciftci')) || null
   const fieldId = Number(params.get('arazi')) || null
   const farmers = useLoad(usersApi.farmers)
   const fields = useLoad(fieldsApi.list)
+  // Özetten yalnızca arazi ile gelinirse çiftçi araziden bulunur.
+  const farmerId = Number(params.get('ciftci')) || (fields.data ?? []).find((f) => f.id === fieldId)?.userId || null
   const mine = (fields.data ?? []).filter((f) => f.userId === farmerId)
   const acts = useLoad(() => (fieldId ? fieldsApi.activities(fieldId) : Promise.resolve(null)), [fieldId])
   const field = mine.find((f) => f.id === fieldId)
