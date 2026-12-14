@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext'
 import { fmtDateTime } from '../../constants'
 import { LOC } from '../../i18n/core'
 import { Button, Card, ErrorBox, Spinner, cx, useLoad } from '../../components/ui'
-import { FindingRow, INDICES, SatelliteMap, SeasonChart, fmtIdx } from '../../components/satellite'
+import { FindingRow, HEALTH, INDICES, SatelliteMap, SeasonChart, Sparkline, fmtIdx } from '../../components/satellite'
 
 const longDate = (d) => new Date(d).toLocaleDateString(LOC(), { day: 'numeric', month: 'long' })
 
@@ -33,6 +33,37 @@ function IndexCard({ k, latest, prev, flagged, active, onClick }) {
       )}
       <span className="mt-1 block text-xs text-zinc-500">{m.desc}</span>
     </button>
+  )
+}
+
+/** Durum kartı: uydu puanı halkası, seviye, tek cümle, göstergeler ve son 8 hafta. */
+function ScoreCard({ r }) {
+  const h = r.health
+  if (!h) return null
+  const m = HEALTH[h.level]
+  const C = 2 * Math.PI * 50
+  const spark = r.series.filter((p) => new Date(r.latest.date) - new Date(p.date) <= 56 * 864e5)
+  return (
+    <Card className="mb-3 flex flex-wrap items-start gap-5">
+      <div className="relative size-28 shrink-0">
+        <svg viewBox="0 0 120 120" className="size-full">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#f1efe8" strokeWidth="12" />
+          {h.level !== 'Bos' && <circle cx="60" cy="60" r="50" fill="none" stroke={m.ring} strokeWidth="12" strokeLinecap="round" strokeDasharray={`${(h.score / 100) * C} ${C}`} transform="rotate(-90 60 60)" />}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <b className="text-3xl tabular-nums">{h.level === 'Bos' ? '—' : h.score}</b>
+          <span className="text-xs text-zinc-500">/ 100</span>
+        </div>
+      </div>
+      <div className="min-w-0 flex-1 basis-60">
+        <span className={cx('inline-flex items-center gap-1.5 rounded-full bg-zinc-50 px-2.5 py-1 text-sm font-semibold ring-1 ring-zinc-200', m.text)}><span className={cx('size-2 rounded-full', m.dot)} />{m.label} · uydu puanı</span>
+        <p className="mt-2 text-lg font-semibold leading-snug">{h.sentence}</p>
+        <div className="mt-3 flex flex-wrap gap-2 text-sm">
+          {Object.entries(INDICES).map(([k, x]) => <span key={k} className="rounded-full bg-zinc-100 px-3 py-1 text-zinc-700">{x.label} <b className="tabular-nums">{fmtIdx(r.latest[k])}</b></span>)}
+        </div>
+        {spark.length > 1 && <div className="mt-3 flex max-w-sm items-center gap-3 text-xs text-zinc-500"><span className="shrink-0">Son 8 hafta</span><Sparkline points={spark} color={m.stroke} /></div>}
+      </div>
+    </Card>
   )
 }
 
@@ -64,6 +95,7 @@ export function FieldHealthPanel({ field: f }) {
       ) : (
         <>
           <StatusNote r={r} />
+          {r.latest && <ScoreCard r={r} />}
 
           <Card className="p-0">
             <div className="flex items-baseline justify-between gap-2 px-4 pt-4">

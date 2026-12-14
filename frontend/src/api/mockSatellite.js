@@ -43,6 +43,19 @@ export function evaluate(series, drop = 15) {
   return out.sort((a, b) => rank[a.severity] - rank[b.severity])
 }
 
+export function summarize(series, findings) {
+  if (!series.length) return null
+  const latest = series.at(-1)
+  if (latest.ndvi < 0.25) return { level: 'Bos', score: 0, sentence: 'Tarlada bitki örtüsü görünmüyor (hasat edilmiş ya da henüz çıkış olmamış).' }
+  const prev = series.at(-3)
+  let score = 100
+  if (prev) { score -= 1.5 * Math.max(0, (prev.ndvi - latest.ndvi) / prev.ndvi * 100); score -= 0.5 * Math.max(0, (prev.ndre - latest.ndre) / prev.ndre * 100); score -= 50 * Math.max(0, prev.ndmi - latest.ndmi) }
+  score = Math.max(0, Math.min(100, Math.round(score)))
+  const top = findings.find((f) => f.severity !== 'Bilgi')
+  const level = top?.severity === 'Acil' || score < 60 ? 'Sorun' : top || score < 80 ? 'Dikkat' : 'Iyi'
+  return { level, score, sentence: top ? top.title + '.' : `Bitki gelişimi ${tr(prev.ndvi)} → ${tr(latest.ndvi)}, artıyor. Sorun görülmedi.` }
+}
+
 export function satelliteRoutes({ ok, getField, visibleFields, user }) {
   const bbox = (b) => ({ south: Math.min(...b.map((p) => p[0])), west: Math.min(...b.map((p) => p[1])), north: Math.max(...b.map((p) => p[0])), east: Math.max(...b.map((p) => p[1])) })
   return [
@@ -53,16 +66,17 @@ export function satelliteRoutes({ ok, getField, visibleFields, user }) {
       const series = demoSeries(f.id), last = series.at(-1)
       return ok({ enabled: true, isDemo: true, status: 'ok', statusMessage: 'Örnek veri: Copernicus bağlantısı kurulunca gerçek uydu verisi gelecek.',
         lastCheckedAt: new Date(Date.now() - 2 * 864e5).toISOString(), nextCheckAt: new Date(Date.now() + 5 * 864e5).toISOString(),
-        latest: last, series, map: { date: last.date, ...bbox(f.boundary), ndvi: null, ndre: null, ndmi: null, mean: last }, findings: evaluate(series) })
+        latest: last, series, map: { date: last.date, ...bbox(f.boundary), ndvi: null, ndre: null, ndmi: null, mean: last }, findings: evaluate(series), health: summarize(series, evaluate(series)) })
     }],
     ['GET', /^\/satellite\/overview$/, () => {
-      const rank = { Acil: 0, Onemli: 1 }
+      const rank = { Sorun: 0, Dikkat: 1, Iyi: 2 }
       const items = visibleFields().map((f) => {
         const base = { fieldId: f.id, fieldName: f.name, farmerId: f.userId, farmerName: user(f.userId)?.fullName ?? '', crop: f.crop, village: f.village }
         if (!(f.boundary?.length >= 3)) return { ...base, status: 'no_boundary', latest: null, ndviChange: null, finding: null }
         const s = demoSeries(f.id), last = s.at(-1), prev = s.at(-3)
-        return { ...base, status: 'ok', latest: last, ndviChange: +(last.ndvi - prev.ndvi).toFixed(3), finding: evaluate(s)[0] ?? null }
-      }).sort((a, b) => (rank[a.finding?.severity] ?? 2) - (rank[b.finding?.severity] ?? 2))
+        const all = evaluate(s)
+        return { ...base, status: 'ok', latest: last, ndviChange: +(last.ndvi - prev.ndvi).toFixed(3), finding: all[0] ?? null, health: summarize(s, all), spark: s.slice(-8), findingCount: all.length, thumb: null }
+      }).sort((a, b) => (rank[a.health?.level] ?? 3) - (rank[b.health?.level] ?? 3))
       return ok({ enabled: true, isDemo: true, items })
     }],
     ['GET', /^\/satellite\/problems$/, () => {

@@ -13,7 +13,7 @@ public record SatelliteMapDto(DateOnly Date, double South, double West, double N
 /// <summary>Status: ok, waiting (veri bekleniyor), no_boundary, error.</summary>
 public record SatelliteReportDto(bool Enabled, bool IsDemo, string Status, string? StatusMessage,
     DateTime? LastCheckedAt, DateTime? NextCheckAt, SatellitePointDto? Latest,
-    List<SatellitePointDto> Series, SatelliteMapDto? Map, List<SatelliteFindingDto> Findings);
+    List<SatellitePointDto> Series, SatelliteMapDto? Map, List<SatelliteFindingDto> Findings, SatelliteHealthDto? Health = null);
 
 public record SatelliteProblemDto(int FieldId, string FieldName, string FarmerName, string Crop, string? Village,
     DateOnly Date, double Ndvi, SatelliteFindingDto Finding);
@@ -22,6 +22,13 @@ public record SatelliteProblemsDto(bool Enabled, bool IsDemo, List<SatelliteProb
 
 /// <summary>Genel bakış satırı. Status: ok, waiting, no_boundary. NdviChange: ~2 hafta öncesine göre fark.</summary>
 public record SatelliteFieldSummaryDto(int FieldId, string FieldName, int FarmerId, string FarmerName, string Crop, string? Village,
-    string Status, SatellitePointDto? Latest, double? NdviChange, SatelliteFindingDto? Finding);
+    string Status, SatellitePointDto? Latest, double? NdviChange, SatelliteFindingDto? Finding,
+    SatelliteHealthDto? Health = null, List<SatellitePointDto>? Spark = null, int FindingCount = 0, SatelliteThumbDto? Thumb = null);
+
+/// <summary>Kart özeti. Level: Sorun, Dikkat, Iyi, Bos. Score: 0-100 uydu puanı (yalnızca uydu verisinden).</summary>
+public record SatelliteHealthDto(string Level, int Score, string Sentence);
+
+/// <summary>Kart görseli: son NDVI haritası ve kapsadığı alan.</summary>
+public record SatelliteThumbDto(DateOnly Date, double South, double West, double North, double East, string? Ndvi);
 
 public record SatelliteOverviewDto(bool Enabled, bool IsDemo, List<SatelliteFieldSummaryDto> Items);

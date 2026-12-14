@@ -10,3 +10,4 @@ backend/src/SonAI.WebAPI/wwwroot/uploads/*
 .env
 dist-demo/
 backend/src/SonAI.WebAPI/App_Data/
+appsettings.Local.json

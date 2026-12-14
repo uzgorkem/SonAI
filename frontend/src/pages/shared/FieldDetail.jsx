@@ -26,13 +26,14 @@ export default function FieldDetail() {
   const rxs = useLoad(() => prescriptionsApi.list({ fieldId: id }), [id])
   const sat = useLoad(satelliteApi.status)
   const [params] = useSearchParams()
-  const [tab, setTab] = useState(params.get('sekme') === 'saglik' ? 'health' : 'activities')
+  const [picked, setTab] = useState(params.get('sekme') === 'saglik' ? 'health' : null)
   const navigate = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(null)
   const [saving, setSaving] = useState(false)
 
+  const tab = picked ?? (sat.loading ? null : sat.data?.enabled ? 'health' : 'activities')
   if (field.loading) return <Spinner />
   if (field.error) return <ErrorBox error={field.error} />
   const f = field.data
@@ -99,7 +100,7 @@ export default function FieldDetail() {
         </div>
       </Card>
 
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'activities', label: `Uygulamalar (${acts.data?.length ?? f.activityCount})` }, ...(sat.data?.enabled ? [{ value: 'health', label: 'Tarla sağlığı' }] : []), { value: 'crops', label: 'Mahsuller' }, { value: 'rx', label: 'Reçeteler' }, { value: 'weather', label: 'Hava' }, { value: 'notes', label: 'Notlar' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[...(sat.data?.enabled ? [{ value: 'health', label: 'Durum' }] : []), { value: 'activities', label: `Uygulamalar (${acts.data?.length ?? f.activityCount})` }, { value: 'crops', label: 'Mahsuller' }, { value: 'rx', label: 'Reçeteler' }, { value: 'weather', label: 'Hava' }, { value: 'notes', label: 'Notlar' }]} />
       {tab === 'crops' && <CropList fieldId={f.id} editable={mine} onChange={field.reload} />}
       {tab === 'rx' && (rxs.loading ? <Spinner /> : !rxs.data?.length ? <p className="text-sm text-zinc-500">Bu parsele yazılmış reçete yok.</p> : (
         <Card className="divide-y divide-zinc-200 p-0">

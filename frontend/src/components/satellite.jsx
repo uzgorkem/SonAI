@@ -1,5 +1,5 @@
 // Tarla sağlığı (uydu) parçaları: harita, sezon grafiği, tespit listesi, mühendis özeti paneli.
-import { useEffect, useMemo } from 'react'
+import { useEffect, useId, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { MapContainer, TileLayer, ImageOverlay, Polygon, useMap } from 'react-leaflet'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -134,18 +134,54 @@ export function SatelliteProblemsPanel({ data }) {
   )
 }
 
-/** Arazilerim listesinde arazinin altında tek satırlık uydu durumu. */
-export function FieldHealthLine({ item: i }) {
-  if (i.status === 'no_boundary') return null
-  const sev = i.finding?.severity
-  const tone = sev === 'Acil' ? 'text-red-700' : sev === 'Onemli' ? 'text-amber-800' : 'text-zinc-600'
-  const dot = sev === 'Acil' ? 'bg-red-600' : sev === 'Onemli' ? 'bg-amber-500' : i.status === 'ok' ? 'bg-forest-600' : 'bg-zinc-300'
-  const text = i.status === 'waiting' ? 'Uydu verisi bekleniyor'
-    : sev && sev !== 'Bilgi' ? i.finding.title
-    : `Bitki gelişimi ${fmtIdx(i.latest?.ndvi)} · belirgin düşüş yok`
+/** Kart ve Durum sekmesi için seviye renkleri. */
+export const HEALTH = {
+  Sorun: { label: 'Sorun', text: 'text-red-700', dot: 'bg-red-600', border: 'border-red-200', stroke: '#c62828', ring: '#d9534f' },
+  Dikkat: { label: 'Dikkat', text: 'text-amber-700', dot: 'bg-amber-500', border: 'border-amber-200', stroke: '#e9a23b', ring: '#e9a23b' },
+  Iyi: { label: 'İyi', text: 'text-forest-700', dot: 'bg-forest-600', border: 'border-zinc-200', stroke: '#1e7b45', ring: '#2f7d4f' },
+  Bos: { label: 'Boş', text: 'text-zinc-500', dot: 'bg-zinc-400', border: 'border-zinc-200', stroke: '#9ca3af', ring: '#9ca3af' },
+}
+
+/** Kart görseli: arazi sınırı içinde son NDVI haritası (yoksa ortalama rengi). Harita karosu kullanmaz. */
+export function FieldThumb({ boundary, thumb, ndvi, level, height = 170 }) {
+  const id = 'ft' + useId().replace(/[^a-zA-Z0-9]/g, '')
+  if (!(boundary?.length >= 3)) return <div className="bg-[#cfc7aa]" style={{ height }} />
+  const k = Math.cos((boundary[0][0] * Math.PI) / 180)
+  const pts = boundary.map(([la, lo]) => [lo * k, -la])
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1])
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const w = x1 - x0 || 1e-6, h = y1 - y0 || 1e-6
+  const W = 320, H = 170, pad = 18
+  const sc = Math.min((W - 2 * pad) / w, (H - 2 * pad) / h)
+  const ox = (W - w * sc) / 2, oy = (H - h * sc) / 2
+  const P = ([x, y]) => [ox + (x - x0) * sc, oy + (y - y0) * sc]
+  const d = 'M' + pts.map((p) => P(p).map((v) => v.toFixed(1)).join(' ')).join(' L') + ' Z'
+  const img = thumb?.ndvi && (() => { const [a, b] = P([thumb.west * k, -thumb.north]); const [c, e] = P([thumb.east * k, -thumb.south]); return { x: a, y: b, w: c - a, h: e - b } })()
+  const fill = level === 'Bos' ? '#a8916b' : ndvi != null ? colorFor('ndvi', ndvi) : '#d4d4d8'
   return (
-    <p className={cx('mt-0.5 flex items-center gap-1.5 truncate text-sm', tone)}>
-      <Satellite className="size-3.5 shrink-0" /><span className={cx('size-2 shrink-0 rounded-full', dot)} /><span className="truncate">{text}</span>
-    </p>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" className="block w-full" style={{ height }} role="img" aria-label="Uydu görünümü">
+      <defs><clipPath id={id}><path d={d} /></clipPath></defs>
+      <rect width={W} height={H} fill="#bdb394" />
+      <g clipPath={`url(#${id})`}>
+        <rect width={W} height={H} fill={fill} />
+        {img && <image href={thumb.ndvi} x={img.x} y={img.y} width={img.w} height={img.h} preserveAspectRatio="none" />}
+      </g>
+      <path d={d} fill="none" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/** Son 8 haftanın bitki gelişimi (NDVI) çizgisi. */
+export function Sparkline({ points, color = '#1e7b45', height = 32 }) {
+  const vals = points.map((p) => p.ndvi)
+  const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 0.05
+  const W = 300, H = 44, n = vals.length
+  const xy = vals.map((v, i) => [10 + (i * (W - 20)) / Math.max(1, n - 1), 6 + (1 - (v - lo) / span) * (H - 12)])
+  const last = xy.at(-1)
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="min-w-0 flex-1" style={{ height }} preserveAspectRatio="none" aria-hidden="true">
+      <polyline points={xy.map((p) => p.join(',')).join(' ')} fill="none" stroke={color} strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+      <circle cx={last[0]} cy={last[1]} r="4" fill={color} />
+    </svg>
   )
 }

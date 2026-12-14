@@ -67,7 +67,7 @@ public class SatelliteManager(IFieldDal fieldDal, IFieldSatelliteObservationDal 
             DataUrl(img.NdviPng), DataUrl(img.NdrePng), DataUrl(img.NdmiPng), new SatellitePointDto(img.Date, img.Ndvi, img.Ndre, img.Ndmi));
         var findings = SatelliteAnalysis.Evaluate(series, options.DropPercent, today);
         return Ok(new SatelliteReportDto(true, false, "ok", state?.LastError != null ? "Son güncelleme denemesi başarısız oldu; gösterilen veriler bir önceki güncellemeden." : null,
-            state?.LastCheckedAt, next, series[^1], series, map, findings));
+            state?.LastCheckedAt, next, series[^1], series, map, findings, SatelliteAnalysis.Summarize(series, findings)));
     }
 
     public async Task<IDataResult<SatelliteProblemsDto>> GetProblemsAsync()
@@ -87,11 +87,16 @@ public class SatelliteManager(IFieldDal fieldDal, IFieldSatelliteObservationDal 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var since = today.AddDays(-60);
         Dictionary<int, List<SatellitePointDto>> byField;
+        var thumbs = new Dictionary<int, SatelliteThumbDto>();
         if (UseDemo)
             byField = visible.Where(f => GeoUtil.IsValidRing(GeoUtil.Parse(f.BoundaryJson))).ToDictionary(f => f.Id, f => DemoSeries(f, today));
         else
         {
             var ids = visible.Select(f => f.Id).ToList();
+            var imgs = await observations.Query().Where(o => ids.Contains(o.FieldId) && o.NdviPng != null)
+                .Select(o => new { o.FieldId, o.Date, o.South, o.West, o.North, o.East, o.NdviPng }).ToListAsync();
+            foreach (var x in imgs.GroupBy(x => x.FieldId).Select(g => g.MaxBy(y => y.Date)!))
+                thumbs[x.FieldId] = new SatelliteThumbDto(x.Date, x.South ?? 0, x.West ?? 0, x.North ?? 0, x.East ?? 0, DataUrl(x.NdviPng));
             byField = (await observations.Query().Where(o => ids.Contains(o.FieldId) && o.Date >= since)
                     .Select(o => new { o.FieldId, P = new SatellitePointDto(o.Date, o.Ndvi, o.Ndre, o.Ndmi) }).ToListAsync())
                 .GroupBy(x => x.FieldId).ToDictionary(g => g.Key, g => g.OrderBy(x => x.P.Date).Select(x => x.P).ToList());
@@ -109,12 +114,14 @@ public class SatelliteManager(IFieldDal fieldDal, IFieldSatelliteObservationDal 
             }
             var last = s[^1];
             var prev = SatelliteAnalysis.Previous(s);
-            var top = SatelliteAnalysis.Evaluate(s, options.DropPercent, today).FirstOrDefault();
+            var all = SatelliteAnalysis.Evaluate(s, options.DropPercent, today);
+            var spark = s.Where(p => p.Date >= last.Date.AddDays(-56)).ToList();
             items.Add(new SatelliteFieldSummaryDto(f.Id, f.Name, f.UserId, f.User?.FullName ?? "", f.Crop, f.Village, "ok", last,
-                prev == null ? null : Math.Round(last.Ndvi - prev.Ndvi, 3), top));
+                prev == null ? null : Math.Round(last.Ndvi - prev.Ndvi, 3), all.FirstOrDefault(),
+                SatelliteAnalysis.Summarize(s, all), spark, all.Count, thumbs.GetValueOrDefault(f.Id)));
         }
-        static int Rank(SatelliteFieldSummaryDto i) => i.Finding?.Severity switch { "Acil" => 0, "Onemli" => 1, "Bilgi" => 3, _ => i.Status == "ok" ? 2 : 4 };
-        items = items.OrderBy(Rank).ThenBy(i => i.NdviChange ?? 0).ThenBy(i => i.FieldName).ToList();
+        static int Rank(SatelliteFieldSummaryDto i) => i.Health?.Level switch { "Sorun" => 0, "Dikkat" => 1, "Iyi" => 2, "Bos" => 3, _ => 4 };
+        items = items.OrderBy(Rank).ThenBy(i => i.Health?.Score ?? 100).ThenBy(i => i.FieldName).ToList();
         return new SuccessDataResult<SatelliteOverviewDto>(new SatelliteOverviewDto(true, UseDemo, items));
     }
 
@@ -130,9 +137,9 @@ public class SatelliteManager(IFieldDal fieldDal, IFieldSatelliteObservationDal 
         var last = series[^1];
         var (s, w, n, e) = SentinelHubClient.Bbox(ring);
         var map = new SatelliteMapDto(last.Date, s, w, n, e, null, null, null, last);
+        var findings = SatelliteAnalysis.Evaluate(series, options.DropPercent, today);
         return new SatelliteReportDto(true, true, "ok", "Örnek veri: Copernicus bağlantısı kurulunca gerçek uydu verisi gelecek.",
-            DateTime.UtcNow.AddDays(-2), DateTime.UtcNow.AddDays(5), last, series, map,
-            SatelliteAnalysis.Evaluate(series, options.DropPercent, today));
+            DateTime.UtcNow.AddDays(-2), DateTime.UtcNow.AddDays(5), last, series, map, findings, SatelliteAnalysis.Summarize(series, findings));
     }
 
     /// <summary>Haftada bir görüntü, ekimden itibaren büyüme eğrisi. Her üç araziden birinde son iki haftada düşüş.</summary>

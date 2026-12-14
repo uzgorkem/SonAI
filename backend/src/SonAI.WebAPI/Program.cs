@@ -13,6 +13,9 @@ using SonAI.DataAccess.Seed;
 using SonAI.WebAPI.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+// Yerel gizli ayarlar (ör. Copernicus bilgileri). Bu dosya git'e girmez (.gitignore); örnek: appsettings.Local.example.json
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: false);
+builder.Configuration.AddEnvironmentVariables();
 
 // Render vb. barındırma: PORT ve DATABASE_URL (postgres://kullanici:sifre@host:port/db) ortam değişkenleri desteklenir.
 var port = Environment.GetEnvironmentVariable("PORT");

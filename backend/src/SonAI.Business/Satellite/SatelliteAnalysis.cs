@@ -16,6 +16,14 @@ public static class SatelliteAnalysis
         var latest = s[^1];
 
         var prev = Previous(s);
+        if (latest.Ndvi < BareNdvi)
+        {
+            // Hasat ya da çıplak toprak: düşüş uyarısı vermek yanıltıcı olur.
+            if (prev != null && prev.Ndvi >= 0.4)
+                findings.Add(new SatelliteFindingDto("ndvi", "Bilgi", "Tarla boş görünüyor",
+                    $"Bitki gelişimi {F(prev.Ndvi)} → {F(latest.Ndvi)}. Hasat yapıldıysa bu beklenen bir durum.", null));
+            prev = null;
+        }
         if (prev != null)
         {
             var days = latest.Date.DayNumber - prev.Date.DayNumber;
@@ -37,6 +45,35 @@ public static class SatelliteAnalysis
                 $"Son bulutsuz görüntü {latest.Date.ToString("d MMMM", Tr)} tarihli. Bulut nedeniyle daha yeni görüntü alınamadı.", null));
 
         return findings.OrderBy(f => f.Severity switch { "Acil" => 0, "Onemli" => 1, _ => 2 }).ToList();
+    }
+
+    /// <summary>Bitki örtüsü yok sayılan gelişim (NDVI) sınırı: hasat edilmiş ya da ekilmemiş tarla.</summary>
+    public const double BareNdvi = 0.25;
+
+    /// <summary>Kart özeti. Puan yalnızca uydudan hesaplanır: 100'den 2 haftalık gelişim düşüşünün (%) 1,5 katı,
+    /// klorofil düşüşü ve nem kaybı düşülür. Sorun: acil tespit ya da puan &lt; 60; Dikkat: önemli tespit ya da puan &lt; 80.</summary>
+    public static SatelliteHealthDto? Summarize(IReadOnlyList<SatellitePointDto> series, IReadOnlyList<SatelliteFindingDto> findings)
+    {
+        if (series.Count == 0) return null;
+        var latest = series.MaxBy(p => p.Date)!;
+        if (latest.Ndvi < BareNdvi)
+            return new SatelliteHealthDto("Bos", 0, "Tarlada bitki örtüsü görünmüyor (hasat edilmiş ya da henüz çıkış olmamış).");
+        var prev = Previous(series);
+        double score = 100;
+        if (prev != null)
+        {
+            if (prev.Ndvi >= 0.15) score -= 1.5 * Math.Max(0, (prev.Ndvi - latest.Ndvi) / prev.Ndvi * 100);
+            if (prev.Ndre >= 0.15) score -= 0.5 * Math.Max(0, (prev.Ndre - latest.Ndre) / prev.Ndre * 100);
+            score -= 50 * Math.Max(0, prev.Ndmi - latest.Ndmi);
+        }
+        var s = (int)Math.Clamp(Math.Round(score), 0, 100);
+        var top = findings.FirstOrDefault(f => f.Severity != "Bilgi");
+        var level = top?.Severity == "Acil" || s < 60 ? "Sorun" : top != null || s < 80 ? "Dikkat" : "Iyi";
+        var sentence = top != null ? top.Title + "."
+            : prev == null ? $"Bitki gelişimi {F(latest.Ndvi)}. Karşılaştırma için yeterli görüntü yok."
+            : latest.Ndvi >= prev.Ndvi ? $"Bitki gelişimi {F(prev.Ndvi)} → {F(latest.Ndvi)}, artıyor. Sorun görülmedi."
+            : $"Bitki gelişimi {F(latest.Ndvi)}, belirgin bir düşüş yok.";
+        return new SatelliteHealthDto(level, s, sentence);
     }
 
     /// <summary>Karşılaştırma noktası: son görüntüden 10-21 gün önceki, 14. güne en yakın bulutsuz görüntü.</summary>
