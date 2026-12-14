@@ -1,4 +1,4 @@
-# Hero Bahçem (SonAI) · Akıllı Tarım ve Saha Danışmanlığı (Prototip)
+# SonAI · Akıllı Tarım ve Saha Danışmanlığı (Prototip)
 
 Çiftçiler ve ziraat mühendisi için mobil öncelikli, yüksek kontrastlı web uygulaması.
 

@@ -47,7 +47,7 @@ const ADMIN_NAV = [
 
 const Logo = () => (
   <span className="flex items-center gap-2 font-semibold tracking-tight text-zinc-900">
-    <span className="grid size-8 place-items-center rounded-lg bg-forest-800 text-white"><Sprout className="size-[18px]" /></span>Hero Bahçem
+    <span className="grid size-8 place-items-center rounded-lg bg-forest-800 text-white"><Sprout className="size-[18px]" /></span>SonAI
   </span>
 )
 

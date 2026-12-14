@@ -38,7 +38,7 @@ export default function Login() {
       <div className="mx-auto max-w-sm">
         <div className="mb-8">
           <span className="grid size-10 place-items-center rounded-lg bg-forest-800 text-white"><Sprout className="size-5" /></span>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight">Hero Bahçem</h1>
+          <h1 className="mt-4 text-2xl font-semibold tracking-tight">SonAI</h1>
           <p className="text-zinc-500">Akıllı tarım ve saha danışmanlığı</p>
         </div>
 

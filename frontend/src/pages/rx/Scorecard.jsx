@@ -79,7 +79,7 @@ export default function Scorecard() {
         </ul>
       </section>
       <footer className="space-y-1 border-t border-zinc-300 pt-3 text-xs text-zinc-500">
-        <p>Oluşturma: {fmtDateTime(new Date().toISOString())} · Hero Bahçem</p>
+        <p>Oluşturma: {fmtDateTime(new Date().toISOString())} · SonAI</p>
         <DemoDataNote />
       </footer>
     </div>

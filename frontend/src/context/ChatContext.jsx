@@ -7,7 +7,7 @@ import { createChatSocket } from '../lib/chatSocket'
 
 const ChatContext = createContext(null)
 const canNotify = () => typeof window !== 'undefined' && 'Notification' in window
-const BASE_TITLE = typeof document !== 'undefined' ? document.title : 'Hero Bahçem'
+const BASE_TITLE = typeof document !== 'undefined' ? document.title : 'SonAI'
 
 /** Oturum boyunca tek canlı bağlantı. Okunmamış sayısı, yeni mesaj bildirimi (uygulama içi kart,
  * tarayıcı bildirimi, sekme başlığı) ve olay aboneliği sağlar. */
@@ -30,7 +30,7 @@ export function ChatProvider({ children }) {
   const refreshFollows = useCallback(() => followsApi.pendingCount().then(setFollowPending).catch(() => {}), [])
   const dismiss = useCallback((key) => setNotices((n) => n.filter((x) => x.key !== key)), [])
 
-  // Sekme başlığında okunmamış sayısı: "(3) Hero Bahçem"
+  // Sekme başlığında okunmamış sayısı: "(3) SonAI"
   useEffect(() => { document.title = unread > 0 ? `(${unread > 99 ? '99+' : unread}) ${BASE_TITLE}` : BASE_TITLE }, [unread])
   useEffect(() => () => { document.title = BASE_TITLE }, [])
 
@@ -68,7 +68,7 @@ export function ChatProvider({ children }) {
       const key = `f${e.id}${e.type}`
       setNotices((n) => [...n, { key, name: e.type === 'request' ? 'Yeni takip isteği' : 'Takip', body: text, to: user.role === 'Engineer' ? '/ciftcilerim' : '/muhendisler', action: e.type === 'request' ? 'İncele' : 'Görüntüle' }].slice(-3))
       setTimeout(() => dismiss(key), 7000)
-      if (document.visibilityState !== 'visible' && canNotify() && Notification.permission === 'granted') { try { new Notification('Hero Bahçem', { body: text, tag: key }) } catch { /* yok */ } }
+      if (document.visibilityState !== 'visible' && canNotify() && Notification.permission === 'granted') { try { new Notification('SonAI', { body: text, tag: key }) } catch { /* yok */ } }
     }
     s.on('message', onMessage)
     s.on('read', onRead)
