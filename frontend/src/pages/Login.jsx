@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronRight, GraduationCap, ShieldCheck, Tractor } from 'lucide-react'
+import { ChevronRight, GraduationCap, ShieldCheck, Sprout, Tractor } from 'lucide-react'
 import { authApi } from '../api/services'
 import { useAuth } from '../context/AuthContext'
 import Register from './Register'
@@ -37,7 +37,7 @@ export default function Login() {
     <div className="min-h-full bg-cream px-4 py-10 md:py-16">
       <div className="mx-auto max-w-sm">
         <div className="mb-8">
-          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" className="h-16 w-auto md:h-24" />
+          <span className="grid size-10 place-items-center rounded-lg bg-forest-800 text-white"><Sprout className="size-5" /></span>
           <h1 className="mt-4 text-2xl font-semibold tracking-tight">Hero Bahçem</h1>
           <p className="text-zinc-500">Akıllı tarım ve saha danışmanlığı</p>
         </div>

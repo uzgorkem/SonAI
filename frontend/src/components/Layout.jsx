@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, Bot, ListChecks, LayoutGrid, Wheat, Calculator, ClipboardList, CloudSun, History, LogOut, FolderTree, Map, Megaphone, MessageCircle, MessagesSquare, Package, Repeat, UserCheck, Users, Warehouse } from 'lucide-react'
+import { BookOpen, Bot, ListChecks, LayoutGrid, Wheat, Calculator, ClipboardList, CloudSun, History, LogOut, FolderTree, Map, Megaphone, MessageCircle, MessagesSquare, Package, Repeat, Sprout, UserCheck, Users, Warehouse } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { cx } from './ui'
 import { DEMO } from '../api/client'
@@ -46,7 +46,9 @@ const ADMIN_NAV = [
 ]
 
 const Logo = () => (
-  <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Hero Bahçem" className="h-10 w-auto md:h-20" />
+  <span className="flex items-center gap-2 font-semibold tracking-tight text-zinc-900">
+    <span className="grid size-8 place-items-center rounded-lg bg-forest-800 text-white"><Sprout className="size-[18px]" /></span>Hero Bahçem
+  </span>
 )
 
 const Count = ({ n, className }) => (n > 0
