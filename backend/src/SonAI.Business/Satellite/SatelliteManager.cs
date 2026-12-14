@@ -16,6 +16,8 @@ public interface ISatelliteService
     Task<IDataResult<SatelliteReportDto>> GetFieldReportAsync(int fieldId);
     /// <summary>Mühendis özeti: düşüş görülen araziler.</summary>
     Task<IDataResult<SatelliteProblemsDto>> GetProblemsAsync();
+    /// <summary>Görülebilen tüm araziler: son değerler ve en önemli tespit (mühendis genel bakışı).</summary>
+    Task<IDataResult<SatelliteOverviewDto>> GetOverviewAsync();
 }
 
 /// <summary>Haftalık güncellemeyi beklemeden ilk kez açılan bir arazinin verisini çekmek için kuyruk (arka plan işi okur).</summary>
@@ -70,7 +72,16 @@ public class SatelliteManager(IFieldDal fieldDal, IFieldSatelliteObservationDal 
 
     public async Task<IDataResult<SatelliteProblemsDto>> GetProblemsAsync()
     {
-        if (!options.Enabled) return new SuccessDataResult<SatelliteProblemsDto>(new SatelliteProblemsDto(false, false, new()));
+        var o = (await GetOverviewAsync()).Data!;
+        var items = o.Items.Where(i => i.Finding is { Severity: not "Bilgi" } && i.Latest != null)
+            .Select(i => new SatelliteProblemDto(i.FieldId, i.FieldName, i.FarmerName, i.Crop, i.Village, i.Latest!.Date, i.Latest.Ndvi, i.Finding!))
+            .ToList();
+        return new SuccessDataResult<SatelliteProblemsDto>(new SatelliteProblemsDto(o.Enabled, o.IsDemo, items));
+    }
+
+    public async Task<IDataResult<SatelliteOverviewDto>> GetOverviewAsync()
+    {
+        if (!options.Enabled) return new SuccessDataResult<SatelliteOverviewDto>(new SatelliteOverviewDto(false, false, new()));
         var visible = await fieldDal.Query().Include(f => f.User)
             .Where(f => f.UserId == current.Id || access.LinkedFarmerIds().Contains(f.UserId)).ToListAsync();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -83,20 +94,28 @@ public class SatelliteManager(IFieldDal fieldDal, IFieldSatelliteObservationDal 
             var ids = visible.Select(f => f.Id).ToList();
             byField = (await observations.Query().Where(o => ids.Contains(o.FieldId) && o.Date >= since)
                     .Select(o => new { o.FieldId, P = new SatellitePointDto(o.Date, o.Ndvi, o.Ndre, o.Ndmi) }).ToListAsync())
-                .GroupBy(x => x.FieldId).ToDictionary(g => g.Key, g => g.Select(x => x.P).ToList());
+                .GroupBy(x => x.FieldId).ToDictionary(g => g.Key, g => g.OrderBy(x => x.P.Date).Select(x => x.P).ToList());
         }
 
-        var items = new List<SatelliteProblemDto>();
+        var items = new List<SatelliteFieldSummaryDto>();
         foreach (var f in visible)
         {
-            if (!byField.TryGetValue(f.Id, out var s) || s.Count == 0) continue;
-            var top = SatelliteAnalysis.Evaluate(s, options.DropPercent, today).FirstOrDefault(x => x.Severity != "Bilgi");
-            if (top == null) continue;
-            var last = s.MaxBy(p => p.Date)!;
-            items.Add(new SatelliteProblemDto(f.Id, f.Name, f.User?.FullName ?? "", f.Crop, f.Village, last.Date, last.Ndvi, top));
+            var hasRing = GeoUtil.IsValidRing(GeoUtil.Parse(f.BoundaryJson));
+            if (!byField.TryGetValue(f.Id, out var s) || s.Count == 0)
+            {
+                items.Add(new SatelliteFieldSummaryDto(f.Id, f.Name, f.UserId, f.User?.FullName ?? "", f.Crop, f.Village,
+                    hasRing ? "waiting" : "no_boundary", null, null, null));
+                continue;
+            }
+            var last = s[^1];
+            var prev = SatelliteAnalysis.Previous(s);
+            var top = SatelliteAnalysis.Evaluate(s, options.DropPercent, today).FirstOrDefault();
+            items.Add(new SatelliteFieldSummaryDto(f.Id, f.Name, f.UserId, f.User?.FullName ?? "", f.Crop, f.Village, "ok", last,
+                prev == null ? null : Math.Round(last.Ndvi - prev.Ndvi, 3), top));
         }
-        items = items.OrderBy(i => i.Finding.Severity == "Acil" ? 0 : 1).ThenBy(i => i.Finding.ChangePercent ?? 0).ToList();
-        return new SuccessDataResult<SatelliteProblemsDto>(new SatelliteProblemsDto(true, UseDemo, items));
+        static int Rank(SatelliteFieldSummaryDto i) => i.Finding?.Severity switch { "Acil" => 0, "Onemli" => 1, "Bilgi" => 3, _ => i.Status == "ok" ? 2 : 4 };
+        items = items.OrderBy(Rank).ThenBy(i => i.NdviChange ?? 0).ThenBy(i => i.FieldName).ToList();
+        return new SuccessDataResult<SatelliteOverviewDto>(new SatelliteOverviewDto(true, UseDemo, items));
     }
 
     private static SuccessDataResult<SatelliteReportDto> Ok(SatelliteReportDto r) => new(r);

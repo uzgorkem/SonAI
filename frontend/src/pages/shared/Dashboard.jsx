@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Bot, ListChecks, ChevronRight, ClipboardList, History, Map, Megaphone, MessageCircle, Package, UserCheck, Users, Warehouse, Wheat } from 'lucide-react'
+import { BookOpen, Bot, ListChecks, ChevronRight, ClipboardList, History, Map, Megaphone, MessageCircle, Package, Satellite, UserCheck, Users, Warehouse, Wheat } from 'lucide-react'
 import { alertsApi, chatApi, dashboardApi, fieldsApi, followsApi, prescriptionsApi, satelliteApi, usersApi } from '../../api/services'
 import FieldMap from '../../components/FieldMap'
 import FarmerHome from './FarmerHome'
@@ -107,6 +107,7 @@ const ENGINEER_MODULES = [
   { to: '/mesajlar', icon: MessageCircle, label: 'Mesajlar' },
   { to: '/ciftcilerim', icon: UserCheck, label: 'Çiftçilerim' },
   { to: '/harita', icon: Map, label: 'Harita' },
+  { to: '/tarla-sagligi', icon: Satellite, label: 'Tarla sağlığı' },
   { to: '/receteler', icon: ClipboardList, label: 'Reçeteler' },
   { to: '/uygulamalar', icon: ListChecks, label: 'Uygulamalar' },
   { to: '/ai', icon: Bot, label: 'Teşhisler' },

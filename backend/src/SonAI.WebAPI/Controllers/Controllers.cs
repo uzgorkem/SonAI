@@ -82,6 +82,7 @@ public class SatelliteController(SonAI.Business.Satellite.ISatelliteService sate
     [HttpGet("status")] public IActionResult Status() => Ok(new SuccessDataResult<object>(new { enabled = options.Enabled }));
     [HttpGet("field/{fieldId:int}")] public async Task<IActionResult> ByField(int fieldId) => FromResult(await satellite.GetFieldReportAsync(fieldId));
     [HttpGet("problems")] public async Task<IActionResult> Problems() => FromResult(await satellite.GetProblemsAsync());
+    [HttpGet("overview")] public async Task<IActionResult> Overview() => FromResult(await satellite.GetOverviewAsync());
 }
 
 /// <summary>Modül 4: Uyarılar ve hastalık rehberi.</summary>

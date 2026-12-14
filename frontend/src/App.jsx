@@ -7,6 +7,7 @@ import Login from './pages/Login'
 import FarmerHome from './pages/farmer/FarmerHome'
 import FieldDetail from './pages/shared/FieldDetail'
 import FieldHealth from './pages/shared/FieldHealth'
+import FieldHealthOverview from './pages/engineer/FieldHealthOverview'
 import WeatherPage from './pages/farmer/WeatherPage'
 import Calculators from './pages/farmer/Calculators'
 import AiDiagnose from './pages/farmer/AiDiagnose'
@@ -60,6 +61,7 @@ export default function App() {
             <>
               <Route index element={<Dashboard />} />
               <Route path="harita" element={<EngineerMap />} />
+              <Route path="tarla-sagligi" element={<FieldHealthOverview />} />
               <Route path="uyarilar" element={<EngineerAlerts />} />
               <Route path="ai" element={<AiResults />} />
               <Route path="receteler/yeni" element={<PrescriptionNew />} />

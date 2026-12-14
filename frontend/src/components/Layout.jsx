@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, Bot, ListChecks, LayoutGrid, Wheat, Calculator, ClipboardList, CloudSun, History, LogOut, FolderTree, Map, Megaphone, MessageCircle, MessagesSquare, Package, Repeat, Sprout, UserCheck, Users, Warehouse } from 'lucide-react'
+import { BookOpen, Bot, ListChecks, LayoutGrid, Wheat, Calculator, ClipboardList, CloudSun, History, LogOut, FolderTree, Map, Megaphone, MessageCircle, MessagesSquare, Package, Repeat, Satellite, Sprout, UserCheck, Users, Warehouse } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { cx } from './ui'
 import { DEMO } from '../api/client'
@@ -28,6 +28,7 @@ const ENGINEER_NAV = [
   { to: '/mesajlar', label: 'Mesajlar', icon: MessageCircle, badge: true },
   { to: '/ciftcilerim', label: 'Çiftçilerim', icon: UserCheck, follow: true },
   { to: '/harita', label: 'Harita', icon: Map },
+  { to: '/tarla-sagligi', label: 'Tarla sağlığı', icon: Satellite, mobile: false },
   { to: '/receteler', label: 'Reçeteler', icon: ClipboardList },
   { to: '/uygulamalar', label: 'Uygulamalar', icon: ListChecks, mobile: false },
   { to: '/ai', label: 'Teşhisler', icon: Bot, mobile: false },

@@ -32,6 +32,7 @@ export const satelliteApi = {
   status: () => http.get('/satellite/status'),
   byField: (fieldId) => http.get(`/satellite/field/${fieldId}`),
   problems: () => http.get('/satellite/problems'),
+  overview: () => http.get('/satellite/overview'),
 }
 
 export const alertsApi = {

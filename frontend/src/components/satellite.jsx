@@ -121,7 +121,7 @@ export function SatelliteProblemsPanel({ data }) {
     <section className="rounded-xl border border-zinc-200 bg-white">
       <div className="flex items-center justify-between gap-2 px-4 pt-4">
         <h2 className="flex items-center gap-2 font-semibold"><Satellite className="size-4 text-zinc-500" />Uyduda düşüş görülen araziler ({data.items.length})</h2>
-        {data.isDemo && <span className="text-xs text-zinc-500">Örnek veri</span>}
+        <span className="flex items-center gap-3 text-xs">{data.isDemo && <span className="text-zinc-500">Örnek veri</span>}<Link to="/tarla-sagligi" className="font-medium text-forest-800">Tümü</Link></span>
       </div>
       <ul className="mt-2 divide-y divide-zinc-100 border-t border-zinc-100">
         {data.items.slice(0, 6).map((p) => (

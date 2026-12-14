@@ -55,6 +55,16 @@ export function satelliteRoutes({ ok, getField, visibleFields, user }) {
         lastCheckedAt: new Date(Date.now() - 2 * 864e5).toISOString(), nextCheckAt: new Date(Date.now() + 5 * 864e5).toISOString(),
         latest: last, series, map: { date: last.date, ...bbox(f.boundary), ndvi: null, ndre: null, ndmi: null, mean: last }, findings: evaluate(series) })
     }],
+    ['GET', /^\/satellite\/overview$/, () => {
+      const rank = { Acil: 0, Onemli: 1 }
+      const items = visibleFields().map((f) => {
+        const base = { fieldId: f.id, fieldName: f.name, farmerId: f.userId, farmerName: user(f.userId)?.fullName ?? '', crop: f.crop, village: f.village }
+        if (!(f.boundary?.length >= 3)) return { ...base, status: 'no_boundary', latest: null, ndviChange: null, finding: null }
+        const s = demoSeries(f.id), last = s.at(-1), prev = s.at(-3)
+        return { ...base, status: 'ok', latest: last, ndviChange: +(last.ndvi - prev.ndvi).toFixed(3), finding: evaluate(s)[0] ?? null }
+      }).sort((a, b) => (rank[a.finding?.severity] ?? 2) - (rank[b.finding?.severity] ?? 2))
+      return ok({ enabled: true, isDemo: true, items })
+    }],
     ['GET', /^\/satellite\/problems$/, () => {
       const items = visibleFields().filter((f) => f.boundary?.length >= 3).map((f) => {
         const s = demoSeries(f.id), top = evaluate(s).find((x) => x.severity !== 'Bilgi')

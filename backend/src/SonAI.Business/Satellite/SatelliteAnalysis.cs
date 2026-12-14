@@ -15,9 +15,7 @@ public static class SatelliteAnalysis
         var s = series.OrderBy(p => p.Date).ToList();
         var latest = s[^1];
 
-        // Karşılaştırma: son görüntüden 10-21 gün önceki, 14. güne en yakın bulutsuz görüntü.
-        var prev = s.Where(p => p.Date <= latest.Date.AddDays(-10) && p.Date >= latest.Date.AddDays(-21))
-            .OrderBy(p => Math.Abs(latest.Date.DayNumber - p.Date.DayNumber - 14)).FirstOrDefault();
+        var prev = Previous(s);
         if (prev != null)
         {
             var days = latest.Date.DayNumber - prev.Date.DayNumber;
@@ -39,6 +37,15 @@ public static class SatelliteAnalysis
                 $"Son bulutsuz görüntü {latest.Date.ToString("d MMMM", Tr)} tarihli. Bulut nedeniyle daha yeni görüntü alınamadı.", null));
 
         return findings.OrderBy(f => f.Severity switch { "Acil" => 0, "Onemli" => 1, _ => 2 }).ToList();
+    }
+
+    /// <summary>Karşılaştırma noktası: son görüntüden 10-21 gün önceki, 14. güne en yakın bulutsuz görüntü.</summary>
+    public static SatellitePointDto? Previous(IReadOnlyList<SatellitePointDto> series)
+    {
+        if (series.Count == 0) return null;
+        var latest = series.MaxBy(p => p.Date)!;
+        return series.Where(p => p.Date <= latest.Date.AddDays(-10) && p.Date >= latest.Date.AddDays(-21))
+            .OrderBy(p => Math.Abs(latest.Date.DayNumber - p.Date.DayNumber - 14)).FirstOrDefault();
     }
 
     private static void Drop(List<SatelliteFindingDto> list, string index, string name, double prev, double cur, double threshold, string span, string hint)
