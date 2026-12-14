@@ -66,3 +66,25 @@ API veritabanı adresini bilmiyor demektir. Şunları yap:
 - `VITE_API_URL` derleme anında web sitesine gömülür. Değiştirdikten sonra yeniden derlemek gerekir.
 - Uygulama HashRouter kullanır (`#/...`). Bu yüzden statik sitede ek yönlendirme kuralı gerekmez.
 - Canlı sohbet (SignalR, WebSocket) Render'da ek ayar gerektirmez.
+
+## Tarla sağlığı (uydu) bağlantısı
+
+Uydu verisi Copernicus Data Space'teki Sentinel Hub API'sinden (ücretsiz katman) haftada bir çekilir.
+Bilgiler girilmeden önce sayfa demo modunda "Örnek veri" gösterir; demo kapalıysa "veri bekleniyor" der.
+
+1. https://dataspace.copernicus.eu adresinden ücretsiz hesap aç ve e-postanı doğrula.
+2. https://shapps.dataspace.copernicus.eu/dashboard/#/account/settings adresine aynı hesapla gir.
+3. **User Settings** sekmesinde **OAuth clients → Create**. Ad ver (ör. `sonai`), süre olarak **Never expire** seç, SPA kutusunu **işaretleme**, **Create**.
+4. Açılan pencerede **Client ID** ve **Client secret**'ı kopyala. Secret bir daha gösterilmez.
+5. Render'da **sonai-api → Environment**'a gir:
+   - `Satellite__ClientId` = Client ID
+   - `Satellite__ClientSecret` = Client secret
+   - **Save Changes**.
+
+Notlar:
+- Açma/kapama: `Satellite__Enabled` = `false` yapılırsa Tarla sağlığı bağlantıları gizlenir, uyduya istek atılmaz.
+- Güncelleme: sunucu her 6 saatte bir, son kontrolünden 7 gün geçmiş arazileri günceller. Ücretsiz planda sunucu uyuyabildiği
+  için kaçan güncellemeler sunucu uyanınca tamamlanır. Bir arazi ilk kez açıldığında verisi hemen çekilir.
+- Kota: arazi başına haftada ~4 istek (1 istatistik + 3 harita). Ücretsiz katmanın aylık sınırı yüzlerce araziye yeter.
+- Copernicus'a ulaşılamazsa sayfa son kaydedilen veriyi gösterir; uygulamanın geri kalanı etkilenmez. ~1 gün sonra yeniden denenir.
+- Veriler yeni tablolarda tutulur (`FieldSatelliteObservation`, `FieldSatelliteState`); var olan tablolara dokunulmaz.

@@ -30,3 +30,5 @@ public class EfFarmerFollowDal(SonAIContext c) : EfEntityRepositoryBase<FarmerFo
 public class EfForumCategoryDal(SonAIContext c) : EfEntityRepositoryBase<ForumCategory, SonAIContext>(c), IForumCategoryDal { }
 public class EfForumTopicDal(SonAIContext c) : EfEntityRepositoryBase<ForumTopic, SonAIContext>(c), IForumTopicDal { }
 public class EfForumReplyDal(SonAIContext c) : EfEntityRepositoryBase<ForumReply, SonAIContext>(c), IForumReplyDal { }
+public class EfFieldSatelliteObservationDal(SonAIContext c) : EfEntityRepositoryBase<FieldSatelliteObservation, SonAIContext>(c), IFieldSatelliteObservationDal { }
+public class EfFieldSatelliteStateDal(SonAIContext c) : EfEntityRepositoryBase<FieldSatelliteState, SonAIContext>(c), IFieldSatelliteStateDal { }

@@ -8,7 +8,7 @@ namespace SonAI.Business;
 
 public static class BusinessServiceRegistration
 {
-    public static IServiceCollection AddBusinessServices(this IServiceCollection services, TokenOptions tokenOptions, SonAI.Business.Geo.GeoOptions? geoOptions = null, SonAI.Business.Market.MarketOptions? marketOptions = null)
+    public static IServiceCollection AddBusinessServices(this IServiceCollection services, TokenOptions tokenOptions, SonAI.Business.Geo.GeoOptions? geoOptions = null, SonAI.Business.Market.MarketOptions? marketOptions = null, SonAI.Business.Satellite.SatelliteOptions? satelliteOptions = null)
     {
         var asm = typeof(BusinessServiceRegistration).Assembly;
 
@@ -47,6 +47,14 @@ public static class BusinessServiceRegistration
         });
         foreach (var prov in asm.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false } && typeof(SonAI.Business.Market.IMarketPriceProvider).IsAssignableFrom(t)))
             services.AddTransient(typeof(SonAI.Business.Market.IMarketPriceProvider), prov);
+        // Tarla sağlığı: Sentinel-2 uydu verisi (Copernicus Data Space, ücretsiz katman).
+        services.AddSingleton(satelliteOptions ?? new SonAI.Business.Satellite.SatelliteOptions());
+        services.AddHttpClient<SonAI.Business.Satellite.SentinelHubClient>((sp, c) =>
+        {
+            c.BaseAddress = new Uri(sp.GetRequiredService<SonAI.Business.Satellite.SatelliteOptions>().ApiUrl);
+            c.Timeout = TimeSpan.FromSeconds(60);
+        });
+        services.AddScoped<SonAI.Business.Satellite.SatelliteUpdater>();
         return services;
     }
 }

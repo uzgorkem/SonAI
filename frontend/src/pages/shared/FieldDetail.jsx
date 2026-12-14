@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, FileText, MessageCircle, Pencil, Phone, Plus, ShieldAlert, Trash2 } from 'lucide-react'
-import { complianceApi, fieldsApi, prescriptionsApi } from '../../api/services'
+import { Activity, ArrowLeft, FileText, MessageCircle, Pencil, Phone, Plus, ShieldAlert, Trash2 } from 'lucide-react'
+import { complianceApi, fieldsApi, prescriptionsApi, satelliteApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
 import { useChat } from '../../context/ChatContext'
 import { IRRIGATION, fmtDate, fmtNum } from '../../constants'
@@ -23,6 +23,7 @@ export default function FieldDetail() {
   const acts = useLoad(() => fieldsApi.activities(id), [id])
   const phi = useLoad(() => complianceApi.phi(id), [id])
   const rxs = useLoad(() => prescriptionsApi.list({ fieldId: id }), [id])
+  const sat = useLoad(satelliteApi.status)
   const [tab, setTab] = useState('activities')
   const navigate = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -59,6 +60,7 @@ export default function FieldDetail() {
       <Link to={isEngineer ? '/harita' : '/araziler'} className="mb-3 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900"><ArrowLeft className="size-4" /> {isEngineer ? 'Harita' : 'Araziler'}</Link>
       <PageTitle title={f.name} sub={`${f.crop} · ${f.village || '—'}`}
         action={<div className="flex gap-2">
+          {sat.data?.enabled && <Link to={`/arazi/${f.id}/saglik`}><Button size="sm" variant="outline"><Activity className="size-4" />Tarla sağlığı</Button></Link>}
           <Link to={`/arazi/${f.id}/karne`}><Button size="sm" variant="outline"><FileText className="size-4" />Karne</Button></Link>
           {isEngineer && <Button size="sm" variant="outline" aria-label="Çiftçiye mesaj yaz" onClick={() => openWith(f.userId, { type: 'Arazi', id: f.id }).catch((e) => toast(e.message, 'error'))}><MessageCircle className="size-4" />Yaz</Button>}
           {isEngineer && <Link to={`/receteler/yeni?arazi=${f.id}`}><Button size="sm"><Plus className="size-4" />Reçete</Button></Link>}

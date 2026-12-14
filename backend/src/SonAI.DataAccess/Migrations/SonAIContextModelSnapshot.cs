@@ -617,6 +617,96 @@ namespace SonAI.DataAccess.Migrations
                     b.ToTable("FieldCrop");
                 });
 
+            modelBuilder.Entity("SonAI.Entities.Concrete.FieldSatelliteObservation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<double>("ClearRatio")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<double?>("East")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("FieldId")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("Ndmi")
+                        .HasColumnType("double precision");
+
+                    b.Property<byte[]>("NdmiPng")
+                        .HasColumnType("bytea");
+
+                    b.Property<double>("Ndre")
+                        .HasColumnType("double precision");
+
+                    b.Property<byte[]>("NdrePng")
+                        .HasColumnType("bytea");
+
+                    b.Property<double>("Ndvi")
+                        .HasColumnType("double precision");
+
+                    b.Property<byte[]>("NdviPng")
+                        .HasColumnType("bytea");
+
+                    b.Property<double?>("North")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("South")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("West")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FieldId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("FieldSatelliteObservation");
+                });
+
+            modelBuilder.Entity("SonAI.Entities.Concrete.FieldSatelliteState", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FieldId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LastCheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("LastSuccessAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FieldId")
+                        .IsUnique();
+
+                    b.ToTable("FieldSatelliteState");
+                });
+
             modelBuilder.Entity("SonAI.Entities.Concrete.ForumCategory", b =>
                 {
                     b.Property<int>("Id")
@@ -1520,6 +1610,28 @@ namespace SonAI.DataAccess.Migrations
                 {
                     b.HasOne("SonAI.Entities.Concrete.Field", "Field")
                         .WithMany("Crops")
+                        .HasForeignKey("FieldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Field");
+                });
+
+            modelBuilder.Entity("SonAI.Entities.Concrete.FieldSatelliteObservation", b =>
+                {
+                    b.HasOne("SonAI.Entities.Concrete.Field", "Field")
+                        .WithMany()
+                        .HasForeignKey("FieldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Field");
+                });
+
+            modelBuilder.Entity("SonAI.Entities.Concrete.FieldSatelliteState", b =>
+                {
+                    b.HasOne("SonAI.Entities.Concrete.Field", "Field")
+                        .WithMany()
                         .HasForeignKey("FieldId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

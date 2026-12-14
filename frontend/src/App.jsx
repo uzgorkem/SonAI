@@ -6,6 +6,7 @@ import LangSwitch from './components/LangSwitch'
 import Login from './pages/Login'
 import FarmerHome from './pages/farmer/FarmerHome'
 import FieldDetail from './pages/shared/FieldDetail'
+import FieldHealth from './pages/shared/FieldHealth'
 import WeatherPage from './pages/farmer/WeatherPage'
 import Calculators from './pages/farmer/Calculators'
 import AiDiagnose from './pages/farmer/AiDiagnose'
@@ -86,6 +87,7 @@ export default function App() {
           <Route path="mesajlar/:id" element={<Messages />} />
           <Route path="arazi/:id" element={<FieldDetail />} />
           <Route path="arazi/:id/karne" element={<Scorecard />} />
+          <Route path="arazi/:id/saglik" element={<FieldHealth />} />
           <Route path="receteler" element={<Prescriptions />} />
           <Route path="receteler/:id" element={<PrescriptionDetail />} />
           <Route path="katalog" element={<Catalog />} />

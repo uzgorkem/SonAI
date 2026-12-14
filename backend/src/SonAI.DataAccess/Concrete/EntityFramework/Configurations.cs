@@ -225,3 +225,22 @@ public class ForumReplyConfiguration : IEntityTypeConfiguration<ForumReply>
         b.HasIndex(x => new { x.TopicId, x.Id });
     }
 }
+
+public class FieldSatelliteObservationConfiguration : IEntityTypeConfiguration<FieldSatelliteObservation>
+{
+    public void Configure(EntityTypeBuilder<FieldSatelliteObservation> b)
+    {
+        b.HasOne(x => x.Field).WithMany().HasForeignKey(x => x.FieldId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.FieldId, x.Date }).IsUnique();
+    }
+}
+
+public class FieldSatelliteStateConfiguration : IEntityTypeConfiguration<FieldSatelliteState>
+{
+    public void Configure(EntityTypeBuilder<FieldSatelliteState> b)
+    {
+        b.HasOne(x => x.Field).WithMany().HasForeignKey(x => x.FieldId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => x.FieldId).IsUnique();
+        b.Property(x => x.LastError).HasMaxLength(500);
+    }
+}
