@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Clock, Info, PencilLine } from 'lucide-react'
-import { fieldsApi, satelliteApi } from '../../api/services'
+import { Link, Navigate, useParams } from 'react-router-dom'
+import { ArrowDown, ArrowUp, CheckCircle2, Clock, Info, PencilLine } from 'lucide-react'
+import { satelliteApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
-import { fmtDateTime, fmtNum } from '../../constants'
+import { fmtDateTime } from '../../constants'
 import { LOC } from '../../i18n/core'
 import { Button, Card, ErrorBox, Spinner, cx, useLoad } from '../../components/ui'
 import { FindingRow, INDICES, SatelliteMap, SeasonChart, fmtIdx } from '../../components/satellite'
@@ -42,38 +42,18 @@ function StatusNote({ r }) {
   return <div className={cx('mb-4 flex gap-2 rounded-lg border px-3 py-2 text-sm', tone)}><Info className="mt-0.5 size-4 shrink-0" /><span>{r.statusMessage}</span></div>
 }
 
-export default function FieldHealth() {
-  const { id } = useParams()
+/** Arazi sayfasındaki "Tarla sağlığı" sekmesi: uydu tespitleri, harita, göstergeler, sezon grafiği. */
+export function FieldHealthPanel({ field: f }) {
   const { user } = useAuth()
-  const field = useLoad(() => fieldsApi.get(id), [id])
-  const all = useLoad(fieldsApi.list)
-  const sat = useLoad(() => satelliteApi.byField(id), [id])
+  const sat = useLoad(() => satelliteApi.byField(f.id), [f.id])
   const [layer, setLayer] = useState('ndvi')
-
-  if (field.loading) return <Spinner />
-  if (field.error) return <ErrorBox error={field.error} />
-  const f = field.data
-  const siblings = (all.data ?? []).filter((x) => x.userId === f.userId)
   const r = sat.data
   const prev = r ? previousPoint(r.series) : null
   const flagged = new Set((r?.findings ?? []).filter((x) => x.severity !== 'Bilgi').map((x) => x.index))
 
   return (
     <div>
-      <Link to={`/arazi/${f.id}`} className="mb-3 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900"><ArrowLeft className="size-4" /> {f.name}</Link>
-      <h1 className="text-xl font-semibold tracking-tight text-zinc-900 md:text-2xl">Tarla sağlığı</h1>
-      <p className="mt-0.5 text-sm text-zinc-500">
-        {[f.crop, `${fmtNum(f.areaDecare, 1)} dönüm`, [f.district, f.city].filter(Boolean).join('/') || f.village, r?.latest && `Son uydu görüntüsü: ${longDate(r.latest.date)}, Sentinel-2`].filter(Boolean).join(' · ')}
-      </p>
-      {siblings.length > 1 && (
-        <div className="mb-4 mt-3 flex gap-2 overflow-x-auto pb-1">
-          {siblings.map((x) => (
-            <Link key={x.id} to={`/arazi/${x.id}/saglik`} className={cx('h-9 shrink-0 rounded-full border px-4 text-sm font-medium leading-9', x.id === f.id ? 'border-forest-800 bg-forest-800 text-white' : 'border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50')}>{x.name}</Link>
-          ))}
-        </div>
-      )}
-      <div className="mt-4" />
-
+      {r?.latest && <p className="mb-3 text-sm text-zinc-500">Son uydu görüntüsü: {longDate(r.latest.date)}, Sentinel-2</p>}
       {sat.loading ? <Spinner label="Uydu verisi yükleniyor…" /> : sat.error ? <ErrorBox error={sat.error} /> : !r.enabled ? (
         <Card className="text-sm text-zinc-600">Uydu analizi şu an kapalı.</Card>
       ) : r.status === 'no_boundary' ? (
@@ -160,4 +140,10 @@ export default function FieldHealth() {
       )}
     </div>
   )
+}
+
+/** Eski bağlantılar (/arazi/:id/saglik) arazi sayfasının Tarla sağlığı sekmesine gider. */
+export default function FieldHealthRedirect() {
+  const { id } = useParams()
+  return <Navigate to={`/arazi/${id}?sekme=saglik`} replace />
 }

@@ -41,7 +41,7 @@ export default function FieldHealthOverview() {
           {items.map((i) => {
             const sev = SEV[i.finding?.severity]
             return (
-              <Link key={i.fieldId} to={`/arazi/${i.fieldId}/saglik`} className="flex items-center gap-3 px-4 py-3 hover:bg-zinc-50">
+              <Link key={i.fieldId} to={`/arazi/${i.fieldId}?sekme=saglik`} className="flex items-center gap-3 px-4 py-3 hover:bg-zinc-50">
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{i.fieldName} <span className="font-normal text-zinc-500">· {i.farmerName}</span>
                     {sev && <span className={cx('ml-2 rounded px-1.5 py-0.5 align-middle text-[11px] font-semibold ring-1', sev[1])}>{sev[0]}</span>}</span>

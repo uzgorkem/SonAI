@@ -126,10 +126,26 @@ export function SatelliteProblemsPanel({ data }) {
       <ul className="mt-2 divide-y divide-zinc-100 border-t border-zinc-100">
         {data.items.slice(0, 6).map((p) => (
           <li key={p.fieldId}>
-            <FindingRow f={{ ...p.finding, title: `${p.fieldName} · ${p.farmerName}`, message: `${p.finding.title}. ${p.crop}${p.village ? ` · ${p.village}` : ''} · ${shortDate(p.date)} görüntüsü` }} to={`/arazi/${p.fieldId}/saglik`} />
+            <FindingRow f={{ ...p.finding, title: `${p.fieldName} · ${p.farmerName}`, message: `${p.finding.title}. ${p.crop}${p.village ? ` · ${p.village}` : ''} · ${shortDate(p.date)} görüntüsü` }} to={`/arazi/${p.fieldId}?sekme=saglik`} />
           </li>
         ))}
       </ul>
     </section>
+  )
+}
+
+/** Arazilerim listesinde arazinin altında tek satırlık uydu durumu. */
+export function FieldHealthLine({ item: i }) {
+  if (i.status === 'no_boundary') return null
+  const sev = i.finding?.severity
+  const tone = sev === 'Acil' ? 'text-red-700' : sev === 'Onemli' ? 'text-amber-800' : 'text-zinc-600'
+  const dot = sev === 'Acil' ? 'bg-red-600' : sev === 'Onemli' ? 'bg-amber-500' : i.status === 'ok' ? 'bg-forest-600' : 'bg-zinc-300'
+  const text = i.status === 'waiting' ? 'Uydu verisi bekleniyor'
+    : sev && sev !== 'Bilgi' ? i.finding.title
+    : `Bitki gelişimi ${fmtIdx(i.latest?.ndvi)} · belirgin düşüş yok`
+  return (
+    <p className={cx('mt-0.5 flex items-center gap-1.5 truncate text-sm', tone)}>
+      <Satellite className="size-3.5 shrink-0" /><span className={cx('size-2 shrink-0 rounded-full', dot)} /><span className="truncate">{text}</span>
+    </p>
   )
 }

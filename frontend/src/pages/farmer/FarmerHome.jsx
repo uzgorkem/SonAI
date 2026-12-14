@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronRight, Map, Plus } from 'lucide-react'
-import { alertsApi, fieldsApi } from '../../api/services'
+import { FieldHealthLine } from '../../components/satellite'
+import { alertsApi, fieldsApi, satelliteApi } from '../../api/services'
 import { Button, Empty, ErrorBox, PageTitle, SectionTitle, Spinner, useLoad } from '../../components/ui'
 import FieldMap from '../../components/FieldMap'
 import AlertList from '../../components/AlertList'
@@ -10,6 +11,8 @@ import { IRRIGATION, fmtDate, fmtNum } from '../../constants'
 export default function FarmerHome() {
   const fields = useLoad(fieldsApi.list)
   const alerts = useLoad(alertsApi.active)
+  const sat = useLoad(satelliteApi.overview)
+  const health = Object.fromEntries((sat.data?.enabled ? sat.data.items : []).map((i) => [i.fieldId, i]))
   const navigate = useNavigate()
 
   return (
@@ -41,6 +44,7 @@ export default function FarmerHome() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{f.name}</p>
                   <p className="truncate text-sm text-zinc-500">{f.crop} · {fmtNum(f.areaDecare, 1)} dönüm ({fmtNum(f.areaM2)} m²) · {IRRIGATION[f.irrigationType]}</p>
+                  {health[f.id] && <FieldHealthLine item={health[f.id]} />}
                 </div>
                 <div className="hidden text-right text-sm text-zinc-500 sm:block">{f.activityCount} uygulama<br />{fmtDate(f.lastActivityDate)}</div>
                 <ChevronRight className="size-5 text-zinc-400" />
