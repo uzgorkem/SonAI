@@ -29,6 +29,12 @@ services:
         value: https://sonai-web.onrender.com
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
+      - key: Satellite__Enabled      # Tarla sağlığı (uydu). Sorun çıkarsa "false" yapın: sayfa gizlenir, hiçbir istek atılmaz.
+        value: "true"
+      - key: Satellite__ClientId     # Copernicus Data Space OAuth client id (docs/RENDER.md > Tarla sağlığı)
+        sync: false
+      - key: Satellite__ClientSecret
+        sync: false
 
   # React web (statik site)
   - type: web

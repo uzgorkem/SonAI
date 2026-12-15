@@ -6,6 +6,7 @@ import { libraryRoutes, upgradeDb } from './mockLibrary'
 import { chatRoutes, seedChat } from './mockChat'
 import { socialRoutes, seedSocial } from './mockSocial'
 import { areaM2 } from '../lib/geo'
+import { satelliteRoutes } from './mockSatellite'
 
 const KEY = 'sonai.demo.v1'
 const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
@@ -307,6 +308,7 @@ const rx = rxRoutes.pop()
 routes.unshift(...libraryRoutes({ db: () => db, ok, fail, me, isEng, canSee, user, nextId, persist, getField, fieldDto, refreshDerived: rx.refreshDerived }))
 routes.push(...rxRoutes)
 routes.push(...chatRoutes({ db: () => db, ok, fail, me, user, nextId, persist, canSee }))
+routes.push(...satelliteRoutes({ ok, getField, visibleFields, user }))
 routes.unshift(...socialRoutes({ db: () => db, ok, fail, me, user, nextId, persist, canSee }))
 
 export async function mockRequest(method, path, body) {

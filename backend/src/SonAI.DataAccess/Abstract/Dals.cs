@@ -30,3 +30,5 @@ public interface IFarmerFollowDal : IEntityRepository<FarmerFollow> { }
 public interface IForumCategoryDal : IEntityRepository<ForumCategory> { }
 public interface IForumTopicDal : IEntityRepository<ForumTopic> { }
 public interface IForumReplyDal : IEntityRepository<ForumReply> { }
+public interface IFieldSatelliteObservationDal : IEntityRepository<FieldSatelliteObservation> { }
+public interface IFieldSatelliteStateDal : IEntityRepository<FieldSatelliteState> { }

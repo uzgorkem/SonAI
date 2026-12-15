@@ -13,6 +13,9 @@ using SonAI.DataAccess.Seed;
 using SonAI.WebAPI.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+// Yerel gizli ayarlar (ör. Copernicus bilgileri). Bu dosya git'e girmez (.gitignore); örnek: appsettings.Local.example.json
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: false);
+builder.Configuration.AddEnvironmentVariables();
 
 // Render vb. barındırma: PORT ve DATABASE_URL (postgres://kullanici:sifre@host:port/db) ortam değişkenleri desteklenir.
 var port = Environment.GetEnvironmentVariable("PORT");
@@ -39,12 +42,17 @@ var tokenOptions = builder.Configuration.GetSection("TokenOptions").Get<TokenOpt
 // Katmanların DI kayıtları
 builder.Services.AddDataAccessServices(builder.Configuration.GetConnectionString("Postgres")!);
 builder.Services.AddBusinessServices(tokenOptions, builder.Configuration.GetSection("Geo").Get<SonAI.Business.Geo.GeoOptions>(),
-    builder.Configuration.GetSection("Market").Get<SonAI.Business.Market.MarketOptions>());
+    builder.Configuration.GetSection("Market").Get<SonAI.Business.Market.MarketOptions>(),
+    builder.Configuration.GetSection("Satellite").Get<SonAI.Business.Satellite.SatelliteOptions>());
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddSingleton<SonAI.Core.Utilities.Storage.IFileStorage, LocalFileStorage>();
 builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddScoped<SonAI.Business.Abstract.IChatNotifier, SignalRChatNotifier>();
+// Tarla sağlığı: haftalık uydu güncellemesi (arka plan işi) ve ilk açılışta hemen çekme kuyruğu.
+builder.Services.AddSingleton<SatelliteWorker>();
+builder.Services.AddSingleton<SonAI.Business.Satellite.ISatelliteRefreshQueue>(sp => sp.GetRequiredService<SatelliteWorker>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<SatelliteWorker>());
 
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 

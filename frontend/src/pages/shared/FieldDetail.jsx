@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, FileText, MessageCircle, Pencil, Phone, Plus, ShieldAlert, Trash2 } from 'lucide-react'
-import { complianceApi, fieldsApi, prescriptionsApi } from '../../api/services'
+import { complianceApi, fieldsApi, prescriptionsApi, satelliteApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
 import { useChat } from '../../context/ChatContext'
 import { IRRIGATION, fmtDate, fmtNum } from '../../constants'
@@ -13,6 +13,7 @@ import MapLinks from '../../components/MapLinks'
 import { StatusBadge } from '../../components/RxBits'
 import CropList from '../../components/CropList'
 import FieldMap from '../../components/FieldMap'
+import { FieldHealthPanel } from './FieldHealth'
 
 export default function FieldDetail() {
   const { id } = useParams()
@@ -23,13 +24,16 @@ export default function FieldDetail() {
   const acts = useLoad(() => fieldsApi.activities(id), [id])
   const phi = useLoad(() => complianceApi.phi(id), [id])
   const rxs = useLoad(() => prescriptionsApi.list({ fieldId: id }), [id])
-  const [tab, setTab] = useState('activities')
+  const sat = useLoad(satelliteApi.status)
+  const [params] = useSearchParams()
+  const [picked, setTab] = useState(params.get('sekme') === 'saglik' ? 'health' : null)
   const navigate = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(null)
   const [saving, setSaving] = useState(false)
 
+  const tab = picked ?? (sat.loading ? null : sat.data?.enabled ? 'health' : 'activities')
   if (field.loading) return <Spinner />
   if (field.error) return <ErrorBox error={field.error} />
   const f = field.data
@@ -96,7 +100,7 @@ export default function FieldDetail() {
         </div>
       </Card>
 
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'activities', label: `Uygulamalar (${acts.data?.length ?? f.activityCount})` }, { value: 'crops', label: 'Mahsuller' }, { value: 'rx', label: 'Reçeteler' }, { value: 'weather', label: 'Hava' }, { value: 'notes', label: 'Notlar' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[...(sat.data?.enabled ? [{ value: 'health', label: 'Durum' }] : []), { value: 'activities', label: `Uygulamalar (${acts.data?.length ?? f.activityCount})` }, { value: 'crops', label: 'Mahsuller' }, { value: 'rx', label: 'Reçeteler' }, { value: 'weather', label: 'Hava' }, { value: 'notes', label: 'Notlar' }]} />
       {tab === 'crops' && <CropList fieldId={f.id} editable={mine} onChange={field.reload} />}
       {tab === 'rx' && (rxs.loading ? <Spinner /> : !rxs.data?.length ? <p className="text-sm text-zinc-500">Bu parsele yazılmış reçete yok.</p> : (
         <Card className="divide-y divide-zinc-200 p-0">
@@ -119,6 +123,7 @@ export default function FieldDetail() {
         </div>
       )}
       {tab === 'weather' && <WeatherPanel fieldId={f.id} />}
+      {tab === 'health' && <FieldHealthPanel field={f} />}
       {tab === 'notes' && (
         <Card><pre className="whitespace-pre-wrap font-sans text-sm text-zinc-700">{f.note || 'Not yok. Fide hesaplama sonuçlarını buraya kaydedebilirsiniz.'}</pre></Card>
       )}

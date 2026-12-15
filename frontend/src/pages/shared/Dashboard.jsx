@@ -1,13 +1,14 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Bot, ListChecks, ChevronRight, ClipboardList, History, Map, Megaphone, MessageCircle, Package, UserCheck, Users, Warehouse, Wheat } from 'lucide-react'
-import { alertsApi, chatApi, dashboardApi, fieldsApi, followsApi, prescriptionsApi, usersApi } from '../../api/services'
+import { BookOpen, Bot, ListChecks, ChevronRight, ClipboardList, History, Map, Megaphone, MessageCircle, Package, Satellite, UserCheck, Users, Warehouse, Wheat } from 'lucide-react'
+import { alertsApi, chatApi, dashboardApi, fieldsApi, followsApi, prescriptionsApi, satelliteApi, usersApi } from '../../api/services'
 import FieldMap from '../../components/FieldMap'
 import FarmerHome from './FarmerHome'
 import { FrostList, MarketPrices, ModuleRow, UrgentList, WeatherSection, buildUrgent, useFieldWeather } from './dashboardParts'
 import { useChat } from '../../context/ChatContext'
 import { useAuth } from '../../context/AuthContext'
 import { ACTIVITY, fmtDate, fmtNum } from '../../constants'
+import { SatelliteProblemsPanel } from '../../components/satellite'
 import { Card, Empty, ErrorBox, SectionTitle, Spinner, cx, useLoad } from '../../components/ui'
 import { LOC } from '../../i18n/core'
 
@@ -106,6 +107,7 @@ const ENGINEER_MODULES = [
   { to: '/mesajlar', icon: MessageCircle, label: 'Mesajlar' },
   { to: '/ciftcilerim', icon: UserCheck, label: 'Çiftçilerim' },
   { to: '/harita', icon: Map, label: 'Harita' },
+  { to: '/tarla-sagligi', icon: Satellite, label: 'Tarla sağlığı' },
   { to: '/receteler', icon: ClipboardList, label: 'Reçeteler' },
   { to: '/uygulamalar', icon: ListChecks, label: 'Uygulamalar' },
   { to: '/ai', icon: Bot, label: 'Teşhisler' },
@@ -226,6 +228,7 @@ function EngineerDashboard({ d }) {
   const fields = useLoad(fieldsApi.list)
   const rx = useLoad(() => prescriptionsApi.list())
   const alerts = useLoad(alertsApi.active)
+  const sat = useLoad(satelliteApi.problems)
   const { unread, followPending } = useChat()
   const wx = useFieldWeather(fields.data)
   const urgent = buildUrgent({ fields: fields.data ?? [], weather: wx.map, alerts: (alerts.data ?? []).filter((a) => a.severity === 'Kritik'), rx: rx.data ?? [], engineer: true })
@@ -233,6 +236,7 @@ function EngineerDashboard({ d }) {
     <>
       <UrgentList items={urgent} />
       {fields.data && !wx.loading && <FrostList fields={fields.data} weather={wx.map} engineer />}
+      {sat.data?.items?.length > 0 && <div className="mt-6"><SatelliteProblemsPanel data={sat.data} /></div>}
 
       <div className="mt-6">
         {fields.data?.length === 0

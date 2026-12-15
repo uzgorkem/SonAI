@@ -74,6 +74,17 @@ public class WeatherController(IWeatherService weather, IFieldService fields) : 
     }
 }
 
+/// <summary>Tarla sağlığı: uydu (Sentinel-2) ile bitki gelişimi, klorofil ve nem takibi. Yalnızca durum tespiti.</summary>
+[Authorize]
+public class SatelliteController(SonAI.Business.Satellite.ISatelliteService satellite, SonAI.Business.Satellite.SatelliteOptions options) : ApiControllerBase
+{
+    /// <summary>Açma/kapama düğmesi: arayüz Tarla Sağlığı bağlantılarını buna göre gösterir.</summary>
+    [HttpGet("status")] public IActionResult Status() => Ok(new SuccessDataResult<object>(new { enabled = options.Enabled }));
+    [HttpGet("field/{fieldId:int}")] public async Task<IActionResult> ByField(int fieldId) => FromResult(await satellite.GetFieldReportAsync(fieldId));
+    [HttpGet("problems")] public async Task<IActionResult> Problems() => FromResult(await satellite.GetProblemsAsync());
+    [HttpGet("overview")] public async Task<IActionResult> Overview() => FromResult(await satellite.GetOverviewAsync());
+}
+
 /// <summary>Modül 4: Uyarılar ve hastalık rehberi.</summary>
 [Authorize]
 public class AlertsController(IAlertService alerts) : ApiControllerBase

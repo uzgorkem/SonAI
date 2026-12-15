@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, Bot, ListChecks, LayoutGrid, Wheat, Calculator, ClipboardList, CloudSun, History, LogOut, FolderTree, Map, Megaphone, MessageCircle, MessagesSquare, Package, Repeat, Sprout, UserCheck, Users, Warehouse } from 'lucide-react'
+import { BookOpen, Bot, ListChecks, LayoutGrid, Wheat, Calculator, ClipboardList, CloudSun, History, LogOut, FolderTree, Map, Megaphone, MessageCircle, MessagesSquare, Package, Repeat, Satellite, Sprout, UserCheck, Users, Warehouse } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { cx } from './ui'
 import { DEMO } from '../api/client'
@@ -28,6 +28,7 @@ const ENGINEER_NAV = [
   { to: '/mesajlar', label: 'Mesajlar', icon: MessageCircle, badge: true },
   { to: '/ciftcilerim', label: 'Çiftçilerim', icon: UserCheck, follow: true },
   { to: '/harita', label: 'Harita', icon: Map },
+  { to: '/tarla-sagligi', label: 'Tarla sağlığı', icon: Satellite, mobile: false },
   { to: '/receteler', label: 'Reçeteler', icon: ClipboardList },
   { to: '/uygulamalar', label: 'Uygulamalar', icon: ListChecks, mobile: false },
   { to: '/ai', label: 'Teşhisler', icon: Bot, mobile: false },
@@ -74,7 +75,7 @@ function Shell() {
       {/* Masaüstü: yan menü */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col print:hidden border-r border-zinc-200 bg-white px-3 py-4 md:flex">
         <div className="px-2"><Logo /></div>
-        <nav className="mt-6 space-y-0.5">
+        <nav className="-mx-1 mt-6 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-1">
           {(isAdmin ? nav : [...nav, { to: '/rehber', label: 'Hastalık rehberi', icon: BookOpen, more: !isEngineer }]).map((n, i, arr) => (
             <Fragment key={n.to}>
             {n.more && !arr[i - 1]?.more && <p className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-zinc-400">Diğer</p>}
@@ -86,7 +87,7 @@ function Shell() {
             </Fragment>
           ))}
         </nav>
-        <div className="mt-auto border-t border-zinc-200 pt-3">
+        <div className="mt-3 shrink-0 border-t border-zinc-200 pt-3">
           <LangSwitch className="mb-2 px-2" />
           <NavLink to="/profil" className="block rounded-lg px-2 py-1 hover:bg-zinc-50">
             <p className="truncate text-sm font-medium">{user.fullName}</p>

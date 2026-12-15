@@ -32,6 +32,7 @@ function FieldPopup({ f }) {
       </div>
       <div className="border-t pt-1"><MapLinks lat={f.latitude} lng={f.longitude} compact /></div>
       <Link to={`/arazi/${f.id}`} className="block pt-1 font-semibold text-forest-800 underline">Arazi detayı →</Link>
+      <Link to={`/arazi/${f.id}?sekme=saglik`} className="block pt-1 font-semibold text-forest-800 underline">Tarla sağlığı (uydu) →</Link>
     </div>
   )
 }
