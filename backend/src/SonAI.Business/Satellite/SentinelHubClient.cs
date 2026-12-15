@@ -37,6 +37,9 @@ public class SentinelHubClient(HttpClient http, SatelliteOptions options)
 
     public async Task<List<SatelliteStat>> GetDailyStatsAsync(IReadOnlyList<double[]> ring, DateTime fromUtc, DateTime toUtc, CancellationToken ct)
     {
+        // Günlük aralıklar gece yarısından başlamalı; yoksa her aralık iki günü böler ve Sentinel Hub "veri yok" döner.
+        fromUtc = DateTime.SpecifyKind(fromUtc.ToUniversalTime().Date, DateTimeKind.Utc);
+        toUtc = DateTime.SpecifyKind(toUtc.ToUniversalTime().Date.AddDays(1), DateTimeKind.Utc);
         var body = new JsonObject
         {
             ["input"] = new JsonObject
