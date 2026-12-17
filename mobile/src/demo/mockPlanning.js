@@ -167,6 +167,7 @@ export function planningRoutes({ db: D, ok, fail, me, isEng, user }) {
     ['DELETE', /^\/calendar\/reminders\/(\d+)\/done$/, ([id]) => { const r = myRem(id); r.doneAt = null; save(); return ok(remDto(r), 'Yapılmadı olarak işaretlendi.') }],
     ['DELETE', /^\/calendar\/reminders\/(\d+)$/, ([id]) => { const r = myRem(id); db().reminders = db().reminders.filter((x) => x !== r); save(); return ok(null, 'Hatırlatıcı silindi.') }],
 
+    ['GET', /^\/supportprograms\/profile$/, () => { const u = me(); return ok({ birthYear: u.birthYear ?? null, cksRegistered: u.cksRegistered ?? null }) }],
     ['PUT', /^\/supportprograms\/profile$/, (_, b) => {
       const y = new Date().getFullYear()
       if (b.birthYear != null && (b.birthYear < y - 100 || b.birthYear > y - 16)) fail('Doğum yılı geçersiz.')
