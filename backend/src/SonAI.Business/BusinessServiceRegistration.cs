@@ -8,7 +8,7 @@ namespace SonAI.Business;
 
 public static class BusinessServiceRegistration
 {
-    public static IServiceCollection AddBusinessServices(this IServiceCollection services, TokenOptions tokenOptions, SonAI.Business.Geo.GeoOptions? geoOptions = null, SonAI.Business.Market.MarketOptions? marketOptions = null, SonAI.Business.Satellite.SatelliteOptions? satelliteOptions = null)
+    public static IServiceCollection AddBusinessServices(this IServiceCollection services, TokenOptions tokenOptions, SonAI.Business.Geo.GeoOptions? geoOptions = null, SonAI.Business.Market.MarketOptions? marketOptions = null, SonAI.Business.Satellite.SatelliteOptions? satelliteOptions = null, SonAI.Business.Planning.PushOptions? pushOptions = null)
     {
         var asm = typeof(BusinessServiceRegistration).Assembly;
 
@@ -55,6 +55,11 @@ public static class BusinessServiceRegistration
             c.Timeout = TimeSpan.FromSeconds(60);
         });
         services.AddScoped<SonAI.Business.Satellite.SatelliteUpdater>();
+        // Takvim, hatırlatıcılar ve telefon bildirimleri (Web Push).
+        services.AddSingleton(pushOptions ?? new SonAI.Business.Planning.PushOptions());
+        services.AddScoped<SonAI.Business.Planning.CalendarBuilder>();
+        services.AddScoped<SonAI.Business.Planning.WebPushSender>();
+        services.AddHttpClient("webpush", c => c.Timeout = TimeSpan.FromSeconds(15));
         return services;
     }
 }

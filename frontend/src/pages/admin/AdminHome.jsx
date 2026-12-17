@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ChevronRight, FolderTree, MessagesSquare, Users } from 'lucide-react'
+import { ChevronRight, FolderTree, Landmark, MessagesSquare, Users } from 'lucide-react'
 import { adminApi } from '../../api/services'
 import { useAuth } from '../../context/AuthContext'
 import { ErrorBox, SectionTitle, Spinner, useLoad } from '../../components/ui'
@@ -26,6 +26,7 @@ export default function AdminHome() {
           { to: '/yonetim/kategoriler', icon: FolderTree, label: 'Forum kategorileri', sub: 'Ekle, düzenle, sırala' },
           { to: '/topluluk', icon: MessagesSquare, label: 'Forum', sub: 'Sabitle, kilitle, gizle' },
           { to: '/yonetim/kullanicilar', icon: Users, label: 'Kullanıcılar', sub: 'Çiftçi, mühendis, yönetici' },
+          { to: '/yonetim/destekler', icon: Landmark, label: 'Destek, hibe ve sigorta', sub: 'Başvuru tarihleri ve şartlar' },
         ].map((m) => (
           <Link key={m.to} to={m.to} className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 hover:border-zinc-300 hover:bg-zinc-50">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-forest-50 text-forest-800"><m.icon className="size-[18px]" /></span>

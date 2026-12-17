@@ -69,6 +69,15 @@ Hesaplamalar (fide, gübre) ve hava uyarı kuralları iş katmanındadır; web, 
 | 8 Soru & topluluk | `GET/POST /questions`, `POST /questions/{id}/answer`, `GET/POST /community/posts`, `POST /community/posts/{id}/replies` |
 | Diğer | `POST /auth/login`, `POST /auth/register`, `GET /users/me`, `GET /users/me/diploma`, `POST /auth/demo-login`, `GET /dashboard`, `GET /users/farmers`, `POST /uploads` |
 
+## Takvim, destek/hibe ve TARSİM hatırlatmaları
+
+| Bölüm | Ne yapar | API |
+|---|---|---|
+| Takvim | Çiftçinin hatırlatıcıları (ekim, gübreleme, ilaçlama, sulama, hasat…), reçete son günleri, destek/hibe son başvuru günleri ve sigorta poliçesi bitişleri tek listede. Arazili iş "Yaptım" denince arazinin uygulama geçmişine de kayıt düşer. Telefon takvimine (.ics) aktarılabilir. | `/api/v1/calendar`, `/calendar/reminders` |
+| Telefon bildirimi | Web Push (RFC 8291 aes128gcm + VAPID, ek paket yok). `ReminderWorker` her 30 dk'da bir bugünün hatırlatmalarını gönderir (08:00-21:00, Türkiye saati); her hatırlatma bir kez gider. iPhone'da uygulama ana ekrana eklenince çalışır. VAPID anahtarları ilk açılışta üretilip `SystemSetting` tablosunda saklanır (`Push:PublicKey`/`Push:PrivateKey` ile de verilebilir). | `/api/v1/push/key`, `/push/subscribe`, `/push/test` |
+| Destek ve hibe | Bakanlık destekleri, hibeler ve TARSİM dönemleri (`SupportProgram`). Resmî API olmadığı için yönetici düzenler (Yönetim > Destek ve sigorta). Uygunluk ön kontrolü: ürün, il, dönüm, yaş ve ÇKS kaydı; çiftçinin arazilerinden ve beyanından (doğum yılı, ÇKS) hesaplanır. Uygun olmayanlar takvime girmez. | `/api/v1/supportprograms` |
+| Tarım sigortası | Poliçe kaydı (arazi, tarih, teminat); bitişten 30, 7 ve 1 gün önce hatırlatma; poliçesi olmayan araziler listelenir. | `/api/v1/insurance` |
+
 ## Reçete ve uygulama takibi
 
 Mühendis (kontrol eden) reçete yazar, çiftçi sahadan uygulamayı bildirir; sistem her adımı otomatik kontrol eder.

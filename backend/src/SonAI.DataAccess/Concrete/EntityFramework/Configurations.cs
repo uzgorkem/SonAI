@@ -244,3 +244,77 @@ public class FieldSatelliteStateConfiguration : IEntityTypeConfiguration<FieldSa
         b.Property(x => x.LastError).HasMaxLength(500);
     }
 }
+
+public class ReminderConfiguration : IEntityTypeConfiguration<Reminder>
+{
+    public void Configure(EntityTypeBuilder<Reminder> b)
+    {
+        b.Property(x => x.Title).HasMaxLength(150).IsRequired();
+        b.Property(x => x.Note).HasMaxLength(1000);
+        b.HasIndex(x => new { x.UserId, x.Date });
+        // Arazi silinince hatırlatıcı kalır, araziyle bağı kopar.
+        b.HasOne(x => x.Field).WithMany().HasForeignKey(x => x.FieldId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public class SupportProgramConfiguration : IEntityTypeConfiguration<SupportProgram>
+{
+    public void Configure(EntityTypeBuilder<SupportProgram> b)
+    {
+        b.Property(x => x.Title).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Institution).HasMaxLength(150);
+        b.Property(x => x.Summary).HasMaxLength(2000);
+        b.Property(x => x.Amount).HasMaxLength(200);
+        b.Property(x => x.DateNote).HasMaxLength(300);
+        b.Property(x => x.Crops).HasMaxLength(1000);
+        b.Property(x => x.Provinces).HasMaxLength(1000);
+        b.Property(x => x.HowToApply).HasMaxLength(3000);
+        b.Property(x => x.Url).HasMaxLength(500);
+        b.Property(x => x.Source).HasMaxLength(500);
+    }
+}
+
+public class InsurancePolicyConfiguration : IEntityTypeConfiguration<InsurancePolicy>
+{
+    public void Configure(EntityTypeBuilder<InsurancePolicy> b)
+    {
+        b.Property(x => x.PolicyNo).HasMaxLength(60);
+        b.Property(x => x.Company).HasMaxLength(120);
+        b.Property(x => x.Crop).HasMaxLength(60);
+        b.Property(x => x.Coverage).HasMaxLength(300);
+        b.Property(x => x.Note).HasMaxLength(1000);
+        b.HasIndex(x => x.UserId);
+        b.HasOne(x => x.Field).WithMany().HasForeignKey(x => x.FieldId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public class PushDeviceConfiguration : IEntityTypeConfiguration<PushDevice>
+{
+    public void Configure(EntityTypeBuilder<PushDevice> b)
+    {
+        b.Property(x => x.Endpoint).HasMaxLength(1000).IsRequired();
+        b.HasIndex(x => x.Endpoint).IsUnique();
+        b.Property(x => x.P256dh).HasMaxLength(200);
+        b.Property(x => x.Auth).HasMaxLength(100);
+        b.Property(x => x.UserAgent).HasMaxLength(300);
+        b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class NotificationLogConfiguration : IEntityTypeConfiguration<NotificationLog>
+{
+    public void Configure(EntityTypeBuilder<NotificationLog> b)
+    {
+        b.Property(x => x.Key).HasMaxLength(200).IsRequired();
+        b.HasIndex(x => new { x.UserId, x.Key }).IsUnique();
+    }
+}
+
+public class SystemSettingConfiguration : IEntityTypeConfiguration<SystemSetting>
+{
+    public void Configure(EntityTypeBuilder<SystemSetting> b)
+    {
+        b.Property(x => x.Key).HasMaxLength(100).IsRequired();
+        b.HasIndex(x => x.Key).IsUnique();
+    }
+}

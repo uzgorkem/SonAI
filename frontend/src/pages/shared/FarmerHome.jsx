@@ -3,10 +3,12 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  BookOpen, Calculator, Camera, ChevronRight, ClipboardCheck, ClipboardList, Cloud, CloudRain, CloudSun, LayoutGrid,
+  BookOpen, CalendarDays, Calculator, Camera, Landmark, ShieldCheck, ChevronRight, ClipboardCheck, ClipboardList, Cloud, CloudRain, CloudSun, LayoutGrid,
   Map, MessageCircle, Plus, X, Snowflake, Sun, Tag, UserCheck, Users, Warehouse, Wheat, Wind,
 } from 'lucide-react'
-import { alertsApi, chatApi, dashboardApi, fieldsApi, followsApi, prescriptionsApi } from '../../api/services'
+import { alertsApi, calendarApi, chatApi, dashboardApi, fieldsApi, followsApi, prescriptionsApi } from '../../api/services'
+import { addDays, isoDay, whenText } from '../../lib/reminders'
+import { kindOf } from '../plan/planBits'
 import { useAuth } from '../../context/AuthContext'
 import { useChat } from '../../context/ChatContext'
 import { ACTIVITY, REVIEW, fmtDate, fmtNum } from '../../constants'
@@ -191,6 +193,9 @@ const ALL_MODULES = [
   { to: '/receteler', icon: ClipboardList, label: 'Reçetelerim' },
   { to: '/ai', icon: Camera, label: 'Hastalık sor' },
   { to: '/hava', icon: CloudSun, label: 'Hava durumu' },
+  { to: '/takvim', icon: CalendarDays, label: 'Takvim ve hatırlatıcılar' },
+  { to: '/destekler', icon: Landmark, label: 'Destek ve hibeler' },
+  { to: '/sigorta', icon: ShieldCheck, label: 'Tarım sigortası (TARSİM)' },
   { to: '/muhendisler', icon: UserCheck, label: 'Mühendisler' },
   { to: '/mahsuller', icon: Wheat, label: 'Ekinlerim' },
   { to: '/hesapla', icon: Calculator, label: 'Gübre ve ilaç hesapla' },
@@ -272,6 +277,39 @@ function ToDo({ rx }) {
   )
 }
 
+/** Yaklaşan işler: takvimden önümüzdeki 2 hafta (iş, reçete, destek, sigorta). */
+function Upcoming({ events }) {
+  const today = isoDay()
+  const list = events.filter((e) => !e.done && e.date >= today && e.date <= addDays(today, 14) && e.kind !== 'Recete')
+  return (
+    <section className="mt-6">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Yaklaşan işler</h2>
+        <Link to="/takvim" className="flex h-10 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-forest-800 ring-1 ring-zinc-300"><CalendarDays className="size-4" />Takvim</Link>
+      </div>
+      {list.length === 0 ? (
+        <Link to="/takvim" className="block rounded-2xl bg-white p-4 text-base text-zinc-600 ring-1 ring-zinc-200">Önümüzdeki 2 haftada planlı bir iş yok. <span className="font-semibold text-forest-800">Ekim, gübre ya da ilaç için hatırlatıcı ekleyin.</span></Link>
+      ) : (
+        <ul className="divide-y divide-zinc-100 rounded-2xl bg-white ring-1 ring-zinc-200">
+          {list.slice(0, 5).map((e) => {
+            const k = kindOf(e)
+            return (
+              <li key={e.key}><Link to={e.kind === 'Gorev' ? '/takvim' : e.link ?? '/takvim'} className="flex items-center gap-3 px-4 py-3">
+                <span className={cx('grid size-10 shrink-0 place-items-center rounded-xl', k.soft)}><k.icon className="size-5" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold">{e.title}</span>
+                  <span className="block truncate text-sm text-zinc-600">{[e.kind === 'Gorev' ? e.fieldName : k.label, fmtDate(e.date)].filter(Boolean).join(' · ')}</span>
+                </span>
+                <span className={cx('shrink-0 text-sm font-semibold', e.date <= addDays(today, 1) ? 'text-red-700' : 'text-zinc-700')}>{whenText(e.date)}</span>
+              </Link></li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 /** Arazilerim: her arazi bir kart, bugünkü hava ve "İş kaydet" düğmesi. */
 function MyFields({ fields, weather, onLog }) {
   return (
@@ -311,11 +349,12 @@ export default function FarmerHome() {
   const fields = useLoad(fieldsApi.list)
   const rx = useLoad(() => prescriptionsApi.list())
   const alerts = useLoad(alertsApi.active)
+  const cal = useLoad(() => calendarApi.list(addDays(isoDay(), -14), addDays(isoDay(), 45)))
   const wx = useFieldWeather(fields.data)
   const [log, setLog] = useState({ open: false, preset: null })
   const [msg, setMsg] = useState(false)
   const list = fields.data ?? []
-  const urgent = useMemo(() => buildUrgent({ fields: list, weather: wx.map, alerts: alerts.data ?? [], rx: rx.data ?? [] }), [list, wx.map, alerts.data, rx.data])
+  const urgent = useMemo(() => buildUrgent({ fields: list, weather: wx.map, alerts: alerts.data ?? [], rx: rx.data ?? [], calendar: cal.data ?? [] }), [list, wx.map, alerts.data, rx.data, cal.data])
   const activeRx = (rx.data ?? []).filter((p) => p.status === 'Onaylandi' || p.status === 'KismenUygulandi').length
 
   if (fields.loading && !fields.data) return <Spinner />
@@ -344,6 +383,8 @@ export default function FarmerHome() {
           <Tile icon={ClipboardList} label="Reçetelerim" sub="Mühendisin yazdığı ilaç ve gübreler" tone="amber" to="/receteler" badge={activeRx} />
           <Tile icon={Map} label="Arazilerim" sub="Tarlalarım, bahçelerim" to="/araziler" />
           <Tile icon={CloudSun} label="Hava durumu" sub="7 günlük, don ve yağmur" tone="sky" to="/hava" />
+          <Tile icon={CalendarDays} label="Takvim" sub="Ekim, gübre, ilaç hatırlatıcıları" tone="forest" to="/takvim" />
+          <Tile icon={Landmark} label="Destek ve sigorta" sub="Hibe tarihleri, TARSİM" tone="sky" to="/destekler" />
           <Tile icon={Tag} label="Hal fiyatları" sub="Bugün sebze meyve kaç para" tone="amber" onClick={() => document.getElementById('hal')?.scrollIntoView({ behavior: 'smooth' })} />
           <Tile icon={LayoutGrid} label="Diğer" sub="Forum, hesaplama, depo, rehber…" tone="zinc" onClick={() => document.getElementById('moduller')?.scrollIntoView({ behavior: 'smooth' })} />
         </div>
@@ -351,6 +392,7 @@ export default function FarmerHome() {
 
       <EngineerMessages />
       {rx.data && <ToDo rx={rx.data} />}
+      {cal.data && <Upcoming events={cal.data} />}
       <MyFields fields={list} weather={wx.map} onLog={(id) => setLog({ open: true, preset: id })} />
       <RecentApplications />
       <div id="hal" className="mt-6 scroll-mt-4"><MarketPrices defaultCity={user.city} /></div>

@@ -1,12 +1,14 @@
-import { Fragment } from 'react'
+import { Fragment, useEffect } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, Bot, ListChecks, LayoutGrid, Wheat, Calculator, ClipboardList, CloudSun, History, LogOut, FolderTree, Map, Megaphone, MessageCircle, MessagesSquare, Package, Repeat, Satellite, Sprout, UserCheck, Users, Warehouse } from 'lucide-react'
+import { BookOpen, Bot, CalendarDays, Landmark, ListChecks, LayoutGrid, Wheat, Calculator, ClipboardList, CloudSun, History, LogOut, FolderTree, Map, Megaphone, MessageCircle, MessagesSquare, Package, Repeat, Satellite, Sprout, UserCheck, Users, Warehouse } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { cx } from './ui'
 import { DEMO } from '../api/client'
 import { resetDemo } from '../api/mock'
 import { ChatProvider, useChat } from '../context/ChatContext'
 import LangSwitch from './LangSwitch'
+import { calendarApi } from '../api/services'
+import { addDays, isoDay, notifyDue, registerSW } from '../lib/reminders'
 
 // mobile: false olanlar telefonda alt menüde değil, özet ekranındaki modüllerde ve yan menüde yer alır.
 const FARMER_NAV = [
@@ -16,6 +18,8 @@ const FARMER_NAV = [
   { to: '/receteler', label: 'Reçetelerim', icon: ClipboardList },
   { to: '/ai', label: 'Hastalık sor', icon: Bot },
   { to: '/hava', label: 'Hava durumu', icon: CloudSun, mobile: false },
+  { to: '/takvim', label: 'Takvim', icon: CalendarDays, mobile: false },
+  { to: '/destekler', label: 'Destek ve sigorta', icon: Landmark, mobile: false },
   // Aşağıdakiler yan menüde "Diğer" başlığı altında, telefonda ana sayfadaki "Diğer" düğmesinde.
   { to: '/muhendisler', label: 'Mühendisler', icon: UserCheck, mobile: false, more: true },
   { to: '/mahsuller', label: 'Ekinlerim', icon: Wheat, mobile: false, more: true },
@@ -31,6 +35,7 @@ const ENGINEER_NAV = [
   { to: '/tarla-sagligi', label: 'Tarla sağlığı', icon: Satellite, mobile: false },
   { to: '/receteler', label: 'Reçeteler', icon: ClipboardList },
   { to: '/uygulamalar', label: 'Uygulamalar', icon: ListChecks, mobile: false },
+  { to: '/takvim', label: 'Takvim', icon: CalendarDays, mobile: false },
   { to: '/ai', label: 'Teşhisler', icon: Bot, mobile: false },
   { to: '/uyarilar', label: 'Uyarılar', icon: Megaphone, mobile: false },
   { to: '/depo', label: 'Depolar', icon: Warehouse, mobile: false },
@@ -44,6 +49,7 @@ const ADMIN_NAV = [
   { to: '/topluluk', label: 'Forum', icon: MessagesSquare },
   { to: '/yonetim/kategoriler', label: 'Kategoriler', icon: FolderTree },
   { to: '/yonetim/kullanicilar', label: 'Kullanıcılar', icon: Users },
+  { to: '/yonetim/destekler', label: 'Destek ve sigorta', icon: Landmark, mobile: false },
 ]
 
 const Logo = () => (
@@ -69,6 +75,12 @@ function Shell() {
   const navigate = useNavigate()
   const roleLabel = isAdmin ? 'Sistem yöneticisi' : isEngineer ? `Ziraat mühendisi${user.companyName ? ` · ${user.companyName}` : ''}` : `Çiftçi${user.district ? ` · ${user.district}` : ''}`
   const doSwitch = async () => { await switchRole(); navigate('/') }
+  // Telefon bildirimleri: service worker kaydı ve uygulama açılınca bugünün hatırlatmaları (sunucu bildirimi gelmemişse).
+  useEffect(() => {
+    registerSW()
+    if (isAdmin) return
+    calendarApi.list(isoDay(), addDays(isoDay(), 31)).then(notifyDue).catch(() => {})
+  }, [user.id, isAdmin])
 
   return (
     <div className="min-h-full md:pl-60 print:pl-0">

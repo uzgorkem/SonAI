@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { X, AlertTriangle, ChevronRight, ClipboardList, CloudRain, Droplets, Megaphone, ShieldAlert, Snowflake, SprayCan, Wind } from 'lucide-react'
+import { X, AlertTriangle, CalendarClock, ChevronRight, ClipboardList, CloudRain, Droplets, Landmark, Megaphone, ShieldAlert, ShieldCheck, Snowflake, SprayCan, Wind } from 'lucide-react'
 import { marketApi, weatherApi } from '../../api/services'
 import { fmtDate, fmtNum } from '../../constants'
 import { Spinner, cx } from '../../components/ui'
@@ -76,7 +76,7 @@ const ICON = { frost: Snowflake, rain: CloudRain, wind: Wind, spray: SprayCan, a
  * Acil uyarılar: hava (don, fırtına, yoğun yağış), mühendis uyarıları (Kritik/Uyarı),
  * hasat yasağı (PHI), yeni ya da süresi dolmak üzere olan reçeteler. Yalnızca gerçekten olanlar döner.
  */
-export function buildUrgent({ fields = [], weather = {}, alerts = [], rx = [], engineer = false }) {
+export function buildUrgent({ fields = [], weather = {}, alerts = [], rx = [], calendar = [], engineer = false }) {
   const out = []
   // Hava: aynı uyarı türünü arazilerde birleştir.
   const byType = {}
@@ -108,6 +108,20 @@ export function buildUrgent({ fields = [], weather = {}, alerts = [], rx = [], e
   }
   for (const p of active.filter((x) => { const d = daysTo(x.validUntil); return d >= 0 && d <= 3 })) {
     out.push({ key: `exp-${p.id}`, level: 'danger', icon: ClipboardList, title: `Reçetenin süresi doluyor: ${p.fieldName}`, text: `${engineer ? `${p.farmerName} · ` : ''}${fmtNum(p.remainingAreaDecare)} da uygulanmadı, son gün ${fmtDate(p.validUntil)}.`, to: `/receteler/${p.id}` })
+  }
+  // Takvim: bugün/yarın yapılacak ya da tarihi geçen işler, yaklaşan son başvuru günleri ve biten sigorta poliçeleri.
+  if (!engineer) {
+    for (const e of calendar.filter((x) => !x.done)) {
+      const n = daysTo(e.date)
+      if (e.kind === 'Gorev' && n >= -7 && n <= 1) {
+        out.push({ key: `cal-${e.key}`, level: n < 0 ? 'danger' : 'warning', icon: CalendarClock, title: n < 0 ? `Yapılmadı: ${e.title}` : `${n === 0 ? 'Bugün' : 'Yarın'}: ${e.title}`,
+          text: [e.fieldName, n < 0 ? `${fmtDate(e.date)} için planlamıştınız. Yaptıysanız takvimde işaretleyin.` : e.text].filter(Boolean).join(' · '), to: '/takvim' })
+      } else if (['Destek', 'Hibe', 'Sigorta'].includes(e.kind) && e.title.startsWith('Son başvuru') && n >= 0 && n <= 14) {
+        out.push({ key: `cal-${e.key}`, level: n <= 7 ? 'danger' : 'warning', icon: Landmark, title: `${e.title}`, text: `${n === 0 ? 'Bugün son gün' : `${n} gün kaldı`} (${fmtDate(e.date)}). ${e.text ?? ''}`.trim(), to: e.link })
+      } else if (e.kind === 'Police' && n >= 0 && n <= 30) {
+        out.push({ key: `cal-${e.key}`, level: n <= 7 ? 'danger' : 'warning', icon: ShieldCheck, title: e.title, text: `${n} gün sonra (${fmtDate(e.date)}) bitiyor. ${e.text ?? ''}`.trim(), to: '/sigorta' })
+      }
+    }
   }
   // Aynı reçete hem yeni hem süresi dolan ise yalnızca süresi dolan kalsın.
   const exp = new Set(out.filter((x) => x.key.startsWith('exp-')).map((x) => x.key.slice(4)))

@@ -218,3 +218,44 @@ public interface IAdminService
     Task<IDataResult<AdminStatsDto>> GetStatsAsync();
     Task<IDataResult<List<AdminUserDto>>> GetUsersAsync(string? q);
 }
+
+/// <summary>Takvim ve hatırlatıcılar (ekim, gübreleme, ilaçlama, reçete son günü, destek/sigorta tarihleri).</summary>
+public interface ICalendarService
+{
+    Task<IDataResult<List<CalendarEventDto>>> GetAsync(DateOnly? from, DateOnly? to);
+    Task<IDataResult<List<ReminderDto>>> GetRemindersAsync();
+    Task<IDataResult<ReminderDto>> AddReminderAsync(ReminderUpsertDto dto);
+    Task<IDataResult<ReminderDto>> UpdateReminderAsync(int id, ReminderUpsertDto dto);
+    /// <summary>logActivity: arazili iş yapıldıysa arazinin uygulama geçmişine de kayıt düşer.</summary>
+    Task<IDataResult<ReminderDto>> SetDoneAsync(int id, bool done, bool logActivity = false);
+    Task<IResult> DeleteReminderAsync(int id);
+}
+
+/// <summary>Destek, hibe ve tarım sigortası programları; çiftçi için uygunluk ön kontrolü.</summary>
+public interface ISupportProgramService
+{
+    Task<IDataResult<List<SupportProgramDto>>> GetListAsync(SupportKind? kind, bool includeInactive);
+    Task<IDataResult<SupportProgramDto>> GetByIdAsync(int id);
+    Task<IDataResult<SupportProgramDto>> AddAsync(SupportProgramUpsertDto dto);
+    Task<IDataResult<SupportProgramDto>> UpdateAsync(int id, SupportProgramUpsertDto dto);
+    Task<IResult> DeleteAsync(int id);
+    Task<IDataResult<UserDto>> SetFarmProfileAsync(FarmProfileDto dto);
+}
+
+/// <summary>Tarım sigortası (TARSİM) poliçeleri.</summary>
+public interface IInsuranceService
+{
+    Task<IDataResult<InsuranceOverviewDto>> GetOverviewAsync();
+    Task<IDataResult<InsurancePolicyDto>> AddAsync(InsurancePolicyUpsertDto dto);
+    Task<IDataResult<InsurancePolicyDto>> UpdateAsync(int id, InsurancePolicyUpsertDto dto);
+    Task<IResult> DeleteAsync(int id);
+}
+
+/// <summary>Telefon bildirimleri (Web Push) aboneliği.</summary>
+public interface IPushService
+{
+    Task<IDataResult<PushKeyDto>> GetKeyAsync();
+    Task<IDataResult<PushStatusDto>> SubscribeAsync(PushSubscribeDto dto);
+    Task<IResult> UnsubscribeAsync(string endpoint);
+    Task<IDataResult<PushStatusDto>> TestAsync();
+}

@@ -32,3 +32,9 @@ public interface IForumTopicDal : IEntityRepository<ForumTopic> { }
 public interface IForumReplyDal : IEntityRepository<ForumReply> { }
 public interface IFieldSatelliteObservationDal : IEntityRepository<FieldSatelliteObservation> { }
 public interface IFieldSatelliteStateDal : IEntityRepository<FieldSatelliteState> { }
+public interface IReminderDal : IEntityRepository<Reminder> { }
+public interface ISupportProgramDal : IEntityRepository<SupportProgram> { }
+public interface IInsurancePolicyDal : IEntityRepository<InsurancePolicy> { }
+public interface IPushDeviceDal : IEntityRepository<PushDevice> { }
+public interface INotificationLogDal : IEntityRepository<NotificationLog> { }
+public interface ISystemSettingDal : IEntityRepository<SystemSetting> { }

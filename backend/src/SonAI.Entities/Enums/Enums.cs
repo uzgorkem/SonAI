@@ -16,3 +16,8 @@ public enum IssueLevel { Hata, Uyari, Bilgi }
 public enum ChatRefType { Arazi, Recete, Teshis }
 /// <summary>Çiftçinin mühendise takip isteği.</summary>
 public enum FollowStatus { Bekliyor, Onaylandi, Reddedildi }
+
+/// <summary>Destek programı türü: Bakanlık desteği, hibe ya da tarım sigortası (TARSİM).</summary>
+public enum SupportKind { Destek, Hibe, Sigorta }
+/// <summary>Uygunluk sonucu.</summary>
+public enum EligibilityStatus { Uygun, BilgiEksik, UygunDegil }

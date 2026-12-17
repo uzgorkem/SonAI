@@ -83,3 +83,43 @@ public class RegisterValidator : AbstractValidator<RegisterDto>
         });
     }
 }
+
+public class ReminderUpsertValidator : AbstractValidator<ReminderUpsertDto>
+{
+    public ReminderUpsertValidator()
+    {
+        RuleFor(x => x.Type).IsInEnum().WithMessage("İş türünü seçiniz.");
+        RuleFor(x => x.Title).MaximumLength(150).WithMessage("Başlık en fazla 150 karakter olabilir.");
+        RuleFor(x => x.Note).MaximumLength(1000).WithMessage("Not en fazla 1000 karakter olabilir.");
+        RuleFor(x => x.RemindDaysBefore).InclusiveBetween(0, 30).WithMessage("Hatırlatma 0-30 gün önce olabilir.");
+        RuleFor(x => x.Date).GreaterThan(new DateOnly(2000, 1, 1)).WithMessage("Tarih seçiniz.");
+    }
+}
+
+public class SupportProgramUpsertValidator : AbstractValidator<SupportProgramUpsertDto>
+{
+    public SupportProgramUpsertValidator()
+    {
+        RuleFor(x => x.Kind).IsInEnum();
+        RuleFor(x => x.Title).NotEmpty().WithMessage("Program adı zorunludur.").MaximumLength(200);
+        RuleFor(x => x.Summary).MaximumLength(2000);
+        RuleFor(x => x.HowToApply).MaximumLength(3000);
+        RuleFor(x => x.Url).Must(u => u == null || u == "" || u.StartsWith("https://") || u.StartsWith("http://")).WithMessage("Bağlantı http(s):// ile başlamalı.");
+        RuleFor(x => x.ApplyEnd).GreaterThanOrEqualTo(x => x.ApplyStart).When(x => x.ApplyStart != null && x.ApplyEnd != null)
+            .WithMessage("Bitiş tarihi başlangıçtan önce olamaz.");
+        RuleFor(x => x.MaxAge).GreaterThanOrEqualTo(x => x.MinAge).When(x => x.MinAge != null && x.MaxAge != null).WithMessage("Yaş aralığı hatalı.");
+    }
+}
+
+public class InsurancePolicyUpsertValidator : AbstractValidator<InsurancePolicyUpsertDto>
+{
+    public InsurancePolicyUpsertValidator()
+    {
+        RuleFor(x => x.EndDate).GreaterThan(x => x.StartDate).WithMessage("Bitiş tarihi başlangıçtan sonra olmalı.");
+        RuleFor(x => x.PolicyNo).MaximumLength(60);
+        RuleFor(x => x.Company).MaximumLength(120);
+        RuleFor(x => x.Coverage).MaximumLength(300);
+        RuleFor(x => x.Note).MaximumLength(1000);
+        RuleFor(x => x).Must(x => x.FieldId != null || !string.IsNullOrWhiteSpace(x.Crop)).WithMessage("Arazi ya da ürün seçiniz.");
+    }
+}

@@ -36,6 +36,9 @@ import ForumTopic from './pages/forum/Topic'
 import AdminHome from './pages/admin/AdminHome'
 import AdminCategories from './pages/admin/Categories'
 import AdminUsers from './pages/admin/Users'
+import AdminSupportPrograms from './pages/admin/SupportPrograms'
+import Calendar from './pages/plan/Calendar'
+import Supports from './pages/plan/Supports'
 
 export default function App() {
   const { user, isEngineer, isAdmin } = useAuth()
@@ -49,6 +52,8 @@ export default function App() {
           <Route index element={<AdminHome />} />
           <Route path="yonetim/kategoriler" element={<AdminCategories />} />
           <Route path="yonetim/kullanicilar" element={<AdminUsers />} />
+          <Route path="yonetim/destekler" element={<AdminSupportPrograms />} />
+          <Route path="destekler/:id" element={<Supports />} />
           <Route path="topluluk" element={<Forum />} />
           <Route path="topluluk/k/:id" element={<ForumCategory />} />
           <Route path="topluluk/konu/:id" element={<ForumTopic />} />
@@ -80,6 +85,7 @@ export default function App() {
               <Route path="ai" element={<AiDiagnose />} />
               <Route path="muhendisler" element={<Engineers />} />
               <Route path="danis" element={<Navigate to="/topluluk" replace />} />
+              <Route path="sigorta" element={<Supports key="sigorta" tab="sigorta" />} />
             </>
           )}
           <Route path="mesajlar" element={<Messages />} />
@@ -97,6 +103,9 @@ export default function App() {
           <Route path="mahsuller" element={<Crops />} />
           <Route path="profil" element={<Profile />} />
           <Route path="rehber" element={<Guide />} />
+          <Route path="takvim" element={<Calendar />} />
+          <Route path="destekler" element={<Supports key="destek" />} />
+          <Route path="destekler/:id" element={<Supports />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
         )}

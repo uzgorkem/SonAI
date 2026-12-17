@@ -7,6 +7,7 @@ import { chatRoutes, seedChat } from './mockChat'
 import { socialRoutes, seedSocial } from './mockSocial'
 import { areaM2 } from '../lib/geo'
 import { satelliteRoutes } from './mockSatellite'
+import { planningRoutes, seedPlanning } from './mockPlanning'
 
 const KEY = 'sonai.demo.v1'
 const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
@@ -100,6 +101,7 @@ if (!db.products) seedPrescriptions(db, d, h)
 upgradeDb(db)
 seedChat(db)
 seedSocial(db)
+seedPlanning(db)
 try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* yok */ }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* kota dolarsa bellekte devam */ } }
 const nextId = () => ++db.seq
@@ -309,6 +311,7 @@ routes.unshift(...libraryRoutes({ db: () => db, ok, fail, me, isEng, canSee, use
 routes.push(...rxRoutes)
 routes.push(...chatRoutes({ db: () => db, ok, fail, me, user, nextId, persist, canSee }))
 routes.push(...satelliteRoutes({ ok, getField, visibleFields, user }))
+routes.unshift(...planningRoutes({ db: () => db, ok, fail, me, isEng, user }))
 routes.unshift(...socialRoutes({ db: () => db, ok, fail, me, user, nextId, persist, canSee }))
 
 export async function mockRequest(method, path, body) {

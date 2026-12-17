@@ -43,7 +43,8 @@ var tokenOptions = builder.Configuration.GetSection("TokenOptions").Get<TokenOpt
 builder.Services.AddDataAccessServices(builder.Configuration.GetConnectionString("Postgres")!);
 builder.Services.AddBusinessServices(tokenOptions, builder.Configuration.GetSection("Geo").Get<SonAI.Business.Geo.GeoOptions>(),
     builder.Configuration.GetSection("Market").Get<SonAI.Business.Market.MarketOptions>(),
-    builder.Configuration.GetSection("Satellite").Get<SonAI.Business.Satellite.SatelliteOptions>());
+    builder.Configuration.GetSection("Satellite").Get<SonAI.Business.Satellite.SatelliteOptions>(),
+    builder.Configuration.GetSection("Push").Get<SonAI.Business.Planning.PushOptions>());
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddSingleton<SonAI.Core.Utilities.Storage.IFileStorage, LocalFileStorage>();
@@ -53,6 +54,9 @@ builder.Services.AddScoped<SonAI.Business.Abstract.IChatNotifier, SignalRChatNot
 builder.Services.AddSingleton<SatelliteWorker>();
 builder.Services.AddSingleton<SonAI.Business.Satellite.ISatelliteRefreshQueue>(sp => sp.GetRequiredService<SatelliteWorker>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SatelliteWorker>());
+
+// Takvim hatırlatmaları: zamanı gelenleri telefona bildirim olarak gönderir.
+builder.Services.AddHostedService<ReminderWorker>();
 
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -107,7 +111,10 @@ using (var scope = app.Services.CreateScope())
         await DataSeeder.SeedAsync(db);
         await PrescriptionSeeder.SeedAsync(db);
         await UpgradeSeeder.SeedAsync(db);
+        await PlanningSeeder.SeedDemoAsync(db);
     }
+    // Destek, hibe ve TARSİM programları başvuru tarihleri: tablo boşsa başlangıç kayıtları (yönetici düzenler).
+    await PlanningSeeder.SeedProgramsAsync(db);
 }
 
 app.UseSwagger();

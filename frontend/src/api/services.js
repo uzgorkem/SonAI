@@ -187,3 +187,39 @@ export const marketApi = {
   sources: () => http.get('/marketprices/sources'),
   latest: (city) => http.get(`/marketprices/${city}`),
 }
+
+/** Takvim: hatırlatıcılar + reçete son günleri + destek/sigorta tarihleri. */
+export const calendarApi = {
+  list: (from, to) => http.get(`/calendar${from ? `?from=${from}&to=${to}` : ''}`),
+  reminders: () => http.get('/calendar/reminders'),
+  add: (dto) => http.post('/calendar/reminders', dto),
+  update: (id, dto) => http.put(`/calendar/reminders/${id}`, dto),
+  done: (id, log = false) => http.post(`/calendar/reminders/${id}/done${log ? '?log=true' : ''}`),
+  undone: (id) => http.del(`/calendar/reminders/${id}/done`),
+  remove: (id) => http.del(`/calendar/reminders/${id}`),
+}
+
+/** Destek, hibe ve tarım sigortası (TARSİM) programları; uygunluk ön kontrolü. */
+export const supportApi = {
+  list: (kind, all = false) => http.get(`/supportprograms?${kind ? `kind=${kind}&` : ''}${all ? 'all=true' : ''}`),
+  get: (id) => http.get(`/supportprograms/${id}`),
+  create: (dto) => http.post('/supportprograms', dto),
+  update: (id, dto) => http.put(`/supportprograms/${id}`, dto),
+  remove: (id) => http.del(`/supportprograms/${id}`),
+  setProfile: (dto) => http.put('/supportprograms/profile', dto),
+}
+
+export const insuranceApi = {
+  overview: () => http.get('/insurance'),
+  add: (dto) => http.post('/insurance/policies', dto),
+  update: (id, dto) => http.put(`/insurance/policies/${id}`, dto),
+  remove: (id) => http.del(`/insurance/policies/${id}`),
+}
+
+/** Telefon bildirimleri (Web Push). */
+export const pushApi = {
+  key: () => http.get('/push/key'),
+  subscribe: (dto) => http.post('/push/subscribe', dto),
+  unsubscribe: (endpoint) => http.post('/push/unsubscribe', { endpoint, p256dh: '', auth: '' }),
+  test: () => http.post('/push/test'),
+}
