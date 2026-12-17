@@ -93,3 +93,15 @@ public class SystemSetting : BaseEntity
     public string Key { get; set; } = "";
     public string Value { get; set; } = "";
 }
+
+/// <summary>Destek/hibe uygunluk modülü için çiftçinin beyanı (boş = bilinmiyor).
+/// Modül ayrı kalsın diye kullanıcı tablosuna eklenmez, kendi tablosunda tutulur (kullanıcı başına en çok bir satır).</summary>
+public class FarmProfile : BaseEntity, IAuditable
+{
+    public int UserId { get; set; }
+    public User? User { get; set; }
+    /// <summary>Doğum yılı (genç çiftçi gibi yaş şartlı destekler için).</summary>
+    public int? BirthYear { get; set; }
+    /// <summary>Çiftçi Kayıt Sistemi (ÇKS) kaydı var mı?</summary>
+    public bool? CksRegistered { get; set; }
+}

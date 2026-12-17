@@ -34,6 +34,7 @@ public interface IFieldSatelliteObservationDal : IEntityRepository<FieldSatellit
 public interface IFieldSatelliteStateDal : IEntityRepository<FieldSatelliteState> { }
 public interface IReminderDal : IEntityRepository<Reminder> { }
 public interface ISupportProgramDal : IEntityRepository<SupportProgram> { }
+public interface IFarmProfileDal : IEntityRepository<FarmProfile> { }
 public interface IInsurancePolicyDal : IEntityRepository<InsurancePolicy> { }
 public interface IPushDeviceDal : IEntityRepository<PushDevice> { }
 public interface INotificationLogDal : IEntityRepository<NotificationLog> { }

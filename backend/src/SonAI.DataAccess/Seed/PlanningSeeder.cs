@@ -97,8 +97,8 @@ public static class PlanningSeeder
         var wheat = fields.FirstOrDefault(f => f.Crop == "Buğday") ?? fields.FirstOrDefault();
         var corn = fields.FirstOrDefault(f => f.Crop == "Mısır") ?? wheat;
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
-        mehmet.BirthYear ??= 1988;
-        mehmet.CksRegistered ??= true;
+        if (!await db.Set<FarmProfile>().AnyAsync(x => x.UserId == mehmet.Id))
+            db.Set<FarmProfile>().Add(new FarmProfile { UserId = mehmet.Id, BirthYear = 1988, CksRegistered = true });
         Reminder R(Field? f, ActivityType t, string title, int days, int before, string? note = null, bool done = false) => new()
         { UserId = mehmet.Id, FieldId = f?.Id, Type = t, Title = title, Date = today.AddDays(days), RemindDaysBefore = before, Note = note, DoneAt = done ? DateTime.UtcNow.AddDays(days) : null };
         db.Set<Reminder>().AddRange(

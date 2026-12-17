@@ -412,6 +412,34 @@ namespace SonAI.DataAccess.Migrations
                     b.ToTable("DiseaseGuide");
                 });
 
+            modelBuilder.Entity("SonAI.Entities.Concrete.FarmProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BirthYear")
+                        .HasColumnType("integer");
+
+                    b.Property<bool?>("CksRegistered")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("FarmProfile");
+                });
+
             modelBuilder.Entity("SonAI.Entities.Concrete.FarmerFollow", b =>
                 {
                     b.Property<int>("Id")
@@ -1656,15 +1684,9 @@ namespace SonAI.DataAccess.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int?>("BirthYear")
-                        .HasColumnType("integer");
-
                     b.Property<string>("City")
                         .IsRequired()
                         .HasColumnType("text");
-
-                    b.Property<bool?>("CksRegistered")
-                        .HasColumnType("boolean");
 
                     b.Property<string>("CompanyName")
                         .HasMaxLength(150)
@@ -1858,6 +1880,17 @@ namespace SonAI.DataAccess.Migrations
                     b.Navigation("Engineer");
 
                     b.Navigation("Farmer");
+                });
+
+            modelBuilder.Entity("SonAI.Entities.Concrete.FarmProfile", b =>
+                {
+                    b.HasOne("SonAI.Entities.Concrete.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("SonAI.Entities.Concrete.FarmerFollow", b =>

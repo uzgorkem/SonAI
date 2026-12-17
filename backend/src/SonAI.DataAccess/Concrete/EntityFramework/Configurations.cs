@@ -274,6 +274,15 @@ public class SupportProgramConfiguration : IEntityTypeConfiguration<SupportProgr
     }
 }
 
+public class FarmProfileConfiguration : IEntityTypeConfiguration<FarmProfile>
+{
+    public void Configure(EntityTypeBuilder<FarmProfile> b)
+    {
+        b.HasIndex(x => x.UserId).IsUnique();
+        b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 public class InsurancePolicyConfiguration : IEntityTypeConfiguration<InsurancePolicy>
 {
     public void Configure(EntityTypeBuilder<InsurancePolicy> b)

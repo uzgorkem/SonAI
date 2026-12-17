@@ -15,7 +15,7 @@ public static class SupportEligibility
     public static List<string> Split(string? csv) =>
         (csv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 
-    public static EligibilityDto Evaluate(SupportProgram p, User u, IReadOnlyList<Field> fields, DateOnly today)
+    public static EligibilityDto Evaluate(SupportProgram p, User u, FarmProfile? profile, IReadOnlyList<Field> fields, DateOnly today)
     {
         var checks = new List<EligibilityCheckDto>();
         var crops = Split(p.Crops).Select(Norm).ToHashSet();
@@ -52,10 +52,10 @@ public static class SupportEligibility
         if (p.MinAge != null || p.MaxAge != null)
         {
             var range = p.MinAge != null && p.MaxAge != null ? $"{p.MinAge}-{p.MaxAge} yaş" : p.MinAge != null ? $"en az {p.MinAge} yaş" : $"en çok {p.MaxAge} yaş";
-            if (u.BirthYear == null) checks.Add(new("Yaş", null, $"{range} şartı var. Doğum yılınızı girin."));
+            if (profile?.BirthYear == null) checks.Add(new("Yaş", null, $"{range} şartı var. Doğum yılınızı girin."));
             else
             {
-                var age = today.Year - u.BirthYear.Value;
+                var age = today.Year - profile.BirthYear.Value;
                 var ok = (p.MinAge == null || age >= p.MinAge) && (p.MaxAge == null || age <= p.MaxAge);
                 checks.Add(new("Yaş", ok, ok ? $"{age} yaş ({range})." : $"{age} yaş; {range} şartı var."));
             }
@@ -63,7 +63,7 @@ public static class SupportEligibility
 
         if (p.RequiresCks)
         {
-            checks.Add(u.CksRegistered switch
+            checks.Add(profile?.CksRegistered switch
             {
                 true => new("ÇKS kaydı", true, "Çiftçi Kayıt Sistemi kaydınız var."),
                 false => new("ÇKS kaydı", false, "Çiftçi Kayıt Sistemi (ÇKS) kaydı gerekiyor. İl/ilçe tarım müdürlüğüne başvurun."),

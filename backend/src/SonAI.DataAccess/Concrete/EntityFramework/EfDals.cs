@@ -34,6 +34,7 @@ public class EfFieldSatelliteObservationDal(SonAIContext c) : EfEntityRepository
 public class EfFieldSatelliteStateDal(SonAIContext c) : EfEntityRepositoryBase<FieldSatelliteState, SonAIContext>(c), IFieldSatelliteStateDal { }
 public class EfReminderDal(SonAIContext c) : EfEntityRepositoryBase<Reminder, SonAIContext>(c), IReminderDal { }
 public class EfSupportProgramDal(SonAIContext c) : EfEntityRepositoryBase<SupportProgram, SonAIContext>(c), ISupportProgramDal { }
+public class EfFarmProfileDal(SonAIContext c) : EfEntityRepositoryBase<FarmProfile, SonAIContext>(c), IFarmProfileDal { }
 public class EfInsurancePolicyDal(SonAIContext c) : EfEntityRepositoryBase<InsurancePolicy, SonAIContext>(c), IInsurancePolicyDal { }
 public class EfPushDeviceDal(SonAIContext c) : EfEntityRepositoryBase<PushDevice, SonAIContext>(c), IPushDeviceDal { }
 public class EfNotificationLogDal(SonAIContext c) : EfEntityRepositoryBase<NotificationLog, SonAIContext>(c), INotificationLogDal { }

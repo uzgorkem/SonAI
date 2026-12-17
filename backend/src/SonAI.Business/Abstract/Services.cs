@@ -239,7 +239,8 @@ public interface ISupportProgramService
     Task<IDataResult<SupportProgramDto>> AddAsync(SupportProgramUpsertDto dto);
     Task<IDataResult<SupportProgramDto>> UpdateAsync(int id, SupportProgramUpsertDto dto);
     Task<IResult> DeleteAsync(int id);
-    Task<IDataResult<UserDto>> SetFarmProfileAsync(FarmProfileDto dto);
+    Task<IDataResult<FarmProfileDto>> GetFarmProfileAsync();
+    Task<IDataResult<FarmProfileDto>> SetFarmProfileAsync(FarmProfileDto dto);
 }
 
 /// <summary>Tarım sigortası (TARSİM) poliçeleri.</summary>

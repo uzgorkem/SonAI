@@ -29,6 +29,7 @@ public class SupportProgramsController(ISupportProgramService programs) : ApiCon
     [HttpPut("{id:int}"), Authorize(Roles = "Admin")] public async Task<IActionResult> Update(int id, SupportProgramUpsertDto dto) => FromResult(await programs.UpdateAsync(id, dto));
     [HttpDelete("{id:int}"), Authorize(Roles = "Admin")] public async Task<IActionResult> Delete(int id) => FromResult(await programs.DeleteAsync(id));
     /// <summary>Uygunluk kontrolü için çiftçinin beyanı (doğum yılı, ÇKS kaydı).</summary>
+    [HttpGet("profile")] public async Task<IActionResult> GetProfile() => FromResult(await programs.GetFarmProfileAsync());
     [HttpPut("profile")] public async Task<IActionResult> Profile(FarmProfileDto dto) => FromResult(await programs.SetFarmProfileAsync(dto));
 }
 
