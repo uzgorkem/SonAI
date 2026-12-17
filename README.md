@@ -4,6 +4,7 @@
 
 - **Backend:** ASP.NET Core 8 Web API, N katmanlı mimari, EF Core + PostgreSQL, JWT (Farmer / Engineer rolleri), Swagger
 - **Frontend:** React (Vite) + Tailwind CSS + Lucide + react-leaflet + Recharts. Sadece API'yi kullanır, istenirse tamamen değiştirilebilir.
+- **Mobil:** React Native + Expo (`mobile/`), aynı API'yi kullanır. Android'de Expo Go ile denenir; ayrıntılar [mobile/README.md](mobile/README.md).
 
 ## Hızlı başlangıç
 

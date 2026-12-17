@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "SonAI",
+    "slug": "sonai",
+    "scheme": "sonai",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#155a33"
+    },
+    "android": {
+      "package": "app.sonai.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#155a33",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "CAMERA"
+      ]
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.sonai.mobile"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "İş kayıtlarına tarlanızın fotoğrafını eklemek için kamera kullanılır.",
+          "photosPermission": "İş kayıtlarına galeriden fotoğraf eklemek için kullanılır."
+        }
+      ]
+    ],
+    "extra": {
+      "apiUrl": "https://sonai-api.onrender.com",
+      "webUrl": "https://sonai-web.onrender.com"
+    }
+  }
+}
