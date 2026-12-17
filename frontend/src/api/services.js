@@ -206,6 +206,7 @@ export const supportApi = {
   create: (dto) => http.post('/supportprograms', dto),
   update: (id, dto) => http.put(`/supportprograms/${id}`, dto),
   remove: (id) => http.del(`/supportprograms/${id}`),
+  profile: () => http.get('/supportprograms/profile'),
   setProfile: (dto) => http.put('/supportprograms/profile', dto),
 }
 

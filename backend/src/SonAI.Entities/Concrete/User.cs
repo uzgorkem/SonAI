@@ -28,10 +28,5 @@ public class User : BaseEntity
     public string City { get; set; } = "Ankara";
     /// <summary>Arayüz dili: tr, en veya de.</summary>
     public string Language { get; set; } = "tr";
-    // Destek/hibe uygunluk kontrolü için çiftçinin beyanı (boş = bilinmiyor).
-    /// <summary>Doğum yılı (genç çiftçi gibi yaş şartlı destekler için).</summary>
-    public int? BirthYear { get; set; }
-    /// <summary>Çiftçi Kayıt Sistemi (ÇKS) kaydı var mı?</summary>
-    public bool? CksRegistered { get; set; }
     public List<Field> Fields { get; set; } = new();
 }

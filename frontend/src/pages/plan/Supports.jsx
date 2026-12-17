@@ -9,25 +9,30 @@ import { Button, Empty, ErrorBox, Input, PageTitle, Select, Sheet, Spinner, Tabs
 import { isoDay, addDays } from '../../lib/reminders'
 import { NotifyCard, ProgramCard } from './planBits'
 
-/** Uygunluk için iki soru: ÇKS kaydı ve doğum yılı. */
-function FarmProfile({ programs, onSaved }) {
+/** Uygunluk için iki soru: ÇKS kaydı ve doğum yılı. Bilgiler destek modülünün kendi kaydında tutulur (kullanıcı kaydında değil). */
+function FarmProfile(props) {
+  const prof = useLoad(supportApi.profile)
+  if (prof.loading && !prof.data) return null
+  return <FarmProfileForm {...props} profile={prof.data ?? {}} onChanged={prof.reload} />
+}
+
+function FarmProfileForm({ programs, onSaved, profile, onChanged }) {
   const toast = useToast()
-  const { user, updateUser } = useAuth()
-  const missing = user.cksRegistered == null || user.birthYear == null
+  const missing = profile.cksRegistered == null || profile.birthYear == null
   const [open, setOpen] = useState(missing)
-  const [cks, setCks] = useState(user.cksRegistered ?? null)
-  const [year, setYear] = useState(user.birthYear ?? '')
+  const [cks, setCks] = useState(profile.cksRegistered ?? null)
+  const [year, setYear] = useState(profile.birthYear ?? '')
   const [busy, setBusy] = useState(false)
   const needsInfo = programs.filter((p) => p.eligibility?.status === 'BilgiEksik').length
   const save = async () => {
     setBusy(true)
-    try { const r = await supportApi.setProfile({ cksRegistered: cks, birthYear: year ? +year : null }); updateUser({ ...user, ...r.data }); toast(r.message); setOpen(false); onSaved() }
+    try { const r = await supportApi.setProfile({ cksRegistered: cks, birthYear: year ? +year : null }); toast(r.message); setOpen(false); onChanged(); onSaved() }
     catch (x) { toast(x.message, 'error') } finally { setBusy(false) }
   }
   if (!open) {
     return (
       <p className="text-sm text-zinc-600">
-        ÇKS kaydı: <b>{user.cksRegistered == null ? 'belirtilmedi' : user.cksRegistered ? 'var' : 'yok'}</b> · Doğum yılı: <b>{user.birthYear ?? 'belirtilmedi'}</b>{' '}
+        ÇKS kaydı: <b>{profile.cksRegistered == null ? 'belirtilmedi' : profile.cksRegistered ? 'var' : 'yok'}</b> · Doğum yılı: <b>{profile.birthYear ?? 'belirtilmedi'}</b>{' '}
         <button type="button" onClick={() => setOpen(true)} className="font-medium text-forest-800 underline">Değiştir</button>
       </p>
     )

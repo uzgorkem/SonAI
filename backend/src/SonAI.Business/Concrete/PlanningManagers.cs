@@ -96,31 +96,31 @@ public class CalendarManager(CalendarBuilder builder, IReminderDal reminders, IF
     }
 }
 
-public class SupportProgramManager(ISupportProgramDal programs, IUserDal users, IFieldDal fields, ICurrentUser current,
+public class SupportProgramManager(ISupportProgramDal programs, IUserDal users, IFieldDal fields, IFarmProfileDal profiles, ICurrentUser current,
     SupportProgramUpsertValidator validator) : ISupportProgramService
 {
-    private async Task<(User? U, List<Field> F)> Me()
+    private async Task<(User? U, FarmProfile? P, List<Field> F)> Me()
     {
         var u = await users.GetAsync(x => x.Id == current.Id);
-        if (u == null || u.Role != UserRole.Farmer) return (null, new());
-        return (u, await fields.GetListAsync(f => f.UserId == u.Id));
+        if (u == null || u.Role != UserRole.Farmer) return (null, null, new());
+        return (u, await profiles.GetAsync(x => x.UserId == u.Id), await fields.GetListAsync(f => f.UserId == u.Id));
     }
 
-    private static SupportProgramDto Map(SupportProgram p, User? u, List<Field> f, DateOnly today)
+    private static SupportProgramDto Map(SupportProgram p, User? u, FarmProfile? pr, List<Field> f, DateOnly today)
     {
         var (phase, left) = SupportEligibility.Phase(p, today);
         return new SupportProgramDto(p.Id, p.Kind, p.Title, p.Institution, p.Summary, p.Amount, p.ApplyStart, p.ApplyEnd, p.DateNote,
             SupportEligibility.Split(p.Crops), SupportEligibility.Split(p.Provinces), p.MinAge, p.MaxAge, p.RequiresCks, p.MinDecare,
-            p.HowToApply, p.Url, p.Source, p.IsActive, p.UpdatedAt, phase, left, u == null ? null : SupportEligibility.Evaluate(p, u, f, today));
+            p.HowToApply, p.Url, p.Source, p.IsActive, p.UpdatedAt, phase, left, u == null ? null : SupportEligibility.Evaluate(p, u, pr, f, today));
     }
 
     public async Task<IDataResult<List<SupportProgramDto>>> GetListAsync(SupportKind? kind, bool includeInactive)
     {
-        var (u, f) = await Me();
+        var (u, pr, f) = await Me();
         var today = CalendarBuilder.Today();
         var q = programs.Query().Where(p => (includeInactive && current.IsAdmin) || p.IsActive);
         if (kind != null) q = q.Where(p => p.Kind == kind);
-        var list = (await q.ToListAsync()).Select(p => Map(p, u, f, today))
+        var list = (await q.ToListAsync()).Select(p => Map(p, u, pr, f, today))
             // Önce açık başvurular (bitişi yakın olan üstte), sonra yakında açılacaklar, belirsizler, en son kapananlar.
             .OrderBy(p => p.Phase switch { "Acik" => 0, "Yakinda" => 1, "Belirsiz" => 2, _ => 3 })
             .ThenBy(p => p.Eligibility?.Status == EligibilityStatus.UygunDegil ? 1 : 0)
@@ -132,8 +132,8 @@ public class SupportProgramManager(ISupportProgramDal programs, IUserDal users, 
     {
         var p = await programs.GetAsync(x => x.Id == id && (x.IsActive || current.IsAdmin));
         if (p == null) return new ErrorDataResult<SupportProgramDto>(Messages.NotFound);
-        var (u, f) = await Me();
-        return new SuccessDataResult<SupportProgramDto>(Map(p, u, f, CalendarBuilder.Today()));
+        var (u, pr, f) = await Me();
+        return new SuccessDataResult<SupportProgramDto>(Map(p, u, pr, f, CalendarBuilder.Today()));
     }
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
@@ -156,7 +156,7 @@ public class SupportProgramManager(ISupportProgramDal programs, IUserDal users, 
         var p = new SupportProgram();
         Apply(p, dto);
         await programs.AddAsync(p);
-        return new SuccessDataResult<SupportProgramDto>(Map(p, null, new(), CalendarBuilder.Today()), "Program eklendi.");
+        return new SuccessDataResult<SupportProgramDto>(Map(p, null, null, new(), CalendarBuilder.Today()), "Program eklendi.");
     }
 
     public async Task<IDataResult<SupportProgramDto>> UpdateAsync(int id, SupportProgramUpsertDto dto)
@@ -168,7 +168,7 @@ public class SupportProgramManager(ISupportProgramDal programs, IUserDal users, 
         if (p == null) return new ErrorDataResult<SupportProgramDto>(Messages.NotFound);
         Apply(p, dto);
         await programs.UpdateAsync(p);
-        return new SuccessDataResult<SupportProgramDto>(Map(p, null, new(), CalendarBuilder.Today()), "Program güncellendi.");
+        return new SuccessDataResult<SupportProgramDto>(Map(p, null, null, new(), CalendarBuilder.Today()), "Program güncellendi.");
     }
 
     public async Task<IResult> DeleteAsync(int id)
@@ -180,16 +180,26 @@ public class SupportProgramManager(ISupportProgramDal programs, IUserDal users, 
         return new SuccessResult("Program silindi.");
     }
 
-    public async Task<IDataResult<UserDto>> SetFarmProfileAsync(FarmProfileDto dto)
+    public async Task<IDataResult<FarmProfileDto>> GetFarmProfileAsync()
+    {
+        var pr = await profiles.GetAsync(x => x.UserId == current.Id);
+        return new SuccessDataResult<FarmProfileDto>(new(pr?.BirthYear, pr?.CksRegistered));
+    }
+
+    public async Task<IDataResult<FarmProfileDto>> SetFarmProfileAsync(FarmProfileDto dto)
     {
         var year = CalendarBuilder.Today().Year;
         if (dto.BirthYear != null && (dto.BirthYear < year - 100 || dto.BirthYear > year - 16))
-            return new ErrorDataResult<UserDto>("Doğum yılı geçersiz.");
-        var u = await users.GetAsync(x => x.Id == current.Id);
-        if (u == null) return new ErrorDataResult<UserDto>(Messages.NotFound);
-        u.BirthYear = dto.BirthYear; u.CksRegistered = dto.CksRegistered;
-        await users.UpdateAsync(u);
-        return new SuccessDataResult<UserDto>(u.ToDto(includePrivate: true), "Bilgileriniz kaydedildi.");
+            return new ErrorDataResult<FarmProfileDto>("Doğum yılı geçersiz.");
+        var pr = await profiles.GetAsync(x => x.UserId == current.Id);
+        if (pr == null)
+            await profiles.AddAsync(new FarmProfile { UserId = current.Id, BirthYear = dto.BirthYear, CksRegistered = dto.CksRegistered });
+        else
+        {
+            pr.BirthYear = dto.BirthYear; pr.CksRegistered = dto.CksRegistered;
+            await profiles.UpdateAsync(pr);
+        }
+        return new SuccessDataResult<FarmProfileDto>(new(dto.BirthYear, dto.CksRegistered), "Bilgileriniz kaydedildi.");
     }
 }
 

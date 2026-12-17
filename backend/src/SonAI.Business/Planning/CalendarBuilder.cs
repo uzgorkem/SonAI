@@ -9,7 +9,7 @@ namespace SonAI.Business.Planning;
 /// <summary>Takvimi tek yerde kurar: çiftçinin hatırlatıcıları, reçete son günleri, destek/hibe son başvuru günleri
 /// ve sigorta poliçe bitişleri. Hem API (takvim ekranı) hem bildirim işi (telefon bildirimi) aynı listeyi kullanır.</summary>
 public class CalendarBuilder(IUserDal users, IFieldDal fieldsDal, IReminderDal reminders, IPrescriptionDal prescriptions,
-    ISupportProgramDal programs, IInsurancePolicyDal policies, IFarmerFollowDal follows)
+    ISupportProgramDal programs, IInsurancePolicyDal policies, IFarmerFollowDal follows, IFarmProfileDal profiles)
 {
     /// <summary>Türkiye saati (UTC+3, yaz saati uygulaması yok).</summary>
     public static DateOnly Today() => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
@@ -29,6 +29,7 @@ public class CalendarBuilder(IUserDal users, IFieldDal fieldsDal, IReminderDal r
         var today = Today();
         var u = await users.GetAsync(x => x.Id == userId);
         if (u == null) return new();
+        var profile = await profiles.GetAsync(x => x.UserId == userId);
         var isEngineer = u.Role == UserRole.Engineer;
         var linked = follows.Query().Where(f => f.EngineerId == userId && f.Status == FollowStatus.Onaylandi).Select(f => f.FarmerId);
         var fields = await fieldsDal.Query().Include(f => f.User)
@@ -62,7 +63,7 @@ public class CalendarBuilder(IUserDal users, IFieldDal fieldsDal, IReminderDal r
         // 3) Destek, hibe ve sigorta programları: uygun olmayanlar takvime girmez.
         foreach (var p in await programs.Query().Where(p => p.IsActive && ((p.ApplyEnd >= from && p.ApplyEnd <= to) || (p.ApplyStart >= from && p.ApplyStart <= to))).ToListAsync())
         {
-            var e = SupportEligibility.Evaluate(p, u, fields, today);
+            var e = SupportEligibility.Evaluate(p, u, profile, fields, today);
             if (e.Status == EligibilityStatus.UygunDegil) continue;
             var label = KindLabel[p.Kind];
             var text = e.Status == EligibilityStatus.BilgiEksik ? "Uygunluk için bilgi eksik; kontrol edin." : "Uygun görünüyorsunuz.";

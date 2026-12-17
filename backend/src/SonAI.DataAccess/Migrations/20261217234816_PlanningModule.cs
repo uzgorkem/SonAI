@@ -7,22 +7,32 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace SonAI.DataAccess.Migrations
 {
     /// <inheritdoc />
-    public partial class PlanningRemindersSupport : Migration
+    public partial class PlanningModule : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<int>(
-                name: "BirthYear",
-                table: "User",
-                type: "integer",
-                nullable: true);
-
-            migrationBuilder.AddColumn<bool>(
-                name: "CksRegistered",
-                table: "User",
-                type: "boolean",
-                nullable: true);
+            migrationBuilder.CreateTable(
+                name: "FarmProfile",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    UserId = table.Column<int>(type: "integer", nullable: false),
+                    BirthYear = table.Column<int>(type: "integer", nullable: true),
+                    CksRegistered = table.Column<bool>(type: "boolean", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_FarmProfile", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_FarmProfile_User_UserId",
+                        column: x => x.UserId,
+                        principalTable: "User",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
 
             migrationBuilder.CreateTable(
                 name: "InsurancePolicy",
@@ -179,6 +189,12 @@ namespace SonAI.DataAccess.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_FarmProfile_UserId",
+                table: "FarmProfile",
+                column: "UserId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_InsurancePolicy_FieldId",
                 table: "InsurancePolicy",
                 column: "FieldId");
@@ -226,6 +242,9 @@ namespace SonAI.DataAccess.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
+                name: "FarmProfile");
+
+            migrationBuilder.DropTable(
                 name: "InsurancePolicy");
 
             migrationBuilder.DropTable(
@@ -242,14 +261,6 @@ namespace SonAI.DataAccess.Migrations
 
             migrationBuilder.DropTable(
                 name: "SystemSetting");
-
-            migrationBuilder.DropColumn(
-                name: "BirthYear",
-                table: "User");
-
-            migrationBuilder.DropColumn(
-                name: "CksRegistered",
-                table: "User");
         }
     }
 }
