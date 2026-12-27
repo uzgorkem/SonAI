@@ -27,7 +27,7 @@ export const weatherApi = {
   byCoords: (lat, lon) => http.get(`/weather?lat=${lat}&lon=${lon}`),
 }
 
-/** Tarla sağlığı: Sentinel-2 uydu verisi (haftalık). */
+/** Tarla sağlığı: Sentinel-2 uydu verisi. */
 export const satelliteApi = {
   status: () => http.get('/satellite/status'),
   byField: (fieldId) => http.get(`/satellite/field/${fieldId}`),

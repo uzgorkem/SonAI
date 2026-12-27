@@ -3,8 +3,8 @@ using SonAI.Business.Satellite;
 
 namespace SonAI.WebAPI.Infrastructure;
 
-/// <summary>Tarla sağlığı arka plan işi. Her 6 saatte bir, haftalık güncellemesi gelmiş arazileri sırayla günceller.
-/// Render'ın ücretsiz planında sunucu uyuyabildiği için sabit bir saat yerine "7 gün geçti mi?" kontrolü yapılır;
+/// <summary>Tarla sağlığı arka plan işi. Her 6 saatte bir, güncellemesi gelmiş arazileri sırayla günceller.
+/// Render'ın ücretsiz planında sunucu uyuyabildiği için sabit bir saat yerine "yeterince gün geçti mi?" (RefreshDays) kontrolü yapılır;
 /// sunucu uyandığında eksik kalan güncellemeler tamamlanır. Hiçbir hata uygulamanın geri kalanını etkilemez.</summary>
 public class SatelliteWorker(IServiceScopeFactory scopes, SatelliteOptions options, ILogger<SatelliteWorker> logger)
     : BackgroundService, ISatelliteRefreshQueue

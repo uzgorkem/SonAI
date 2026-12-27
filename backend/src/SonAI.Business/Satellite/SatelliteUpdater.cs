@@ -8,10 +8,10 @@ namespace SonAI.Business.Satellite;
 
 /// <summary>Bir arazinin uydu verisini Sentinel Hub'dan çekip kaydeder. Hata olursa yalnızca durum tablosuna yazar;
 /// uygulamanın geri kalanı etkilenmez.</summary>
-public class SatelliteUpdater(IFieldDal fields, IFieldSatelliteObservationDal observations, IFieldSatelliteStateDal states,
+public class SatelliteUpdater(IFieldDal fields, IFieldSatelliteObservationDal observations, IFieldSatelliteSceneDal scenes, IFieldSatelliteStateDal states,
     SentinelHubClient client, SatelliteOptions options, ILogger<SatelliteUpdater> logger)
 {
-    /// <summary>Haftalık güncellemesi gelmiş araziler (sınırı çizilmiş olanlar).</summary>
+    /// <summary>Güncellemesi gelmiş araziler (sınırı çizilmiş olanlar).</summary>
     public async Task<List<int>> DueFieldIdsAsync(int take)
     {
         var due = DateTime.UtcNow.AddDays(-options.RefreshDays);
@@ -41,7 +41,7 @@ public class SatelliteUpdater(IFieldDal fields, IFieldSatelliteObservationDal ob
         {
             logger.LogWarning(ex, "Uydu verisi alınamadı (arazi {FieldId}).", fieldId);
             state.LastError = ex.Message.Length > 480 ? ex.Message[..480] : ex.Message;
-            // Hata olursa bir hafta beklemeden ~1 gün sonra yeniden dene.
+            // Hata olursa ~1 gün sonra yeniden dene.
             state.LastCheckedAt = DateTime.UtcNow.AddDays(1 - options.RefreshDays);
         }
         await states.UpdateAsync(state);
@@ -61,6 +61,10 @@ public class SatelliteUpdater(IFieldDal fields, IFieldSatelliteObservationDal ob
             if (planted > from && planted < today) from = planted.Value;
         }
 
+        // Birleşik görüntü son çekimlere dayanır; özellik eklendiğinde zaten kayıtlı araziler için de geriye bakılır.
+        var window = today.AddDays(-SatelliteComposite.WindowDays);
+        if (from > window) from = window;
+
         var stats = await client.GetDailyStatsAsync(ring, from, today, ct);
         var expected = SentinelHubClient.ExpectedPixels(ring, GeoUtil.AreaM2(ring));
         var known = existing.Select(o => o.Date).ToHashSet();
@@ -75,13 +79,13 @@ public class SatelliteUpdater(IFieldDal fields, IFieldSatelliteObservationDal ob
             });
         }
 
-        // Renkli harita yalnızca en son bulutsuz gün için çekilir; eski görüntüler yer kaplamasın diye silinir.
+        await FetchScenesAsync(field, ring, stats, expected, ct);
+
+        // Kart görseli yalnızca en son bulutsuz gün için çekilir; eski görüntüler yer kaplamasın diye silinir.
         var latest = await observations.Query().Where(o => o.FieldId == field.Id).OrderByDescending(o => o.Date).FirstOrDefaultAsync(ct);
         if (latest == null || latest.NdviPng != null) return;
         var (s, w, n, e) = SentinelHubClient.Bbox(ring);
         latest.NdviPng = await client.GetIndexPngAsync(ring, latest.Date, "ndvi", latest.Ndvi, ct);
-        latest.NdrePng = await client.GetIndexPngAsync(ring, latest.Date, "ndre", latest.Ndre, ct);
-        latest.NdmiPng = await client.GetIndexPngAsync(ring, latest.Date, "ndmi", latest.Ndmi, ct);
         (latest.South, latest.West, latest.North, latest.East) = (s, w, n, e);
         await observations.UpdateAsync(latest);
 
@@ -89,5 +93,23 @@ public class SatelliteUpdater(IFieldDal fields, IFieldSatelliteObservationDal ob
         if (oldIds.Count > 0)
             await observations.Query().Where(o => oldIds.Contains(o.Id))
                 .ExecuteUpdateAsync(u => u.SetProperty(o => o.NdviPng, (byte[]?)null).SetProperty(o => o.NdrePng, (byte[]?)null).SetProperty(o => o.NdmiPng, (byte[]?)null), ct);
+    }
+
+    /// <summary>Son çekimlerin piksel değerlerini kaydeder. Kısmen bulutlu olanlar da alınır; bulut birleştirirken ayıklanır.</summary>
+    private async Task FetchScenesAsync(Field field, List<double[]> ring, List<SatelliteStat> stats, double expected, CancellationToken ct)
+    {
+        var (s, w, n, e) = SentinelHubClient.Bbox(ring);
+        var limit = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-options.KeepScenesDays);
+        await scenes.Query().Where(x => x.FieldId == field.Id && (x.Date < limit || x.South != s || x.West != w || x.North != n || x.East != e)).ExecuteDeleteAsync(ct);
+
+        var known = (await scenes.Query().Where(x => x.FieldId == field.Id).Select(x => x.Date).ToListAsync(ct)).ToHashSet();
+        var recent = stats.Where(x => x.ValidPixels / expected >= SatelliteComposite.MinClear)
+            .OrderByDescending(x => x.Date).Take(SatelliteComposite.MaxScenes).Where(x => !known.Contains(x.Date)).ToList();
+        foreach (var st in recent)
+        {
+            var raster = await client.GetSceneRasterAsync(ring, st.Date, ct);
+            PngCodec.DecodeRgb16(raster); // okunamayan yanıt kaydedilmesin
+            await scenes.AddAsync(new FieldSatelliteScene { FieldId = field.Id, Date = st.Date, Raster = raster, South = s, West = w, North = n, East = e });
+        }
     }
 }

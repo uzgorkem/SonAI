@@ -69,7 +69,7 @@ API veritabanı adresini bilmiyor demektir. Şunları yap:
 
 ## Tarla sağlığı (uydu) bağlantısı
 
-Uydu verisi Copernicus Data Space'teki Sentinel Hub API'sinden (ücretsiz katman) haftada bir çekilir.
+Uydu verisi Copernicus Data Space'teki Sentinel Hub API'sinden (ücretsiz katman) iki günde bir kontrol edilir, yeni çekim varsa kaydedilir.
 Bilgiler girilmeden önce sayfa demo modunda "Örnek veri" gösterir; demo kapalıysa "veri bekleniyor" der.
 
 1. https://dataspace.copernicus.eu adresinden ücretsiz hesap aç ve e-postanı doğrula.
@@ -83,8 +83,11 @@ Bilgiler girilmeden önce sayfa demo modunda "Örnek veri" gösterir; demo kapal
 
 Notlar:
 - Açma/kapama: `Satellite__Enabled` = `false` yapılırsa Tarla sağlığı bağlantıları gizlenir, uyduya istek atılmaz.
-- Güncelleme: sunucu her 6 saatte bir, son kontrolünden 7 gün geçmiş arazileri günceller. Ücretsiz planda sunucu uyuyabildiği
+- Güncelleme: sunucu her 6 saatte bir, son kontrolünden 2 gün geçmiş (`Satellite__RefreshDays`) arazileri günceller. Ücretsiz planda sunucu uyuyabildiği
   için kaçan güncellemeler sunucu uyanınca tamamlanır. Bir arazi ilk kez açıldığında verisi hemen çekilir.
-- Kota: arazi başına haftada ~4 istek (1 istatistik + 3 harita). Ücretsiz katmanın aylık sınırı yüzlerce araziye yeter.
+- Birleşik görüntü: son 3 çekim (en fazla 20 gün) bulutsuz oranına ve tarihine göre ağırlıklandırılır; kural `SatelliteComposite.cs` içinde.
+  Çekimler 90 gün saklanır (`Satellite__KeepScenesDays`).
+- Kota: arazi başına ayda en fazla ~45 istek (15 istatistik, kalanı yeni çekimlerin görüntüleri). Copernicus panelinden kullanımı izleyin;
+  arazi sayısı 200'ü geçerse `Satellite__RefreshDays` değerini büyütün.
 - Copernicus'a ulaşılamazsa sayfa son kaydedilen veriyi gösterir; uygulamanın geri kalanı etkilenmez. ~1 gün sonra yeniden denenir.
-- Veriler yeni tablolarda tutulur (`FieldSatelliteObservation`, `FieldSatelliteState`); var olan tablolara dokunulmaz.
+- Veriler yeni tablolarda tutulur (`FieldSatelliteObservation`, `FieldSatelliteScene`, `FieldSatelliteState`); var olan tablolara dokunulmaz.

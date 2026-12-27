@@ -26,7 +26,7 @@ export default function FieldHealthOverview() {
 
   return (
     <div>
-      <PageTitle title="Tarla sağlığı" sub={`Çiftçilerinizin arazileri · uydu (Sentinel-2), haftalık${problems ? ` · ${problems} arazide düşüş` : ''}`} />
+      <PageTitle title="Tarla sağlığı" sub={`Çiftçilerinizin arazileri · uydu (Sentinel-2)${problems ? ` · ${problems} arazide düşüş` : ''}`} />
       {d.isDemo && <p className="mb-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-950">Örnek veri: Copernicus bağlantısı kurulunca gerçek uydu verisi gelecek.</p>}
       {farmers.length > 1 && (
         <div className="mb-3 flex gap-2 overflow-x-auto pb-1">

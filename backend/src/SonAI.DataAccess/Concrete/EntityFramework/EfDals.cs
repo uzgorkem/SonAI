@@ -31,6 +31,7 @@ public class EfForumCategoryDal(SonAIContext c) : EfEntityRepositoryBase<ForumCa
 public class EfForumTopicDal(SonAIContext c) : EfEntityRepositoryBase<ForumTopic, SonAIContext>(c), IForumTopicDal { }
 public class EfForumReplyDal(SonAIContext c) : EfEntityRepositoryBase<ForumReply, SonAIContext>(c), IForumReplyDal { }
 public class EfFieldSatelliteObservationDal(SonAIContext c) : EfEntityRepositoryBase<FieldSatelliteObservation, SonAIContext>(c), IFieldSatelliteObservationDal { }
+public class EfFieldSatelliteSceneDal(SonAIContext c) : EfEntityRepositoryBase<FieldSatelliteScene, SonAIContext>(c), IFieldSatelliteSceneDal { }
 public class EfFieldSatelliteStateDal(SonAIContext c) : EfEntityRepositoryBase<FieldSatelliteState, SonAIContext>(c), IFieldSatelliteStateDal { }
 public class EfReminderDal(SonAIContext c) : EfEntityRepositoryBase<Reminder, SonAIContext>(c), IReminderDal { }
 public class EfSupportProgramDal(SonAIContext c) : EfEntityRepositoryBase<SupportProgram, SonAIContext>(c), ISupportProgramDal { }

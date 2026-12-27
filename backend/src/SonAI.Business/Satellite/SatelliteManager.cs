@@ -20,13 +20,13 @@ public interface ISatelliteService
     Task<IDataResult<SatelliteOverviewDto>> GetOverviewAsync();
 }
 
-/// <summary>Haftalık güncellemeyi beklemeden ilk kez açılan bir arazinin verisini çekmek için kuyruk (arka plan işi okur).</summary>
+/// <summary>Sıradaki güncellemeyi beklemeden ilk kez açılan bir arazinin verisini çekmek için kuyruk (arka plan işi okur).</summary>
 public interface ISatelliteRefreshQueue
 {
     void Enqueue(int fieldId);
 }
 
-public class SatelliteManager(IFieldDal fieldDal, IFieldSatelliteObservationDal observations, IFieldSatelliteStateDal states,
+public class SatelliteManager(IFieldDal fieldDal, IFieldSatelliteObservationDal observations, IFieldSatelliteSceneDal scenes, IFieldSatelliteStateDal states,
     ICurrentUser current, IFarmerAccessService access, SatelliteOptions options, ISatelliteRefreshQueue queue, IConfiguration config) : ISatelliteService
 {
     /// <summary>Copernicus bilgileri girilmemişse ve demo modu açıksa örnek veri gösterilir (açıkça işaretli).</summary>
@@ -67,7 +67,15 @@ public class SatelliteManager(IFieldDal fieldDal, IFieldSatelliteObservationDal 
             DataUrl(img.NdviPng), DataUrl(img.NdrePng), DataUrl(img.NdmiPng), new SatellitePointDto(img.Date, img.Ndvi, img.Ndre, img.Ndmi));
         var findings = SatelliteAnalysis.Evaluate(series, options.DropPercent, today);
         return Ok(new SatelliteReportDto(true, false, "ok", state?.LastError != null ? "Son güncelleme denemesi başarısız oldu; gösterilen veriler bir önceki güncellemeden." : null,
-            state?.LastCheckedAt, next, series[^1], series, map, findings, SatelliteAnalysis.Summarize(series, findings)));
+            state?.LastCheckedAt, next, series[^1], series, map, findings, SatelliteAnalysis.Summarize(series, findings), await CompositeAsync(fieldId, ring!)));
+    }
+
+    private async Task<SatelliteCompositeDto?> CompositeAsync(int fieldId, List<double[]> ring)
+    {
+        var box = SentinelHubClient.Bbox(ring);
+        var rows = await scenes.Query().Where(x => x.FieldId == fieldId && x.South == box.South && x.West == box.West && x.North == box.North && x.East == box.East)
+            .OrderByDescending(x => x.Date).Take(SatelliteComposite.MaxScenes).ToListAsync();
+        return SatelliteComposite.Build(rows.Select(x => { var (w, h, px) = PngCodec.DecodeRgb16(x.Raster); return new SceneRaster(x.Date, w, h, px); }), box);
     }
 
     public async Task<IDataResult<SatelliteProblemsDto>> GetProblemsAsync()
@@ -139,7 +147,38 @@ public class SatelliteManager(IFieldDal fieldDal, IFieldSatelliteObservationDal 
         var map = new SatelliteMapDto(last.Date, s, w, n, e, null, null, null, last);
         var findings = SatelliteAnalysis.Evaluate(series, options.DropPercent, today);
         return new SatelliteReportDto(true, true, "ok", "Örnek veri: Copernicus bağlantısı kurulunca gerçek uydu verisi gelecek.",
-            DateTime.UtcNow.AddDays(-2), DateTime.UtcNow.AddDays(5), last, series, map, findings, SatelliteAnalysis.Summarize(series, findings));
+            DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), last, series, map, findings, SatelliteAnalysis.Summarize(series, findings),
+            SatelliteComposite.Build(DemoScenes(f, ring, last), (s, w, n, e)));
+    }
+
+    /// <summary>Üç örnek çekim: %40, %5 ve %15 bulutlu; tarlanın bir köşesi zayıf.</summary>
+    private static IEnumerable<SceneRaster> DemoScenes(Field f, List<double[]> ring, SatellitePointDto last)
+    {
+        var (s, w, n, e) = SentinelHubClient.Bbox(ring);
+        var (cols, rows) = SentinelHubClient.RasterSize(ring);
+        var rnd = new Random(f.Id * 7919);
+        foreach (var (back, cloud) in new[] { (0, 0.40), (3, 0.05), (5, 0.15) })
+        {
+            double cx = rnd.NextDouble(), cy = rnd.NextDouble();
+            double Far(double x, double y) => Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) + 0.06 * Math.Sin(x * 17 + back) + 0.06 * Math.Cos(y * 13);
+            var cells = new List<(int P, double X, double Y, double D)>();
+            for (var r = 0; r < rows; r++)
+                for (var c = 0; c < cols; c++)
+                {
+                    double x = (c + 0.5) / cols, y = (r + 0.5) / rows;
+                    if (GeoUtil.Contains(ring, n - y * (n - s), w + x * (e - w))) cells.Add((r * cols + c, x, y, Far(x, y)));
+                }
+            var clouded = cells.OrderBy(q => q.D).Take((int)(cells.Count * cloud)).Select(q => q.P).ToHashSet();
+            var px = new ushort[cols * rows * 3];
+            foreach (var q in cells)
+            {
+                var weak = 0.12 * Math.Exp(-((q.X - 0.75) * (q.X - 0.75) + (q.Y - 0.7) * (q.Y - 0.7)) / 0.03);
+                var wave = 0.03 * Math.Sin(q.X * 9 + f.Id) * Math.Cos(q.Y * 7) - weak + (rnd.NextDouble() - 0.5) * 0.02;
+                for (var b = 0; b < 3; b++)
+                    px[q.P * 3 + b] = clouded.Contains(q.P) ? SceneRaster.Cloud : SceneRaster.Encode((b == 0 ? last.Ndvi : b == 1 ? last.Ndre : last.Ndmi) + wave);
+            }
+            yield return new SceneRaster(last.Date.AddDays(-back), cols, rows, px);
+        }
     }
 
     /// <summary>Haftada bir görüntü, ekimden itibaren büyüme eğrisi. Her üç araziden birinde son iki haftada düşüş.</summary>
