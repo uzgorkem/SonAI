@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { MapContainer, TileLayer, ImageOverlay, Polygon, useMap } from 'react-leaflet'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ChevronRight, Droplets, Info, Leaf, Satellite, TrendingDown } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Cloud, Droplets, Info, Layers, Leaf, Satellite, TrendingDown } from 'lucide-react'
 import { LOC } from '../i18n/core'
 import { cx } from './ui'
 
@@ -33,8 +33,8 @@ function Fit({ bounds }) {
   return null
 }
 
-/** Renkli tarla haritası. layer: ndvi | ndre | ndmi. */
-export function SatelliteMap({ field, map, layer, height = 320 }) {
+/** Renkli tarla haritası. layer: ndvi | ndre | ndmi. badge: sol üstteki etiket. pixelated: görüntü 10 m'lik gerçek piksellerden oluşur. */
+export function SatelliteMap({ field, map, layer, height = 320, badge, pixelated }) {
   const bounds = useMemo(() => [[map.south, map.west], [map.north, map.east]], [map.south, map.west, map.north, map.east])
   const img = map[layer]
   const meta = INDICES[layer]
@@ -44,12 +44,13 @@ export function SatelliteMap({ field, map, layer, height = 320 }) {
       <div className="relative overflow-hidden rounded-lg border border-zinc-200" style={{ height }}>
         <MapContainer bounds={bounds} scrollWheelZoom={false} className="h-full w-full" attributionControl={false}>
           <TileLayer maxZoom={19} url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" />
-          {img && <ImageOverlay url={img} bounds={bounds} opacity={0.9} />}
+          {img && <ImageOverlay key={img} url={img} bounds={bounds} opacity={0.9} className={pixelated ? '[image-rendering:pixelated]' : ''} />}
           {field.boundary?.length >= 3 && (
             <Polygon positions={field.boundary} pathOptions={img ? { color: '#fff', weight: 3, fillOpacity: 0 } : { color: '#fff', weight: 3, fillColor: colorFor(layer, value), fillOpacity: 0.75 }} />
           )}
           <Fit bounds={bounds} />
         </MapContainer>
+        {badge && <div className="pointer-events-none absolute bottom-3 left-3 z-[500] flex items-center gap-1.5 rounded-lg bg-white/95 px-2.5 py-1.5 text-sm font-semibold shadow-sm">{badge}</div>}
         <div className="pointer-events-none absolute right-3 top-3 z-[500] rounded-lg bg-white/95 px-3 py-2 text-sm shadow-sm">
           <b className="block">{meta.long} ({meta.code})</b>
           <span className="text-zinc-600">Tarla ortalaması {fmtIdx(value)}</span>
@@ -65,6 +66,61 @@ export function SatelliteMap({ field, map, layer, height = 320 }) {
       </p>
     </div>
   )
+}
+
+const TRUST = {
+  Guvenilir: { label: 'Güvenilir', cls: 'bg-forest-50 text-forest-800' },
+  Orta: { label: 'Orta güven', cls: 'bg-amber-50 text-amber-800' },
+  Dusuk: { label: 'Düşük güven', cls: 'bg-red-50 text-red-700' },
+}
+
+/** Haritanın sol altındaki etiket: birleşik görüntü ya da seçili fotoğrafın bulut oranı. */
+export const MapBadge = ({ scene }) => scene
+  ? <><Cloud className="size-4" />%{scene.cloudPercent} bulutlu</>
+  : <><Layers className="size-4" />Birleşik görüntü</>
+
+/** Son uydu fotoğrafları: bulut oranı ve güven etiketi. Seçilen fotoğraf büyük haritada açılır. */
+export function ScenePhotos({ composite: c, boundary, layer, selected, onSelect }) {
+  return (
+    <div className="mt-3 grid grid-cols-3 gap-2">
+      {c.scenes.map((s) => (
+        <button key={s.date} type="button" onClick={() => onSelect(selected === s.date ? null : s.date)} aria-pressed={selected === s.date}
+          className={cx('overflow-hidden rounded-lg border bg-white text-left', selected === s.date ? 'border-forest-800 ring-2 ring-forest-800' : 'border-zinc-200 hover:border-zinc-400')}>
+          <FieldThumb boundary={boundary} thumb={{ ...c, ndvi: s[layer] }} height={84} pixelated />
+          <span className="block px-2 py-2">
+            <b className="block text-sm">{shortDate(s.date)}</b>
+            <span className="block text-xs text-zinc-600">%{s.cloudPercent} bulutlu</span>
+            <span className={cx('mt-1.5 inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold', TRUST[s.trust].cls)}>{TRUST[s.trust].label}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Her fotoğrafın birleşik görüntüdeki payı. */
+export function SceneWeights({ scenes }) {
+  return (
+    <ul className="mt-1 divide-y divide-zinc-100">
+      {scenes.map((s) => (
+        <li key={s.date} className="py-2.5">
+          <span className="flex items-baseline justify-between font-medium"><span>{shortDate(s.date)}</span><b className="tabular-nums">%{Number(s.weight).toLocaleString(LOC(), { maximumFractionDigits: 1 })}</b></span>
+          <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-zinc-100"><span className="block h-full rounded-full bg-forest-700" style={{ width: `${s.weight}%` }} /></span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Son fotoğraf öncekilerle uyumlu mu? Karşılaştırma yapılamıyorsa bunu açıkça söyler. */
+export function ChangeNote({ composite: c }) {
+  if (c.scenes.length < 2) return null
+  const [tone, Icon, title, text] = c.suddenDrop
+    ? ['border-red-200 bg-red-50 text-red-900', TrendingDown, 'Ani düşüş var.', `Son fotoğraf öncekilerden ${fmtIdx(Math.abs(c.change))} düşük. Hasat, dolu, sel ya da ince bulut olabilir; tarlayı kontrol edin.`]
+    : c.change == null
+      ? ['border-zinc-200 bg-white text-zinc-700', Info, 'Ani değişim ölçülemedi.', 'Fotoğrafların ortak bulutsuz alanı yetersiz.']
+      : ['border-forest-100 bg-forest-50 text-forest-900', CheckCircle2, 'Ani düşüş yok.', 'Son fotoğrafın bulutsuz kısmı öncekilerle uyumlu.']
+  return <div className={cx('flex gap-2.5 rounded-xl border px-4 py-3 text-sm', tone)}><Icon className="mt-0.5 size-5 shrink-0" /><p><b>{title}</b> {text}</p></div>
 }
 
 /** Sezon grafiği: üç indeks aynı ölçekte (-1…1). Seçili katman öne çıkar. */
@@ -143,7 +199,7 @@ export const HEALTH = {
 }
 
 /** Kart görseli: arazi sınırı içinde son NDVI haritası (yoksa ortalama rengi). Harita karosu kullanmaz. */
-export function FieldThumb({ boundary, thumb, ndvi, level, height = 170 }) {
+export function FieldThumb({ boundary, thumb, ndvi, level, height = 170, pixelated }) {
   const id = 'ft' + useId().replace(/[^a-zA-Z0-9]/g, '')
   if (!(boundary?.length >= 3)) return <div className="bg-[#cfc7aa]" style={{ height }} />
   const k = Math.cos((boundary[0][0] * Math.PI) / 180)
@@ -164,7 +220,7 @@ export function FieldThumb({ boundary, thumb, ndvi, level, height = 170 }) {
       <rect width={W} height={H} fill="#bdb394" />
       <g clipPath={`url(#${id})`}>
         <rect width={W} height={H} fill={fill} />
-        {img && <image href={thumb.ndvi} x={img.x} y={img.y} width={img.w} height={img.h} preserveAspectRatio="none" />}
+        {img && <image href={thumb.ndvi} x={img.x} y={img.y} width={img.w} height={img.h} preserveAspectRatio="none" style={pixelated ? { imageRendering: 'pixelated' } : undefined} />}
       </g>
       <path d={d} fill="none" stroke="#fff" strokeWidth="2.5" strokeLinejoin="round" />
     </svg>

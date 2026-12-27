@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext'
 import { fmtDateTime } from '../../constants'
 import { LOC } from '../../i18n/core'
 import { Button, Card, ErrorBox, Spinner, cx, useLoad } from '../../components/ui'
-import { FindingRow, HEALTH, INDICES, SatelliteMap, SeasonChart, Sparkline, fmtIdx } from '../../components/satellite'
+import { ChangeNote, FindingRow, HEALTH, INDICES, MapBadge, SatelliteMap, ScenePhotos, SceneWeights, SeasonChart, Sparkline, fmtIdx } from '../../components/satellite'
 
 const longDate = (d) => new Date(d).toLocaleDateString(LOC(), { day: 'numeric', month: 'long' })
 
@@ -78,7 +78,10 @@ export function FieldHealthPanel({ field: f }) {
   const { user } = useAuth()
   const sat = useLoad(() => satelliteApi.byField(f.id), [f.id])
   const [layer, setLayer] = useState('ndvi')
+  const [sceneDate, setSceneDate] = useState(null) // null: birleşik görüntü
   const r = sat.data
+  const comp = r?.composite
+  const scene = comp?.scenes.find((s) => s.date === sceneDate)
   const prev = r ? previousPoint(r.series) : null
   const flagged = new Set((r?.findings ?? []).filter((x) => x.severity !== 'Bilgi').map((x) => x.index))
 
@@ -120,7 +123,8 @@ export function FieldHealthPanel({ field: f }) {
                 <Card>
                   <div className="flex items-baseline justify-between gap-2">
                     <h2 className="font-semibold">Tarla haritası</h2>
-                    {r.map && <span className="text-xs text-zinc-500">{longDate(r.map.date)} · bulutsuz</span>}
+                    {comp ? <span className="text-xs text-zinc-500">{scene ? `${longDate(scene.date)} fotoğrafı` : comp.from === comp.to ? longDate(comp.to) : `${longDate(comp.from)} – ${longDate(comp.to)}`}</span>
+                      : r.map && <span className="text-xs text-zinc-500">{longDate(r.map.date)} · bulutsuz</span>}
                   </div>
                   <div className="my-3 flex flex-wrap gap-2">
                     {Object.entries(INDICES).map(([k, m]) => (
@@ -130,9 +134,38 @@ export function FieldHealthPanel({ field: f }) {
                       </button>
                     ))}
                   </div>
-                  {r.map ? <SatelliteMap field={f} map={r.map} layer={layer} /> : <p className="text-sm text-zinc-500">Harita görüntüsü hazırlanıyor.</p>}
+                  {comp ? (
+                    <>
+                      <SatelliteMap field={f} layer={layer} pixelated badge={<MapBadge scene={scene} />}
+                        map={scene ? { ...comp, ...scene } : comp} />
+                      {(scene ? scene.cloudPercent > 0 : comp.coverage < 100) && <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-500"><span className="size-3 rounded-sm border border-zinc-300 bg-[#eef1f4]" />Bulut: bu alan ölçülemedi</p>}
+                      {scene?.trust === 'Dusuk' && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"><b>Güvenilirliği düşük.</b> Bulut kenarındaki kırmızı yerler hastalık değil, ince bulut olabilir. Karar için birleşik görüntüye bakın.</p>}
+                      {scene && <Button size="sm" variant="outline" className="mt-3" onClick={() => setSceneDate(null)}>Birleşik görüntüye dön</Button>}
+                    </>
+                  ) : r.map ? <SatelliteMap field={f} map={r.map} layer={layer} /> : <p className="text-sm text-zinc-500">Harita görüntüsü hazırlanıyor.</p>}
                 </Card>
-                <div className="grid content-start gap-3">
+                {comp && (
+                  <div className="grid content-start gap-3">
+                    <Card>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h2 className="font-semibold">Uydu fotoğrafları</h2>
+                        <span className="text-xs text-zinc-500">son {comp.scenes.length} çekim</span>
+                      </div>
+                      <ScenePhotos composite={comp} boundary={f.boundary} layer={layer} selected={sceneDate} onSelect={setSceneDate} />
+                      <p className="mt-2 text-xs text-zinc-500">Fotoğrafa dokununca büyük haritada açılır.</p>
+                    </Card>
+                    <Card>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h2 className="font-semibold">Fotoğrafların ağırlığı</h2>
+                        <span className="text-xs text-zinc-500">birleşikteki payı</span>
+                      </div>
+                      <SceneWeights scenes={comp.scenes} />
+                      <p className="border-t border-zinc-100 pt-2.5 text-xs text-zinc-500">Temiz ve yeni fotoğraf daha çok sayılır. Bulutlu yerler hesaba katılmaz.</p>
+                    </Card>
+                    <ChangeNote composite={comp} />
+                  </div>
+                )}
+                <div className={cx('grid content-start gap-3', comp && 'sm:grid-cols-3 lg:col-span-2')}>
                   {Object.keys(INDICES).map((k) => (
                     <IndexCard key={k} k={k} latest={r.latest} prev={prev} flagged={flagged.has(k)} active={layer === k} onClick={() => setLayer(k)} />
                   ))}
@@ -163,7 +196,7 @@ export function FieldHealthPanel({ field: f }) {
           )}
 
           <p className="mt-4 text-xs text-zinc-500">
-            Uydu verisi haftada bir güncellenir (Sentinel-2, Copernicus). Bulutlu günler otomatik atlanır.
+            Uydu verisi yeni çekim geldikçe güncellenir (Sentinel-2, Copernicus).
             {r.lastCheckedAt && <> Son kontrol: {fmtDateTime(r.lastCheckedAt)}.</>}
             {r.nextCheckAt && <> Sonraki: {fmtDateTime(r.nextCheckAt)}.</>}
             {' '}Bu sayfa yalnızca durum tespiti yapar; karar için mühendisinize danışın.

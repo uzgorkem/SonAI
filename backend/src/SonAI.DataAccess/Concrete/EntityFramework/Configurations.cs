@@ -235,6 +235,15 @@ public class FieldSatelliteObservationConfiguration : IEntityTypeConfiguration<F
     }
 }
 
+public class FieldSatelliteSceneConfiguration : IEntityTypeConfiguration<FieldSatelliteScene>
+{
+    public void Configure(EntityTypeBuilder<FieldSatelliteScene> b)
+    {
+        b.HasOne(x => x.Field).WithMany().HasForeignKey(x => x.FieldId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.FieldId, x.Date }).IsUnique();
+    }
+}
+
 public class FieldSatelliteStateConfiguration : IEntityTypeConfiguration<FieldSatelliteState>
 {
     public void Configure(EntityTypeBuilder<FieldSatelliteState> b)

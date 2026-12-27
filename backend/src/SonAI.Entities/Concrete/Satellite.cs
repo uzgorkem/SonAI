@@ -29,7 +29,22 @@ public class FieldSatelliteObservation : BaseEntity
     public double? East { get; set; }
 }
 
-/// <summary>Arazi başına uydu güncelleme durumu (haftalık takvim ve son hata).</summary>
+/// <summary>Bir uydu çekiminin piksel değerleri (kısmen bulutlu olanlar dahil). Birleşik görüntü bunlardan hesaplanır.</summary>
+public class FieldSatelliteScene : BaseEntity
+{
+    public int FieldId { get; set; }
+    public Field? Field { get; set; }
+    public DateOnly Date { get; set; }
+    /// <summary>16 bit RGB PNG: NDVI, NDRE, NDMI (kodlama: SceneRaster).</summary>
+    public byte[] Raster { get; set; } = Array.Empty<byte>();
+    /// <summary>Kapsadığı alan. Arazi sınırı değişirse eski çekimler bununla ayıklanır.</summary>
+    public double South { get; set; }
+    public double West { get; set; }
+    public double North { get; set; }
+    public double East { get; set; }
+}
+
+/// <summary>Arazi başına uydu güncelleme durumu (son kontrol ve son hata).</summary>
 public class FieldSatelliteState : BaseEntity
 {
     public int FieldId { get; set; }

@@ -131,6 +131,52 @@ public class SentinelHubClient(HttpClient http, SatelliteOptions options)
         return await res.Content.ReadAsByteArrayAsync(ct);
     }
 
+    // Değer kodlaması SceneRaster ile aynı olmalı: 0 veri yok / arazi dışı, 1 bulut, diğerleri (indeks + 1) × 10000 + 10.
+    private const string SceneScript = """
+        //VERSION=3
+        function setup() {
+          return { input: [{ bands: ["B04", "B05", "B08", "B11", "SCL", "dataMask"] }], output: { bands: 3, sampleType: "UINT16" } };
+        }
+        function enc(a, b) { return Math.round((Math.max(-1, Math.min(1, (a - b) / (a + b + 1e-6))) + 1) * 10000 + 10); }
+        function evaluatePixel(s) {
+          if (s.dataMask != 1) return [0, 0, 0];
+          if ([0, 1, 3, 8, 9, 10, 11].indexOf(s.SCL) >= 0) return [1, 1, 1];
+          return [enc(s.B08, s.B04), enc(s.B08, s.B05), enc(s.B08, s.B11)];
+        }
+        """;
+
+    /// <summary>Bir çekimin piksel değerleri (16 bit RGB PNG, ~10 m piksel).</summary>
+    public async Task<byte[]> GetSceneRasterAsync(IReadOnlyList<double[]> ring, DateOnly date, CancellationToken ct)
+    {
+        var (w, h) = RasterSize(ring);
+        var day = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var body = new JsonObject
+        {
+            ["input"] = new JsonObject
+            {
+                ["bounds"] = Bounds(ring),
+                ["data"] = new JsonArray(new JsonObject
+                {
+                    ["type"] = "sentinel-2-l2a",
+                    ["dataFilter"] = new JsonObject
+                    {
+                        ["timeRange"] = new JsonObject { ["from"] = Iso(day), ["to"] = Iso(day.AddDays(1).AddSeconds(-1)) },
+                        ["mosaickingOrder"] = "leastCC"
+                    }
+                })
+            },
+            ["output"] = new JsonObject
+            {
+                ["width"] = w,
+                ["height"] = h,
+                ["responses"] = new JsonArray(new JsonObject { ["identifier"] = "default", ["format"] = new JsonObject { ["type"] = "image/png" } })
+            },
+            ["evalscript"] = SceneScript
+        };
+        using var res = await SendAsync("api/v1/process", body, "image/png", ct);
+        return await res.Content.ReadAsByteArrayAsync(ct);
+    }
+
     // Kırmızı (zayıf) → turuncu → sarı → açık yeşil → koyu yeşil (iyi)
     private static readonly string[] RedToGreen = { "0xd7301f", "0xfc8d59", "0xfee08b", "0x91cf60", "0x1a9850" };
     // Kahverengi (kuru) → bej → açık mavi → mavi (nemli)
@@ -193,6 +239,15 @@ public class SentinelHubClient(HttpClient http, SatelliteOptions options)
         double wm = (e - w) * 111320 * Math.Cos(lat), hm = (n - s) * 110574;
         var scale = 512 / Math.Max(1, Math.Max(wm, hm));
         return (Math.Clamp((int)Math.Round(wm * scale), 16, 512), Math.Clamp((int)Math.Round(hm * scale), 16, 512));
+    }
+
+    /// <summary>Piksel değerlerinin boyutu: ~10 m piksel (Sentinel-2), uzun kenar en fazla 256.</summary>
+    public static (int W, int H) RasterSize(IReadOnlyList<double[]> ring)
+    {
+        var (s, w, n, e) = Bbox(ring);
+        double wm = (e - w) * 111320 * Math.Cos((s + n) / 2 * Math.PI / 180), hm = (n - s) * 110574;
+        var pixel = Math.Max(10, Math.Max(wm, hm) / 256);
+        return (Math.Clamp((int)Math.Round(wm / pixel), 1, 256), Math.Clamp((int)Math.Round(hm / pixel), 1, 256));
     }
 
     public static (double South, double West, double North, double East) Bbox(IReadOnlyList<double[]> ring) =>

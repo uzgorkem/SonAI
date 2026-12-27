@@ -50,7 +50,7 @@ builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddSingleton<SonAI.Core.Utilities.Storage.IFileStorage, LocalFileStorage>();
 builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddScoped<SonAI.Business.Abstract.IChatNotifier, SignalRChatNotifier>();
-// Tarla sağlığı: haftalık uydu güncellemesi (arka plan işi) ve ilk açılışta hemen çekme kuyruğu.
+// Tarla sağlığı: düzenli uydu güncellemesi (arka plan işi) ve ilk açılışta hemen çekme kuyruğu.
 builder.Services.AddSingleton<SatelliteWorker>();
 builder.Services.AddSingleton<SonAI.Business.Satellite.ISatelliteRefreshQueue>(sp => sp.GetRequiredService<SatelliteWorker>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SatelliteWorker>());

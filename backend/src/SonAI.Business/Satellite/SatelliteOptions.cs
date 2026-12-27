@@ -10,10 +10,12 @@ public class SatelliteOptions
     public string? ClientSecret { get; set; }
     public string ApiUrl { get; set; } = "https://sh.dataspace.copernicus.eu/";
     public string TokenUrl { get; set; } = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token";
-    /// <summary>Her arazi kaç günde bir güncellenir (haftalık).</summary>
-    public int RefreshDays { get; set; } = 7;
+    /// <summary>Her arazi kaç günde bir güncellenir (uydu 2-3 günde bir geçer).</summary>
+    public int RefreshDays { get; set; } = 2;
     /// <summary>İlk çekimde geriye dönük kaç gün alınır.</summary>
     public int BackfillDays { get; set; } = 180;
+    /// <summary>Kaydedilen çekimler kaç gün saklanır.</summary>
+    public int KeepScenesDays { get; set; } = 90;
     /// <summary>Bir turda en fazla kaç arazi güncellenir (aylık kota için).</summary>
     public int MaxFieldsPerRun { get; set; } = 40;
     /// <summary>Düşüş uyarısı eşiği (%).</summary>
