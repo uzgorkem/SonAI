@@ -4,11 +4,12 @@ import { weatherApi } from '../api/services'
 import { Card, ErrorBox, Spinner, cx, useLoad } from './ui'
 import { fmtNum } from '../constants'
 import { DEMO } from '../api/client'
+import { LOC, t } from '../i18n/core'
 
 const WARN_ICON = { frost: Snowflake, wind: Wind, spray: SprayCan, rain: CloudRain }
 const LEVEL = { danger: 'text-red-600', warning: 'text-amber-600', ok: 'text-forest-700', info: 'text-zinc-400' }
-const dayLabel = (d) => new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })
-const weekday = (d) => new Date(d).toLocaleDateString('tr-TR', { weekday: 'short' })
+const dayLabel = (d) => new Date(d).toLocaleDateString(LOC(), { day: '2-digit', month: '2-digit' })
+const weekday = (d) => new Date(d).toLocaleDateString(LOC(), { weekday: 'short' })
 
 export default function WeatherPanel({ fieldId, compact = false }) {
   const { data: w, loading, error } = useLoad(() => weatherApi.byField(fieldId), [fieldId])
@@ -65,7 +66,7 @@ export default function WeatherPanel({ fieldId, compact = false }) {
                 <Tooltip formatter={(v, n) => [fmtNum(v, 1), n]} />
                 <Legend wrapperStyle={{ fontSize: 13 }} />
                 <ReferenceLine yAxisId="t" y={0} stroke="#a1a1aa" strokeDasharray="4 4" />
-                {todayLabel && <ReferenceLine yAxisId="t" x={todayLabel} stroke="#a1a1aa" label={{ value: 'Bugün', fontSize: 12, position: 'insideTopLeft' }} />}
+                {todayLabel && <ReferenceLine yAxisId="t" x={todayLabel} stroke="#a1a1aa" label={{ value: t('Bugün'), fontSize: 12, position: 'insideTopLeft' }} />}
                 <Bar yAxisId="p" dataKey="precipitation" name="Yağış (mm)" fill="#cbd5e1" radius={[3, 3, 0, 0]} />
                 <Line yAxisId="t" type="monotone" dataKey="tempMax" name="En yüksek °C" stroke="#18181b" strokeWidth={2} dot={false} />
                 <Line yAxisId="t" type="monotone" dataKey="tempMin" name="En düşük °C" stroke="#186a3b" strokeWidth={2} dot={false} />

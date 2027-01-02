@@ -4,7 +4,7 @@ public static class Messages
 {
     public const string NotFound = "Kayıt bulunamadı.";
     public const string Forbidden = "Bu kayıt üzerinde yetkiniz yok.";
-    public const string InvalidLogin = "E-posta veya şifre hatalı.";
+    public const string InvalidLogin = "Telefon/e-posta veya şifre hatalı.";
     public const string EmailExists = "Bu e-posta ile kayıtlı bir kullanıcı var.";
     public const string FieldAdded = "Arazi kaydedildi.";
     public const string FieldUpdated = "Arazi güncellendi.";

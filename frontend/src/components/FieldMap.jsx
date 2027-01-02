@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { MapContainer, TileLayer, LayersControl, Marker, Popup, Tooltip, CircleMarker, useMap, useMapEvents } from 'react-leaflet'
+import { Fragment, useEffect } from 'react'
+import { MapContainer, TileLayer, LayersControl, Marker, Polygon, Popup, Tooltip, CircleMarker, useMap, useMapEvents } from 'react-leaflet'
 import { DEMO } from '../api/client'
 import L from 'leaflet'
 import { LocateFixed } from 'lucide-react'
@@ -8,7 +8,8 @@ import { ANKARA_CENTER } from '../constants'
 // Önizlemede harita karoları yüklenemediği için ilçe merkezleri yön bulmak için gösterilir.
 const PLACES = [['Ankara', 39.93, 32.86], ['Polatlı', 39.58, 32.15], ['Haymana', 39.43, 32.5], ['Beypazarı', 40.17, 31.92], ['Ayaş', 40.02, 32.35],
   ['Çubuk', 40.24, 33.03], ['Kalecik', 40.1, 33.41], ['Gölbaşı', 39.79, 32.8], ['Nallıhan', 40.19, 31.35], ['Sincan', 39.97, 32.58], ['Elmadağ', 39.92, 33.23]]
-function DemoBase() {
+// eslint-disable-next-line react-refresh/only-export-components
+export function DemoBase() {
   return PLACES.map(([n, la, lo]) => (
     <CircleMarker key={n} center={[la, lo]} radius={4} pathOptions={{ color: '#57534e', weight: 1, fillOpacity: 0.6 }} interactive={false}>
       <Tooltip permanent direction="right" offset={[6, 0]} className="!border-0 !bg-transparent !p-0 !text-[13px] !font-semibold !text-zinc-600 !shadow-none">{n}</Tooltip>
@@ -33,6 +34,7 @@ function FitBounds({ fields }) {
   const map = useMap()
   useEffect(() => {
     if (fields.length > 1) map.fitBounds(fields.map((f) => [f.latitude, f.longitude]), { padding: [40, 40], maxZoom: 13 })
+    else if (fields.length === 1 && fields[0].boundary?.length >= 3) map.fitBounds(fields[0].boundary, { padding: [30, 30], maxZoom: 16 })
     else if (fields.length === 1) map.setView([fields[0].latitude, fields[0].longitude], 13)
   }, [fields.length]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
@@ -73,9 +75,16 @@ export default function FieldMap({ fields = [], draft, onPick, renderPopup, heig
         <FitBounds fields={fields} />
         {onPick && <ClickCatcher onClick={onPick} />}
         {fields.map((f) => (
-          <Marker key={f.id} position={[f.latitude, f.longitude]} icon={pin('#155a33')}>
-            {renderPopup && <Popup>{renderPopup(f)}</Popup>}
-          </Marker>
+          <Fragment key={f.id}>
+            {f.boundary?.length >= 3 && (
+              <Polygon positions={f.boundary} pathOptions={{ color: '#facc15', weight: 2, fillColor: '#155a33', fillOpacity: 0.3 }}>
+                {renderPopup && <Popup>{renderPopup(f)}</Popup>}
+              </Polygon>
+            )}
+            <Marker position={[f.latitude, f.longitude]} icon={pin('#155a33')}>
+              {renderPopup && <Popup>{renderPopup(f)}</Popup>}
+            </Marker>
+          </Fragment>
         ))}
         {draft && <Marker position={[draft.lat, draft.lng]} icon={pin('#b91c1c', true)} />}
         {locate && !DEMO && <LocateButton onLocated={onPick} />}

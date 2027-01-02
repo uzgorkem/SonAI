@@ -6,13 +6,20 @@ namespace SonAI.Entities.DTOs;
 public record IssueDto(IssueLevel Level, string Code, string Message) : IDto;
 
 public record RegistrationDto(int Id, string Crop, string? Target, decimal MinDosePerDecare, decimal MaxDosePerDecare, int PhiDays) : IDto;
+public record ProductIngredientDto(int ActiveIngredientId, string Name, string? ModeOfActionGroup, decimal Amount, string Unit) : IDto;
+public record ProductIngredientInput(int ActiveIngredientId, decimal Amount, string Unit) : IDto;
 public record ProductDto(int Id, string Name, ProductType Type, string? Category, string? Manufacturer, string Unit, bool IsActive,
     string? ActiveIngredient, string? ModeOfActionGroup, decimal? NitrogenPercent, decimal? PhosphorusPercent, decimal? PotassiumPercent,
-    string? Crop, string? Variety, List<RegistrationDto> Registrations, int UsageCount) : IDto;
+    string? Crop, string? Variety, List<RegistrationDto> Registrations, int UsageCount,
+    string? Origin, string? PhysicalForm, string? DosageNotes, List<ProductIngredientDto> Ingredients) : IDto;
 public record RegistrationInput(string Crop, string? Target, decimal MinDosePerDecare, decimal MaxDosePerDecare, int PhiDays) : IDto;
 public record ProductUpsertDto(string Name, ProductType Type, string? Category, string? Manufacturer, string Unit, bool IsActive,
-    string? ActiveIngredient, string? ModeOfActionGroup, decimal? NitrogenPercent, decimal? PhosphorusPercent, decimal? PotassiumPercent,
-    string? Crop, string? Variety, List<RegistrationInput> Registrations) : IDto;
+    decimal? NitrogenPercent, decimal? PhosphorusPercent, decimal? PotassiumPercent,
+    string? Crop, string? Variety, List<RegistrationInput> Registrations,
+    string? Origin = null, string? PhysicalForm = null, string? DosageNotes = null, List<ProductIngredientInput>? Ingredients = null) : IDto;
+
+public record ActiveIngredientDto(int Id, string Name, string? ModeOfActionGroup, string? ChemicalGroup, string? Note, int ProductCount) : IDto;
+public record ActiveIngredientUpsertDto(string Name, string? ModeOfActionGroup, string? ChemicalGroup, string? Note) : IDto;
 
 public record PrescriptionItemInput(int ProductId, decimal DosePerDecare) : IDto;
 public record PrescriptionCreateDto(int FieldId, string? Target, decimal AreaDecare, DateOnly ValidFrom, DateOnly ValidUntil, string? Note,

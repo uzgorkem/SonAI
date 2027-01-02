@@ -66,3 +66,23 @@ public class FieldComplianceController(IPrescriptionService prescriptions) : Api
     [HttpGet("{id:int}/phi")] public async Task<IActionResult> Phi(int id) => FromResult(await prescriptions.GetPhiStatusAsync(id));
     [HttpGet("{id:int}/scorecard")] public async Task<IActionResult> Scorecard(int id) => FromResult(await prescriptions.GetScorecardAsync(id));
 }
+
+/// <summary>Etken madde kütüphanesi. Okuma herkese, yönetim mühendise.</summary>
+[Authorize]
+public class ActiveIngredientsController(IActiveIngredientService ingredients) : ApiControllerBase
+{
+    [HttpGet] public async Task<IActionResult> GetList() => FromResult(await ingredients.GetListAsync());
+    [HttpPost, Authorize(Roles = "Engineer")] public async Task<IActionResult> Add(ActiveIngredientUpsertDto dto) => FromResult(await ingredients.AddAsync(dto));
+    [HttpPut("{id:int}"), Authorize(Roles = "Engineer")] public async Task<IActionResult> Update(int id, ActiveIngredientUpsertDto dto) => FromResult(await ingredients.UpdateAsync(id, dto));
+    [HttpDelete("{id:int}"), Authorize(Roles = "Engineer")] public async Task<IActionResult> Delete(int id) => FromResult(await ingredients.DeleteAsync(id));
+}
+
+/// <summary>Mahsul yönetimi (araziye bağlı ekim/hasat kayıtları). Yazma: arazi sahibi çiftçi.</summary>
+[Authorize]
+public class CropsController(IFieldCropService crops) : ApiControllerBase
+{
+    [HttpGet] public async Task<IActionResult> GetList([FromQuery] int? fieldId) => FromResult(await crops.GetListAsync(fieldId));
+    [HttpPost, Authorize(Roles = "Farmer")] public async Task<IActionResult> Add(FieldCropUpsertDto dto) => FromResult(await crops.AddAsync(dto));
+    [HttpPut("{id:int}"), Authorize(Roles = "Farmer")] public async Task<IActionResult> Update(int id, FieldCropUpsertDto dto) => FromResult(await crops.UpdateAsync(id, dto));
+    [HttpDelete("{id:int}"), Authorize(Roles = "Farmer")] public async Task<IActionResult> Delete(int id) => FromResult(await crops.DeleteAsync(id));
+}

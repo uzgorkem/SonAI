@@ -5,8 +5,9 @@ import { fieldsApi, prescriptionsApi, productsApi, templatesApi, guideApi } from
 import { PRODUCT_TYPE, addDays, fmtNum, today } from '../../constants'
 import { Button, Card, Input, PageTitle, SectionTitle, Select, Spinner, Textarea, useLoad, useToast } from '../../components/ui'
 import { DemoDataNote, IssueList } from '../../components/RxBits'
+import { LOC } from '../../i18n/core'
 
-const same = (a, b) => (a ?? '').toLocaleLowerCase('tr-TR') === (b ?? '').toLocaleLowerCase('tr-TR')
+const same = (a, b) => (a ?? '').toLocaleLowerCase(LOC()) === (b ?? '').toLocaleLowerCase(LOC())
 
 /** Mühendis: reçete yaz. Ruhsat, doz, stok ve direnç rotasyonu her değişiklikte sunucuda kontrol edilir. */
 export default function PrescriptionNew() {
@@ -21,6 +22,21 @@ export default function PrescriptionNew() {
   const [check, setCheck] = useState(null)
   const [busy, setBusy] = useState(null)
   const field = fields.data?.find((f) => f.id === +rx.fieldId)
+  // Önce çiftçi seçilir, parsel listesi o çiftçinin arazileriyle sınırlanır.
+  const [farmerId, setFarmerId] = useState(params.get('ciftci') || '')
+  const farmers = useMemo(() => {
+    const m = new Map()
+    fields.data?.forEach((f) => m.set(f.userId, { id: f.userId, name: f.farmerName, count: (m.get(f.userId)?.count ?? 0) + 1 }))
+    return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'tr'))
+  }, [fields.data])
+  const selFarmer = farmerId || (field ? String(field.userId) : '')
+  const farmerFields = fields.data?.filter((f) => String(f.userId) === selFarmer) ?? []
+  const onFarmer = (e) => {
+    setFarmerId(e.target.value)
+    const own = fields.data.filter((f) => String(f.userId) === e.target.value)
+    const f = own.length === 1 ? own[0] : null
+    setRx({ ...rx, fieldId: f ? String(f.id) : '', areaDecare: f ? f.areaDecare : '', target: '' })
+  }
   const guide = useLoad(() => (field ? guideApi.list(field.crop) : Promise.resolve([])), [field?.crop])
 
   const set = (k) => (e) => setRx({ ...rx, [k]: e.target.value })
@@ -75,12 +91,16 @@ export default function PrescriptionNew() {
   return (
     <div className="space-y-4">
       <Link to="/receteler" className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900"><ArrowLeft className="size-4" /> Reçeteler</Link>
-      <PageTitle title="Yeni reçete" sub="Parsel, hedef ve ürünleri seçin. Kontroller anında yapılır." />
+      <PageTitle title="Yeni reçete" sub="Çiftçi, parsel, hedef ve ürünleri seçin. Kontroller anında yapılır." />
 
       <Card className="space-y-3">
-        <Select label="Parsel" value={rx.fieldId} onChange={onField} required>
+        <Select label="Çiftçi" value={selFarmer} onChange={onFarmer} required>
           <option value="">Seçin…</option>
-          {fields.data.map((f) => <option key={f.id} value={f.id}>{f.name} · {f.crop} · {f.farmerName} ({fmtNum(f.areaDecare, 1)} da)</option>)}
+          {farmers.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.count} arazi)</option>)}
+        </Select>
+        <Select label="Parsel" value={rx.fieldId} onChange={onField} required disabled={!selFarmer}>
+          <option value="">{selFarmer ? 'Seçin…' : 'Önce çiftçi seçin'}</option>
+          {farmerFields.map((f) => <option key={f.id} value={f.id}>{f.name} · {f.crop} ({fmtNum(f.areaDecare, 1)} da)</option>)}
         </Select>
         {field && fitting.length > 0 && (
           <div>

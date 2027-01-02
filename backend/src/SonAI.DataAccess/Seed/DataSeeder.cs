@@ -18,7 +18,7 @@ public static class DataSeeder
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var hash = BCrypt.Net.BCrypt.HashPassword(DemoPassword);
         User U(string name, string email, UserRole role, string district, string village, string phone) => new()
-        { FullName = name, Email = email, PasswordHash = hash, Role = role, District = district, Village = village, Phone = phone };
+        { FullName = name, Email = email, PasswordHash = hash, Role = role, District = district, Village = village, Phone = SonAI.Core.Utilities.Validation.PhoneNumber.Normalize(phone) };
 
         var engineer = U("Zir. Müh. Ayşe Demir", "muhendis@sonai.app", UserRole.Engineer, "Polatlı", "Merkez", "0532 000 00 01");
         var mehmet = U("Mehmet Yılmaz", "mehmet@sonai.app", UserRole.Farmer, "Polatlı", "Yassıhüyük", "0532 111 11 11");

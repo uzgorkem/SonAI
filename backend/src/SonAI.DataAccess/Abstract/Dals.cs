@@ -20,3 +20,23 @@ public interface IPrescriptionDal : IEntityRepository<Prescription> { }
 public interface IPrescriptionTemplateDal : IEntityRepository<PrescriptionTemplate> { }
 public interface IPrescriptionApplicationDal : IEntityRepository<PrescriptionApplication> { }
 public interface IAuditLogDal : IEntityRepository<AuditLog> { }
+
+public interface IFieldCropDal : IEntityRepository<FieldCrop> { }
+public interface IActiveIngredientDal : IEntityRepository<ActiveIngredient> { }
+public interface IConversationDal : IEntityRepository<Conversation> { }
+public interface IChatMessageDal : IEntityRepository<ChatMessage> { }
+public interface IGeoPlaceDal : IEntityRepository<GeoPlace> { }
+public interface IFarmerFollowDal : IEntityRepository<FarmerFollow> { }
+public interface IForumCategoryDal : IEntityRepository<ForumCategory> { }
+public interface IForumTopicDal : IEntityRepository<ForumTopic> { }
+public interface IForumReplyDal : IEntityRepository<ForumReply> { }
+public interface IFieldSatelliteObservationDal : IEntityRepository<FieldSatelliteObservation> { }
+public interface IFieldSatelliteSceneDal : IEntityRepository<FieldSatelliteScene> { }
+public interface IFieldSatelliteStateDal : IEntityRepository<FieldSatelliteState> { }
+public interface IReminderDal : IEntityRepository<Reminder> { }
+public interface ISupportProgramDal : IEntityRepository<SupportProgram> { }
+public interface IFarmProfileDal : IEntityRepository<FarmProfile> { }
+public interface IInsurancePolicyDal : IEntityRepository<InsurancePolicy> { }
+public interface IPushDeviceDal : IEntityRepository<PushDevice> { }
+public interface INotificationLogDal : IEntityRepository<NotificationLog> { }
+public interface ISystemSettingDal : IEntityRepository<SystemSetting> { }

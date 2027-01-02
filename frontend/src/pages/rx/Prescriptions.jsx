@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext'
 import { RX_STATUS, fmtDate, fmtNum } from '../../constants'
 import { Button, Card, Empty, ErrorBox, PageTitle, Spinner, Tabs, cx, useLoad, useToast } from '../../components/ui'
 import { StatusBadge } from '../../components/RxBits'
+import { t } from '../../i18n/core'
 
 function Progress({ value, max }) {
   const pct = max ? Math.min(100, (value / max) * 100) : 0
@@ -74,7 +75,7 @@ export default function Prescriptions() {
       {tab === 'templates' ? <Templates /> : (
         <>
           <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
-            {[['', `Tümü (${all.length})`], ...statuses.map((s) => [s, `${RX_STATUS[s].label} (${count(s)})`])].map(([v, l]) => (
+            {[['', `Tümü (${all.length})`], ...statuses.map((s) => [s, `${t(RX_STATUS[s].label)} (${count(s)})`])].map(([v, l]) => (
               <button key={v} onClick={() => setStatus(v)} className={cx('h-9 shrink-0 rounded-full border px-3 text-sm font-medium', status === v ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-300 text-zinc-700 hover:bg-zinc-50')}>{l}</button>
             ))}
           </div>

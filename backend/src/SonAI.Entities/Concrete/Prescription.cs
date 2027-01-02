@@ -17,11 +17,19 @@ public class Product : BaseEntity, IAuditable
     public bool IsActive { get; set; } = true;
 
     // İlaç
+    /// <summary>Etken madde adları ("A + B"). Ingredients listesinden otomatik türetilir (liste ve rapor için).</summary>
     public string? ActiveIngredient { get; set; }
-    /// <summary>Etki mekanizması grubu (IRAC / FRAC / HRAC). Direnç rotasyonu kontrolü için.</summary>
+    /// <summary>Etki grupları ("FRAC 11 + FRAC 3"). Ingredients listesinden türetilir; direnç rotasyonu kontrolünde kullanılır.</summary>
     public string? ModeOfActionGroup { get; set; }
+    public List<ProductIngredient> Ingredients { get; set; } = new();
 
     // Gübre
+    /// <summary>Kaynak: Organik, Kimyasal (mineral), Organomineral.</summary>
+    public string? Origin { get; set; }
+    /// <summary>Fiziksel form: Katı (granül/toz), Sıvı.</summary>
+    public string? PhysicalForm { get; set; }
+    /// <summary>Uygulama dozajı notları (serbest metin).</summary>
+    public string? DosageNotes { get; set; }
     public decimal? NitrogenPercent { get; set; }
     public decimal? PhosphorusPercent { get; set; }
     public decimal? PotassiumPercent { get; set; }
@@ -32,6 +40,28 @@ public class Product : BaseEntity, IAuditable
 
     /// <summary>Kullanım izinleri. İlaçta ruhsat (bitki + hedef + doz + PHI), gübre/tohumda önerilen bitki ve doz aralığı.</summary>
     public List<ProductRegistration> Registrations { get; set; } = new();
+}
+
+/// <summary>Etken madde kütüphanesi (mühendis yönetir).</summary>
+public class ActiveIngredient : BaseEntity, IAuditable
+{
+    public string Name { get; set; } = "";
+    /// <summary>IRAC / FRAC / HRAC grubu.</summary>
+    public string? ModeOfActionGroup { get; set; }
+    public string? ChemicalGroup { get; set; }
+    public string? Note { get; set; }
+}
+
+/// <summary>İlaç – etken madde ilişkisi ve oranı (ör. 250 g/L).</summary>
+public class ProductIngredient : BaseEntity
+{
+    public int ProductId { get; set; }
+    public Product? Product { get; set; }
+    public int ActiveIngredientId { get; set; }
+    public ActiveIngredient? ActiveIngredient { get; set; }
+    public decimal Amount { get; set; }
+    /// <summary>g/L, g/kg, %.</summary>
+    public string Unit { get; set; } = "g/L";
 }
 
 /// <summary>Ruhsat / kullanım: ürün + bitki + hedef için izinli doz aralığı ve hasat bekleme süresi (PHI).

@@ -11,10 +11,10 @@ using SonAI.Entities.DTOs;
 
 namespace SonAI.Business.Concrete;
 
-public class AiAnalysisManager(IAiAnalysisDal aiDal, IDiseaseAnalyzer analyzer, ICurrentUser current) : IAiAnalysisService
+public class AiAnalysisManager(IAiAnalysisDal aiDal, IDiseaseAnalyzer analyzer, ICurrentUser current, IFarmerAccessService access) : IAiAnalysisService
 {
     private IQueryable<AiAnalysis> Visible() => aiDal.Query().Include(a => a.User).Include(a => a.Field)
-        .Where(a => current.IsEngineer || a.UserId == current.Id);
+        .Where(a => a.UserId == current.Id || access.LinkedFarmerIds().Contains(a.UserId));
 
     public async Task<IDataResult<AiAnalysisDto>> AnalyzeAsync(AiAnalyzeDto dto)
     {
